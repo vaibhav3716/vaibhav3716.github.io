@@ -1,41 +1,41 @@
 {
-  "updated": "2026-11-20T08:59:54Z",
-  "newest": "2611.26620",
+  "updated": "2026-11-23T09:37:19Z",
+  "newest": "2611.27979",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.26620",
-      "headline": "Little Red Dots from Primordial Vacuum Bubbles",
-      "summary": "Quantum tunneling transverse to the inflaton trajectory can produce 10⁶–10⁸M☉ primordial black holes at the abundance of JWST's little red dots, without the enhanced curvature perturbations excluded by limits on CMB spectral distortions.",
-      "topic": "Cosmology",
-      "title": "Little Red Dots from Primordial Vacuum Bubbles",
-      "authors": "M. B. Varela et al.",
-      "category": "astro-ph.CO",
-      "published": "2026-11-19",
-      "url": "https://arxiv.org/abs/2611.26620"
-    },
-    {
-      "id": "2611.26618",
-      "headline": "Every galaxy is a radio source: a stellar-mass dependent minimum 150 MHz luminosity identified in the LoTSS Deep Fields",
-      "summary": "The second data release of the LOFAR Two-metre Sky Survey (LoTSS) Deep Fields includes the deepest wide-field 150 MHz mosaics in existence, covering the ELAIS-N1 field.",
+      "id": "2611.27979",
+      "headline": "Nearly pristine gas and hard ionizing radiation one billion years after the Big Bang",
+      "summary": "The first stars formed out of light elements (H, He, and Li leftover from Big Bang Nucleosynthesis) and began the chemical enrichment of the Universe.",
       "topic": "Galaxies",
-      "title": "Every galaxy is a radio source: a stellar-mass dependent minimum 150 MHz luminosity identified in the LoTSS Deep Fields",
-      "authors": "S. Shenoy et al.",
+      "title": "Nearly pristine gas and hard ionizing radiation one billion years after the Big Bang",
+      "authors": "T. Morishita et al.",
       "category": "astro-ph.GA",
-      "published": "2026-11-19",
-      "url": "https://arxiv.org/abs/2611.26618"
+      "published": "2026-11-20",
+      "url": "https://arxiv.org/abs/2611.27979"
     },
     {
-      "id": "2611.26548",
-      "headline": "Demographic inference in exoplanet chemistry is shaped by retrieval assumptions",
-      "summary": "Understanding the chemical diversity of exoplanet atmospheres is crucial for linking atmospheric composition to planetary formation history.",
+      "id": "2611.27954",
+      "headline": "Recovering buoyancy-glitch parameters in low-luminosity red giants from global stellar properties with machine learning",
+      "summary": "Buoyancy glitches in red giants provide localized information on the interior structure near the base of the convective envelope, but their properties are typically inferred from dedicated seismic modelling rather than global properties, limiting large-sample applications.",
+      "topic": "Stars",
+      "title": "Recovering buoyancy-glitch parameters in low-luminosity red giants from global stellar properties with machine learning",
+      "authors": "J. Chen",
+      "category": "astro-ph.SR",
+      "published": "2026-11-20",
+      "url": "https://arxiv.org/abs/2611.27954"
+    },
+    {
+      "id": "2611.27836",
+      "headline": "Carving the Neptunian desert as a function of stellar mass and lifetime XUV irradiation",
+      "summary": "The Neptunian desert is a prominent feature in the exoplanet population, thought to arise from both XUV-driven photoevaporation and tidal circularisation following high-eccentricity migration.",
       "topic": "Planets",
-      "title": "Demographic inference in exoplanet chemistry is shaped by retrieval assumptions",
-      "authors": "D. Dubey et al.",
+      "title": "Carving the Neptunian desert as a function of stellar mass and lifetime XUV irradiation",
+      "authors": "G. W. King et al.",
       "category": "astro-ph.EP",
-      "published": "2026-11-19",
-      "url": "https://arxiv.org/abs/2611.26548"
+      "published": "2026-11-20",
+      "url": "https://arxiv.org/abs/2611.27836"
     }
   ]
 }
