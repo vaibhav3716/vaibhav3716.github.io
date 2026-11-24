@@ -1,41 +1,41 @@
 {
-  "updated": "2026-11-23T09:37:19Z",
-  "newest": "2611.27979",
+  "updated": "2026-11-24T11:33:00Z",
+  "newest": "2611.31235",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.27979",
-      "headline": "Nearly pristine gas and hard ionizing radiation one billion years after the Big Bang",
-      "summary": "The first stars formed out of light elements (H, He, and Li leftover from Big Bang Nucleosynthesis) and began the chemical enrichment of the Universe.",
-      "topic": "Galaxies",
-      "title": "Nearly pristine gas and hard ionizing radiation one billion years after the Big Bang",
-      "authors": "T. Morishita et al.",
-      "category": "astro-ph.GA",
-      "published": "2026-11-20",
-      "url": "https://arxiv.org/abs/2611.27979"
+      "id": "2611.27995",
+      "headline": "Unveiling the Eigenvector 1 Sequence in BZQ Blazars. I. Mg II and Ultraviolet Fe II Emission in the UV Main Sequence",
+      "summary": "We investigate the location of flat-spectrum radio quasars confirmed as blazars (BZQ-C), Fanaroff-Riley type II radio-loud (RL) quasars (FRII-Q), and radio non-detected quasars within the ultraviolet (UV) Eigenvector 1 (E1) plane defined by the Mg II line width (FWHM Mg II) and the UV Fe II strength (RFeUV).",
+      "topic": "Black holes",
+      "title": "Unveiling the Eigenvector 1 Sequence in BZQ Blazars. I. Mg II and Ultraviolet Fe II Emission in the UV Main Sequence",
+      "authors": "T. M. Buendia-Rios et al.",
+      "category": "astro-ph.HE",
+      "published": "2026-11-24",
+      "url": "https://arxiv.org/abs/2611.27995"
     },
     {
-      "id": "2611.27954",
-      "headline": "Recovering buoyancy-glitch parameters in low-luminosity red giants from global stellar properties with machine learning",
-      "summary": "Buoyancy glitches in red giants provide localized information on the interior structure near the base of the convective envelope, but their properties are typically inferred from dedicated seismic modelling rather than global properties, limiting large-sample applications.",
-      "topic": "Stars",
-      "title": "Recovering buoyancy-glitch parameters in low-luminosity red giants from global stellar properties with machine learning",
-      "authors": "J. Chen",
-      "category": "astro-ph.SR",
-      "published": "2026-11-20",
-      "url": "https://arxiv.org/abs/2611.27954"
+      "id": "2611.28144",
+      "headline": "ACT Excited: Reconciling Starobinsky and Quadratic Chaotic Inflationary Models with ACT Results via Excited States",
+      "summary": "Data Release 6 of the Atacama Cosmology Telescope, combined with Planck, CMB lensing and DESI BAO data, favours a higher scalar spectral index n_s than Planck and a mildly positive running α_s, putting the Starobinsky model in tension with the data, while the…",
+      "topic": "Cosmology",
+      "title": "ACT Excited: Reconciling Starobinsky and Quadratic Chaotic Inflationary Models with ACT Results via Excited States",
+      "authors": "A. Ashoorioon, A. Yousefi-Sostani",
+      "category": "astro-ph.CO",
+      "published": "2026-11-24",
+      "url": "https://arxiv.org/abs/2611.28144"
     },
     {
-      "id": "2611.27836",
-      "headline": "Carving the Neptunian desert as a function of stellar mass and lifetime XUV irradiation",
-      "summary": "The Neptunian desert is a prominent feature in the exoplanet population, thought to arise from both XUV-driven photoevaporation and tidal circularisation following high-eccentricity migration.",
+      "id": "2611.28186",
+      "headline": "Updated View on Titan's Habitability: Interior and Surface Aqueous Environments",
+      "summary": "Saturn's moon Titan is the only world beyond Earth where abundant organic molecules and liquid water are expected to interact. Crucially, these interactions yield prebiotic molecules central to terrestrial biochemistry.",
       "topic": "Planets",
-      "title": "Carving the Neptunian desert as a function of stellar mass and lifetime XUV irradiation",
-      "authors": "G. W. King et al.",
+      "title": "Updated View on Titan's Habitability: Interior and Surface Aqueous Environments",
+      "authors": "D. Gon\\c{c}alves et al.",
       "category": "astro-ph.EP",
-      "published": "2026-11-20",
-      "url": "https://arxiv.org/abs/2611.27836"
+      "published": "2026-11-24",
+      "url": "https://arxiv.org/abs/2611.28186"
     }
   ]
 }
