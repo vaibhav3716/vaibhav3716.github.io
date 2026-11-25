@@ -1,41 +1,41 @@
 {
-  "updated": "2026-11-24T11:33:00Z",
-  "newest": "2611.31235",
+  "updated": "2026-11-25T10:17:56Z",
+  "newest": "2611.33142",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.27995",
-      "headline": "Unveiling the Eigenvector 1 Sequence in BZQ Blazars. I. Mg II and Ultraviolet Fe II Emission in the UV Main Sequence",
-      "summary": "We investigate the location of flat-spectrum radio quasars confirmed as blazars (BZQ-C), Fanaroff-Riley type II radio-loud (RL) quasars (FRII-Q), and radio non-detected quasars within the ultraviolet (UV) Eigenvector 1 (E1) plane defined by the Mg II line width (FWHM Mg II) and the UV Fe II strength (RFeUV).",
-      "topic": "Black holes",
-      "title": "Unveiling the Eigenvector 1 Sequence in BZQ Blazars. I. Mg II and Ultraviolet Fe II Emission in the UV Main Sequence",
-      "authors": "T. M. Buendia-Rios et al.",
-      "category": "astro-ph.HE",
-      "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.27995"
-    },
-    {
-      "id": "2611.28144",
-      "headline": "ACT Excited: Reconciling Starobinsky and Quadratic Chaotic Inflationary Models with ACT Results via Excited States",
-      "summary": "Data Release 6 of the Atacama Cosmology Telescope, combined with Planck, CMB lensing and DESI BAO data, favours a higher scalar spectral index n_s than Planck and a mildly positive running α_s, putting the Starobinsky model in tension with the data, while the…",
+      "id": "2611.33142",
+      "headline": "VENUS: A Census of Strong Lensing in a 60-Cluster JWST Survey",
+      "summary": "We present strong-lensing models for the 57 galaxy clusters observed in Cycle 4 out of the 60 targeted by the JWST Vast Exploration for Nascent, Unexplored Sources (VENUS) program.",
       "topic": "Cosmology",
-      "title": "ACT Excited: Reconciling Starobinsky and Quadratic Chaotic Inflationary Models with ACT Results via Excited States",
-      "authors": "A. Ashoorioon, A. Yousefi-Sostani",
+      "title": "VENUS: A Census of Strong Lensing in a 60-Cluster JWST Survey",
+      "authors": "J. F. V. Allingham et al.",
       "category": "astro-ph.CO",
       "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.28144"
+      "url": "https://arxiv.org/abs/2611.33142"
     },
     {
-      "id": "2611.28186",
-      "headline": "Updated View on Titan's Habitability: Interior and Surface Aqueous Environments",
-      "summary": "Saturn's moon Titan is the only world beyond Earth where abundant organic molecules and liquid water are expected to interact. Crucially, these interactions yield prebiotic molecules central to terrestrial biochemistry.",
-      "topic": "Planets",
-      "title": "Updated View on Titan's Habitability: Interior and Surface Aqueous Environments",
-      "authors": "D. Gon\\c{c}alves et al.",
-      "category": "astro-ph.EP",
+      "id": "2611.33103",
+      "headline": "Self-arresting vortex rearrangements in pinned spinning-down superfluids",
+      "summary": "Superfluids, in a spinning-down container with pinning centres, exhibit sudden collective migration of quantized vortices. The onset, progress, and termination of this process remain poorly understood.",
+      "topic": "Black holes",
+      "title": "Self-arresting vortex rearrangements in pinned spinning-down superfluids",
+      "authors": "A. S. Viswanathan, D. Bhattacharya",
+      "category": "astro-ph.HE",
       "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.28186"
+      "url": "https://arxiv.org/abs/2611.33103"
+    },
+    {
+      "id": "2611.33092",
+      "headline": "Hesperos & Eosphoros: A Coupled Differentiable Forced-Photometry Operator and Forward Model for SPHEREx Spectrophotometry",
+      "summary": "We present Hesperos & Eosphoros, a forced-photometry operator and a forward model that, respectively, perform and model the spectrophotometric measurement of the Spectro-Photometer for the History of the Universe, Epoch of Reionization, and Ices Explorer (SPHEREx).",
+      "topic": "Instruments",
+      "title": "Hesperos & Eosphoros: A Coupled Differentiable Forced-Photometry Operator and Forward Model for SPHEREx Spectrophotometry",
+      "authors": "J. Cheshire et al.",
+      "category": "astro-ph.IM",
+      "published": "2026-11-24",
+      "url": "https://arxiv.org/abs/2611.33092"
     }
   ]
 }
