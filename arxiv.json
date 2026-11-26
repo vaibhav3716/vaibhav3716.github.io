@@ -1,41 +1,41 @@
 {
-  "updated": "2026-11-25T10:17:56Z",
-  "newest": "2611.33142",
+  "updated": "2026-11-26T09:57:07Z",
+  "newest": "2611.34910",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.33142",
-      "headline": "VENUS: A Census of Strong Lensing in a 60-Cluster JWST Survey",
-      "summary": "We present strong-lensing models for the 57 galaxy clusters observed in Cycle 4 out of the 60 targeted by the JWST Vast Exploration for Nascent, Unexplored Sources (VENUS) program.",
-      "topic": "Cosmology",
-      "title": "VENUS: A Census of Strong Lensing in a 60-Cluster JWST Survey",
-      "authors": "J. F. V. Allingham et al.",
-      "category": "astro-ph.CO",
-      "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.33142"
+      "id": "2611.34910",
+      "headline": "A comparison of two- and one-fluid dust solvers for dusty, supersonic turbulence",
+      "summary": "We model 3 and 10 μm dust grains in supersonic, turbulent molecular cloud conditions to compare two different numerical methods solving dust coupled to gas through a drag term.",
+      "topic": "Galaxies",
+      "title": "A comparison of two- and one-fluid dust solvers for dusty, supersonic turbulence",
+      "authors": "N. Vadood, T. S. Tricco",
+      "category": "astro-ph.GA",
+      "published": "2026-11-25",
+      "url": "https://arxiv.org/abs/2611.34910"
     },
     {
-      "id": "2611.33103",
-      "headline": "Self-arresting vortex rearrangements in pinned spinning-down superfluids",
-      "summary": "Superfluids, in a spinning-down container with pinning centres, exhibit sudden collective migration of quantized vortices. The onset, progress, and termination of this process remain poorly understood.",
+      "id": "2611.34867",
+      "headline": "The oxygen cold trap in protoplanetary discs",
+      "summary": "The diffusive transport of oxygen in protoplanetary discs followed by sequestration into ice in the midplane, a process known as the cold trap, can substantially alter the chemical environment where planets form.",
+      "topic": "Planets",
+      "title": "The oxygen cold trap in protoplanetary discs",
+      "authors": "P. Woitke",
+      "category": "astro-ph.EP",
+      "published": "2026-11-25",
+      "url": "https://arxiv.org/abs/2611.34867"
+    },
+    {
+      "id": "2611.34797",
+      "headline": "Measuring the flavor composition of high-energy neutrinos from the Milky Way",
+      "summary": "The origin of the Milky Way's high-energy neutrinos is debated. Their flavor composition reflects how they are made and could help settle it, but remains to be measured.",
       "topic": "Black holes",
-      "title": "Self-arresting vortex rearrangements in pinned spinning-down superfluids",
-      "authors": "A. S. Viswanathan, D. Bhattacharya",
+      "title": "Measuring the flavor composition of high-energy neutrinos from the Milky Way",
+      "authors": "M. Bustamante",
       "category": "astro-ph.HE",
-      "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.33103"
-    },
-    {
-      "id": "2611.33092",
-      "headline": "Hesperos & Eosphoros: A Coupled Differentiable Forced-Photometry Operator and Forward Model for SPHEREx Spectrophotometry",
-      "summary": "We present Hesperos & Eosphoros, a forced-photometry operator and a forward model that, respectively, perform and model the spectrophotometric measurement of the Spectro-Photometer for the History of the Universe, Epoch of Reionization, and Ices Explorer (SPHEREx).",
-      "topic": "Instruments",
-      "title": "Hesperos & Eosphoros: A Coupled Differentiable Forced-Photometry Operator and Forward Model for SPHEREx Spectrophotometry",
-      "authors": "J. Cheshire et al.",
-      "category": "astro-ph.IM",
-      "published": "2026-11-24",
-      "url": "https://arxiv.org/abs/2611.33092"
+      "published": "2026-11-25",
+      "url": "https://arxiv.org/abs/2611.34797"
     }
   ]
 }
