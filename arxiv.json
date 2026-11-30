@@ -1,41 +1,41 @@
 {
-  "updated": "2026-11-26T09:57:07Z",
-  "newest": "2611.34910",
+  "updated": "2026-11-30T10:26:26Z",
+  "newest": "2611.37949",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.34910",
-      "headline": "A comparison of two- and one-fluid dust solvers for dusty, supersonic turbulence",
-      "summary": "We model 3 and 10 μm dust grains in supersonic, turbulent molecular cloud conditions to compare two different numerical methods solving dust coupled to gas through a drag term.",
+      "id": "2611.37949",
+      "headline": "Forward-modeled cosmo-astrophysical inference from binary black hole number counts with the Einstein Telescope",
+      "summary": "Gravitational-wave population studies are now a central tool for astrophysics and cosmology, but treat the merger-rate normalization as a nuisance parameter, as they primarily target the binary parameters.",
+      "topic": "Cosmology",
+      "title": "Forward-modeled cosmo-astrophysical inference from binary black hole number counts with the Einstein Telescope",
+      "authors": "G. Antinozzi et al.",
+      "category": "astro-ph.CO",
+      "published": "2026-11-27",
+      "url": "https://arxiv.org/abs/2611.37949"
+    },
+    {
+      "id": "2611.37944",
+      "headline": "Normalized Polarization Gradients and Other Measures of the Rotation Measure Spectrum",
+      "summary": "The spectrum of the Faraday rotation measure traces the turbulence of the magnetized interstellar plasma, but in much of the diffuse Galactic emission the synchrotron emission and Faraday rotation regions coincide, and a single map mixes their fluctuations.",
       "topic": "Galaxies",
-      "title": "A comparison of two- and one-fluid dust solvers for dusty, supersonic turbulence",
-      "authors": "N. Vadood, T. S. Tricco",
+      "title": "Normalized Polarization Gradients and Other Measures of the Rotation Measure Spectrum",
+      "authors": "A. Melnichenka, A. Lazarian, D. Pogosyan",
       "category": "astro-ph.GA",
-      "published": "2026-11-25",
-      "url": "https://arxiv.org/abs/2611.34910"
+      "published": "2026-11-27",
+      "url": "https://arxiv.org/abs/2611.37944"
     },
     {
-      "id": "2611.34867",
-      "headline": "The oxygen cold trap in protoplanetary discs",
-      "summary": "The diffusive transport of oxygen in protoplanetary discs followed by sequestration into ice in the midplane, a process known as the cold trap, can substantially alter the chemical environment where planets form.",
-      "topic": "Planets",
-      "title": "The oxygen cold trap in protoplanetary discs",
-      "authors": "P. Woitke",
-      "category": "astro-ph.EP",
-      "published": "2026-11-25",
-      "url": "https://arxiv.org/abs/2611.34867"
-    },
-    {
-      "id": "2611.34797",
-      "headline": "Measuring the flavor composition of high-energy neutrinos from the Milky Way",
-      "summary": "The origin of the Milky Way's high-energy neutrinos is debated. Their flavor composition reflects how they are made and could help settle it, but remains to be measured.",
-      "topic": "Black holes",
-      "title": "Measuring the flavor composition of high-energy neutrinos from the Milky Way",
-      "authors": "M. Bustamante",
-      "category": "astro-ph.HE",
-      "published": "2026-11-25",
-      "url": "https://arxiv.org/abs/2611.34797"
+      "id": "2611.37910",
+      "headline": "Heartbeat binary catalog identified via convolutional neural networks",
+      "summary": "We present a catalog of 688 heartbeat binary candidates identified by a convolutional neural network (CNN) in Transiting Exoplanet Survey Satellite (TESS) data.",
+      "topic": "Stars",
+      "title": "Heartbeat binary catalog identified via convolutional neural networks",
+      "authors": "G. Kalapotharakou et al.",
+      "category": "astro-ph.SR",
+      "published": "2026-11-27",
+      "url": "https://arxiv.org/abs/2611.37910"
     }
   ]
 }
