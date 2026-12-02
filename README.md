@@ -25,7 +25,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 | Stargazing photos | `assets/img/stargazing/` |
 | Quote backgrounds (ESA/Hubble, ESA/Webb) | `assets/img/andromeda-hst.webp`, `assets/img/esa/` |
 | CV | `files/Vaibhav_Yenare_CV.pdf` |
-| Course pages (notes and assignments, unit by unit; no answer keys) | `courses/special-relativity.html` (PDFs in `files/special-relativity/`) and `courses/introduction-to-astronomy.html` (PDFs in `files/intro-astronomy/`), linked from the Teaching section |
+| Course pages (notes and assignments, unit by unit; no answer keys) | `courses/special-relativity.html` (PDFs in `files/special-relativity/`), `courses/quantum-mechanics.html` (PDFs in `files/quantum-mechanics/`) and `courses/introduction-to-astronomy.html` (PDFs in `files/intro-astronomy/`), linked from the Teaching section |
 
 ## Common updates
 
