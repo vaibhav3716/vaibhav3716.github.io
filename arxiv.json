@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-01T17:58:27Z",
-  "newest": "2611.41912",
+  "updated": "2026-12-02T23:15:31Z",
+  "newest": "2612.02418",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2611.41912",
-      "headline": "JWST-MEP: Limb Asymmetries and Possible Evidence for Time Variability in Kepler-12 b",
-      "summary": "The quality of JWST observations has opened a new frontier in exoplanet atmospheric characterisation, enabling transmission spectroscopy to directly resolve the terminator and probe atmospheric dynamics.",
+      "id": "2612.02418",
+      "headline": "The Kelpie groupfinder: Algorithm and application to GAMA",
+      "summary": "The accurate identification of galaxy groups is essential for studies of galaxy environments and individual dark matter halos. In this paper, we present ``Kelpie'', a new galaxy group finding algorithm.",
+      "topic": "Cosmology",
+      "title": "The Kelpie groupfinder: Algorithm and application to GAMA",
+      "authors": "S. Philipsborn et al.",
+      "category": "astro-ph.CO",
+      "published": "2026-12-01",
+      "url": "https://arxiv.org/abs/2612.02418"
+    },
+    {
+      "id": "2612.02412",
+      "headline": "A Comprehensive Early-Time Study of the Nearby Tidal Disruption Event 2025aarm",
+      "summary": "We present multi-wavelength observations from ultraviolet (UV) to near-infrared (NIR) of the nearby tidal disruption event (TDE) 2025aarm at 59 Mpc.",
+      "topic": "Black holes",
+      "title": "A Comprehensive Early-Time Study of the Nearby Tidal Disruption Event 2025aarm",
+      "authors": "J. Candanoza et al.",
+      "category": "astro-ph.HE",
+      "published": "2026-12-01",
+      "url": "https://arxiv.org/abs/2612.02412"
+    },
+    {
+      "id": "2612.02400",
+      "headline": "Inferring vertical and radial dust diffusion from numerical experiments of dust evolution",
+      "summary": "Dust evolution models allow investigating particle growth and dust trapping efficiency in protoplanetary discs under different conditions, including anisotropic turbulence.",
       "topic": "Planets",
-      "title": "JWST-MEP: Limb Asymmetries and Possible Evidence for Time Variability in Kepler-12 b",
-      "authors": "M. Holmberg et al.",
+      "title": "Inferring vertical and radial dust diffusion from numerical experiments of dust evolution",
+      "authors": "J. Antilen, P. Pinilla",
       "category": "astro-ph.EP",
-      "published": "2026-11-30",
-      "url": "https://arxiv.org/abs/2611.41912"
-    },
-    {
-      "id": "2611.41895",
-      "headline": "A Machine Learning Assist for Core-Collapse Supernovae Gravitational Wave Detection",
-      "summary": "Gravitational-wave astronomy has achieved remarkable success in detecting compact binary coalescences.",
-      "topic": "Instruments",
-      "title": "A Machine Learning Assist for Core-Collapse Supernovae Gravitational Wave Detection",
-      "authors": "A. H. Y. Chen et al.",
-      "category": "astro-ph.IM",
-      "published": "2026-11-30",
-      "url": "https://arxiv.org/abs/2611.41895"
-    },
-    {
-      "id": "2611.41878",
-      "headline": "Dynamical Confirmation of the Astrometric Microlensing Mass of the White Dwarf Stein 2051 B",
-      "summary": "We present a dynamical mass determination for the nearby DC white dwarf (WD) Stein 2051 B, which is in a wide binary orbit with the red dwarf Stein 2051 A.",
-      "topic": "Stars",
-      "title": "Dynamical Confirmation of the Astrometric Microlensing Mass of the White Dwarf Stein 2051 B",
-      "authors": "M. R. Giovinazzi et al.",
-      "category": "astro-ph.SR",
-      "published": "2026-11-30",
-      "url": "https://arxiv.org/abs/2611.41878"
+      "published": "2026-12-01",
+      "url": "https://arxiv.org/abs/2612.02400"
     }
   ]
 }
