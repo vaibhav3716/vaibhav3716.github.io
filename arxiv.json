@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-02T23:15:31Z",
-  "newest": "2612.02418",
+  "updated": "2026-12-04T02:26:57Z",
+  "newest": "2612.04947",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.02418",
-      "headline": "The Kelpie groupfinder: Algorithm and application to GAMA",
-      "summary": "The accurate identification of galaxy groups is essential for studies of galaxy environments and individual dark matter halos. In this paper, we present ``Kelpie'', a new galaxy group finding algorithm.",
+      "id": "2612.04947",
+      "headline": "Diagnosing dark energy in the post-DESI era: From effective dynamics to multi-probe consistency tests",
+      "summary": "The recent baryon acoustic oscillation (BAO) measurements from the Dark Energy Spectroscopic Instrument (DESI) have sharpened one of the central questions in modern cosmology: whether cosmic acceleration is driven by a true cosmological constant or by new physics in the dark sector, gravity, or the early Universe.",
       "topic": "Cosmology",
-      "title": "The Kelpie groupfinder: Algorithm and application to GAMA",
-      "authors": "S. Philipsborn et al.",
+      "title": "Diagnosing dark energy in the post-DESI era: From effective dynamics to multi-probe consistency tests",
+      "authors": "X. Zhang",
       "category": "astro-ph.CO",
-      "published": "2026-12-01",
-      "url": "https://arxiv.org/abs/2612.02418"
+      "published": "2026-12-03",
+      "url": "https://arxiv.org/abs/2612.04947"
     },
     {
-      "id": "2612.02412",
-      "headline": "A Comprehensive Early-Time Study of the Nearby Tidal Disruption Event 2025aarm",
-      "summary": "We present multi-wavelength observations from ultraviolet (UV) to near-infrared (NIR) of the nearby tidal disruption event (TDE) 2025aarm at 59 Mpc.",
+      "id": "2612.04918",
+      "headline": "Wide-Field Radial Density Gradient of the M82 Outflow",
+      "summary": "Galactic outflows play a critical role in galaxy evolution by regulating star formation and redistributing mass, metals, and energy into the circumgalactic medium.",
+      "topic": "Galaxies",
+      "title": "Wide-Field Radial Density Gradient of the M82 Outflow",
+      "authors": "R. Verna et al.",
+      "category": "astro-ph.GA",
+      "published": "2026-12-03",
+      "url": "https://arxiv.org/abs/2612.04918"
+    },
+    {
+      "id": "2612.04898",
+      "headline": "Relativistic electron acceleration at the bow shock of Jupiter and beyond",
+      "summary": "Collisionless shocks are ubiquitous in space plasmas throughout the Universe and are widely believed to be primary sites of cosmic ray acceleration.",
       "topic": "Black holes",
-      "title": "A Comprehensive Early-Time Study of the Nearby Tidal Disruption Event 2025aarm",
-      "authors": "J. Candanoza et al.",
+      "title": "Relativistic electron acceleration at the bow shock of Jupiter and beyond",
+      "authors": "S. Raptis et al.",
       "category": "astro-ph.HE",
-      "published": "2026-12-01",
-      "url": "https://arxiv.org/abs/2612.02412"
-    },
-    {
-      "id": "2612.02400",
-      "headline": "Inferring vertical and radial dust diffusion from numerical experiments of dust evolution",
-      "summary": "Dust evolution models allow investigating particle growth and dust trapping efficiency in protoplanetary discs under different conditions, including anisotropic turbulence.",
-      "topic": "Planets",
-      "title": "Inferring vertical and radial dust diffusion from numerical experiments of dust evolution",
-      "authors": "J. Antilen, P. Pinilla",
-      "category": "astro-ph.EP",
-      "published": "2026-12-01",
-      "url": "https://arxiv.org/abs/2612.02400"
+      "published": "2026-12-03",
+      "url": "https://arxiv.org/abs/2612.04898"
     }
   ]
 }
