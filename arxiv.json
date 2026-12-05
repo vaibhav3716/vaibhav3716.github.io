@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-04T02:26:57Z",
-  "newest": "2612.04947",
+  "updated": "2026-12-05T09:40:23Z",
+  "newest": "2612.06296",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.04947",
-      "headline": "Diagnosing dark energy in the post-DESI era: From effective dynamics to multi-probe consistency tests",
-      "summary": "The recent baryon acoustic oscillation (BAO) measurements from the Dark Energy Spectroscopic Instrument (DESI) have sharpened one of the central questions in modern cosmology: whether cosmic acceleration is driven by a true cosmological constant or by new physics in the dark sector, gravity, or the early Universe.",
+      "id": "2612.06296",
+      "headline": "Gaia DR4 Reveals the Coplanarity of Giant-Planet Pairs",
+      "summary": "Planetary systems that formed in a common plane can become misaligned through planet-planet scattering, secular interactions, and other dynamical disruptions.",
+      "topic": "Planets",
+      "title": "Gaia DR4 Reveals the Coplanarity of Giant-Planet Pairs",
+      "authors": "C. Lammers, J. I. Espinoza-Retamal, J. N. Winn",
+      "category": "astro-ph.EP",
+      "published": "2026-12-03",
+      "url": "https://arxiv.org/abs/2612.06296"
+    },
+    {
+      "id": "2612.06282",
+      "headline": "Tracing baryons with kinematic Sunyaev-Zel'dovich effect and Fast Radio Bursts",
+      "summary": "Kinematic Sunyaev-Zel'dovich effect (kSZ) and dispersion measure (DM) of Fast Radio Bursts (FRBs) are direct probes of the electron density in the Universe.",
       "topic": "Cosmology",
-      "title": "Diagnosing dark energy in the post-DESI era: From effective dynamics to multi-probe consistency tests",
-      "authors": "X. Zhang",
+      "title": "Tracing baryons with kinematic Sunyaev-Zel'dovich effect and Fast Radio Bursts",
+      "authors": "A. Sabyr, S. Ferraro, B. Hadzhiyska",
       "category": "astro-ph.CO",
       "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.04947"
+      "url": "https://arxiv.org/abs/2612.06282"
     },
     {
-      "id": "2612.04918",
-      "headline": "Wide-Field Radial Density Gradient of the M82 Outflow",
-      "summary": "Galactic outflows play a critical role in galaxy evolution by regulating star formation and redistributing mass, metals, and energy into the circumgalactic medium.",
+      "id": "2612.06269",
+      "headline": "The blueprint of primeval galaxy assembly: strong UV line boosts tracing hard radiation fields unveiled in z > 9 JADES NIRCam galaxies",
+      "summary": "The first stars and black holes power extremely hard radiation fields, traceable through high ionisation emission lines in the ultraviolet.",
       "topic": "Galaxies",
-      "title": "Wide-Field Radial Density Gradient of the M82 Outflow",
-      "authors": "R. Verna et al.",
+      "title": "The blueprint of primeval galaxy assembly: strong UV line boosts tracing hard radiation fields unveiled in z > 9 JADES NIRCam galaxies",
+      "authors": "J. A. A. Trussler et al.",
       "category": "astro-ph.GA",
       "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.04918"
-    },
-    {
-      "id": "2612.04898",
-      "headline": "Relativistic electron acceleration at the bow shock of Jupiter and beyond",
-      "summary": "Collisionless shocks are ubiquitous in space plasmas throughout the Universe and are widely believed to be primary sites of cosmic ray acceleration.",
-      "topic": "Black holes",
-      "title": "Relativistic electron acceleration at the bow shock of Jupiter and beyond",
-      "authors": "S. Raptis et al.",
-      "category": "astro-ph.HE",
-      "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.04898"
+      "url": "https://arxiv.org/abs/2612.06269"
     }
   ]
 }
