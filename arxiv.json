@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-05T09:40:23Z",
-  "newest": "2612.06296",
+  "updated": "2026-12-07T10:24:50Z",
+  "newest": "2612.07982",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.06296",
-      "headline": "Gaia DR4 Reveals the Coplanarity of Giant-Planet Pairs",
-      "summary": "Planetary systems that formed in a common plane can become misaligned through planet-planet scattering, secular interactions, and other dynamical disruptions.",
-      "topic": "Planets",
-      "title": "Gaia DR4 Reveals the Coplanarity of Giant-Planet Pairs",
-      "authors": "C. Lammers, J. I. Espinoza-Retamal, J. N. Winn",
-      "category": "astro-ph.EP",
-      "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.06296"
-    },
-    {
-      "id": "2612.06282",
-      "headline": "Tracing baryons with kinematic Sunyaev-Zel'dovich effect and Fast Radio Bursts",
-      "summary": "Kinematic Sunyaev-Zel'dovich effect (kSZ) and dispersion measure (DM) of Fast Radio Bursts (FRBs) are direct probes of the electron density in the Universe.",
+      "id": "2612.07982",
+      "headline": "Testing the Limits of Neutrino-Assisted Early Dark Energy",
+      "summary": "The Hubble tension may point to new physics around matter-radiation equality.",
       "topic": "Cosmology",
-      "title": "Tracing baryons with kinematic Sunyaev-Zel'dovich effect and Fast Radio Bursts",
-      "authors": "A. Sabyr, S. Ferraro, B. Hadzhiyska",
+      "title": "Testing the Limits of Neutrino-Assisted Early Dark Energy",
+      "authors": "M. Gerhardinger et al.",
       "category": "astro-ph.CO",
-      "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.06282"
+      "published": "2026-12-04",
+      "url": "https://arxiv.org/abs/2612.07982"
     },
     {
-      "id": "2612.06269",
-      "headline": "The blueprint of primeval galaxy assembly: strong UV line boosts tracing hard radiation fields unveiled in z > 9 JADES NIRCam galaxies",
-      "summary": "The first stars and black holes power extremely hard radiation fields, traceable through high ionisation emission lines in the ultraviolet.",
+      "id": "2612.07971",
+      "headline": "Rapid solidification of the mushy magma ocean traps water in the mantle and suppresses chemical fractionation",
+      "summary": "The solidification of a magma ocean often marks the final stage of planetary accretion, during which volatiles may outgas and the mantle chemically fractionate.",
+      "topic": "Planets",
+      "title": "Rapid solidification of the mushy magma ocean traps water in the mantle and suppresses chemical fractionation",
+      "authors": "Y. Miyazaki",
+      "category": "astro-ph.EP",
+      "published": "2026-12-04",
+      "url": "https://arxiv.org/abs/2612.07971"
+    },
+    {
+      "id": "2612.07969",
+      "headline": "Implications of Gaia DR4 proper motions for the Dynamics of the Local Group",
+      "summary": "For the past two decades, measurements of the proper motion of the Andromeda galaxy (M31) have constrained its velocity relative to the Milky Way (MW) and informed reconstructions of the formation and the future fate of the Local Group.",
       "topic": "Galaxies",
-      "title": "The blueprint of primeval galaxy assembly: strong UV line boosts tracing hard radiation fields unveiled in z > 9 JADES NIRCam galaxies",
-      "authors": "J. A. A. Trussler et al.",
+      "title": "Implications of Gaia DR4 proper motions for the Dynamics of the Local Group",
+      "authors": "T. Sawala, J. J. Häkkinen, K. Kivekäs",
       "category": "astro-ph.GA",
-      "published": "2026-12-03",
-      "url": "https://arxiv.org/abs/2612.06269"
+      "published": "2026-12-04",
+      "url": "https://arxiv.org/abs/2612.07969"
     }
   ]
 }
