@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-07T10:24:50Z",
-  "newest": "2612.07982",
+  "updated": "2026-12-08T12:16:03Z",
+  "newest": "2612.11708",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.07982",
-      "headline": "Testing the Limits of Neutrino-Assisted Early Dark Energy",
-      "summary": "The Hubble tension may point to new physics around matter-radiation equality.",
-      "topic": "Cosmology",
-      "title": "Testing the Limits of Neutrino-Assisted Early Dark Energy",
-      "authors": "M. Gerhardinger et al.",
-      "category": "astro-ph.CO",
-      "published": "2026-12-04",
-      "url": "https://arxiv.org/abs/2612.07982"
+      "id": "2612.11708",
+      "headline": "Operator-Graph Theory of Bayesian Networks: Applications to Binary Black Hole Population Inference and Model Classification",
+      "summary": "Bayesian networks are probabilistic graphical models built from conditional probability distributions (CPDs) and are widely used in science.",
+      "topic": "Black holes",
+      "title": "Operator-Graph Theory of Bayesian Networks: Applications to Binary Black Hole Population Inference and Model Classification",
+      "authors": "N. Steinle et al.",
+      "category": "astro-ph.HE",
+      "published": "2026-12-07",
+      "url": "https://arxiv.org/abs/2612.11708"
     },
     {
-      "id": "2612.07971",
-      "headline": "Rapid solidification of the mushy magma ocean traps water in the mantle and suppresses chemical fractionation",
-      "summary": "The solidification of a magma ocean often marks the final stage of planetary accretion, during which volatiles may outgas and the mantle chemically fractionate.",
-      "topic": "Planets",
-      "title": "Rapid solidification of the mushy magma ocean traps water in the mantle and suppresses chemical fractionation",
-      "authors": "Y. Miyazaki",
-      "category": "astro-ph.EP",
-      "published": "2026-12-04",
-      "url": "https://arxiv.org/abs/2612.07971"
-    },
-    {
-      "id": "2612.07969",
-      "headline": "Implications of Gaia DR4 proper motions for the Dynamics of the Local Group",
-      "summary": "For the past two decades, measurements of the proper motion of the Andromeda galaxy (M31) have constrained its velocity relative to the Milky Way (MW) and informed reconstructions of the formation and the future fate of the Local Group.",
+      "id": "2612.11680",
+      "headline": "Gaia BH15: an ancient, massive, proto-Milky Way black hole",
+      "summary": "The discovery of Gaia BH15, a 37 M☉ dormant black hole (BH) with a 0.8 M☉ giant companion, was recently announced by the Gaia Collaboration.",
       "topic": "Galaxies",
-      "title": "Implications of Gaia DR4 proper motions for the Dynamics of the Local Group",
-      "authors": "T. Sawala, J. J. Häkkinen, K. Kivekäs",
+      "title": "Gaia BH15: an ancient, massive, proto-Milky Way black hole",
+      "authors": "T. Wagg et al.",
       "category": "astro-ph.GA",
-      "published": "2026-12-04",
-      "url": "https://arxiv.org/abs/2612.07969"
+      "published": "2026-12-07",
+      "url": "https://arxiv.org/abs/2612.11680"
+    },
+    {
+      "id": "2612.11420",
+      "headline": "Forming Gaia BH21 through isolated binary evolution",
+      "summary": "Gaia DR4 has revealed more than twenty new dormant black holes (BHs) in binaries. At 200 pc, Gaia BH21 is among the nearest and one of only two known BHs with a white dwarf (WD) companion.",
+      "topic": "Stars",
+      "title": "Forming Gaia BH21 through isolated binary evolution",
+      "authors": "A. Santos-García et al.",
+      "category": "astro-ph.SR",
+      "published": "2026-12-07",
+      "url": "https://arxiv.org/abs/2612.11420"
     }
   ]
 }
