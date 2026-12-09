@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-08T12:16:03Z",
-  "newest": "2612.11708",
+  "updated": "2026-12-09T13:26:12Z",
+  "newest": "2612.13698",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.11708",
-      "headline": "Operator-Graph Theory of Bayesian Networks: Applications to Binary Black Hole Population Inference and Model Classification",
-      "summary": "Bayesian networks are probabilistic graphical models built from conditional probability distributions (CPDs) and are widely used in science.",
-      "topic": "Black holes",
-      "title": "Operator-Graph Theory of Bayesian Networks: Applications to Binary Black Hole Population Inference and Model Classification",
-      "authors": "N. Steinle et al.",
-      "category": "astro-ph.HE",
-      "published": "2026-12-07",
-      "url": "https://arxiv.org/abs/2612.11708"
-    },
-    {
-      "id": "2612.11680",
-      "headline": "Gaia BH15: an ancient, massive, proto-Milky Way black hole",
-      "summary": "The discovery of Gaia BH15, a 37 M☉ dormant black hole (BH) with a 0.8 M☉ giant companion, was recently announced by the Gaia Collaboration.",
+      "id": "2612.13698",
+      "headline": "Radial chevrons in the Milky Way: not driven by mergers or bar resonance alone",
+      "summary": "Chevron-like overdensities in the radial phase-space (r,v_r) of the Milky Way's kinematic halo have been attributed either to phase-mixed merger debris or to resonant trapping by a decelerating bar.",
       "topic": "Galaxies",
-      "title": "Gaia BH15: an ancient, massive, proto-Milky Way black hole",
-      "authors": "T. Wagg et al.",
+      "title": "Radial chevrons in the Milky Way: not driven by mergers or bar resonance alone",
+      "authors": "H. Zhu et al.",
       "category": "astro-ph.GA",
-      "published": "2026-12-07",
-      "url": "https://arxiv.org/abs/2612.11680"
+      "published": "2026-12-08",
+      "url": "https://arxiv.org/abs/2612.13698"
     },
     {
-      "id": "2612.11420",
-      "headline": "Forming Gaia BH21 through isolated binary evolution",
-      "summary": "Gaia DR4 has revealed more than twenty new dormant black holes (BHs) in binaries. At 200 pc, Gaia BH21 is among the nearest and one of only two known BHs with a white dwarf (WD) companion.",
+      "id": "2612.13696",
+      "headline": "Linear Perturbation Theory for Cosmological First-Order Phase Transitions",
+      "summary": "We develop linear cosmological perturbation theory for slow first-order phase transitions, in which the randomness of bubble nucleation sources the density and metric perturbations.",
+      "topic": "Cosmology",
+      "title": "Linear Perturbation Theory for Cosmological First-Order Phase Transitions",
+      "authors": "Y. Gouttenoire et al.",
+      "category": "astro-ph.CO",
+      "published": "2026-12-08",
+      "url": "https://arxiv.org/abs/2612.13696"
+    },
+    {
+      "id": "2612.13669",
+      "headline": "Discovery of nine OB + BH binaries in Gaia DR4",
+      "summary": "We aim to characterise nine OB + BH systems for which radial-velocity measurements confirm the astrometric orbits found in a recently published list of candidate massive binaries formed by an OB star and a black hole (BH).",
       "topic": "Stars",
-      "title": "Forming Gaia BH21 through isolated binary evolution",
-      "authors": "A. Santos-García et al.",
+      "title": "Discovery of nine OB + BH binaries in Gaia DR4",
+      "authors": "S. Janssens et al.",
       "category": "astro-ph.SR",
-      "published": "2026-12-07",
-      "url": "https://arxiv.org/abs/2612.11420"
+      "published": "2026-12-08",
+      "url": "https://arxiv.org/abs/2612.13669"
     }
   ]
 }
