@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-09T13:26:12Z",
-  "newest": "2612.13698",
+  "updated": "2026-12-10T15:52:57Z",
+  "newest": "2612.15481",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.13698",
-      "headline": "Radial chevrons in the Milky Way: not driven by mergers or bar resonance alone",
-      "summary": "Chevron-like overdensities in the radial phase-space (r,v_r) of the Milky Way's kinematic halo have been attributed either to phase-mixed merger debris or to resonant trapping by a decelerating bar.",
-      "topic": "Galaxies",
-      "title": "Radial chevrons in the Milky Way: not driven by mergers or bar resonance alone",
-      "authors": "H. Zhu et al.",
-      "category": "astro-ph.GA",
-      "published": "2026-12-08",
-      "url": "https://arxiv.org/abs/2612.13698"
+      "id": "2612.15481",
+      "headline": "An Excess of Gaia Giant Planets in Systems of Small Inner Planets",
+      "summary": "Do the conditions that favor the formation of giant planets also promote the formation of small, close-in planets?",
+      "topic": "Planets",
+      "title": "An Excess of Gaia Giant Planets in Systems of Small Inner Planets",
+      "authors": "C. Lammers, J. I. Espinoza-Retamal, J. N. Winn",
+      "category": "astro-ph.EP",
+      "published": "2026-12-09",
+      "url": "https://arxiv.org/abs/2612.15481"
     },
     {
-      "id": "2612.13696",
-      "headline": "Linear Perturbation Theory for Cosmological First-Order Phase Transitions",
-      "summary": "We develop linear cosmological perturbation theory for slow first-order phase transitions, in which the randomness of bubble nucleation sources the density and metric perturbations.",
+      "id": "2612.15473",
+      "headline": "Fast and differentiable integrals over products of Bessel functions for cosmological inference with pylevin",
+      "summary": "We present an update to pylevin that evaluates integrals over products of up to three Bessel functions using Levin's collocation method. Because the method is linear in the integrand, each integral becomes a fixed quadrature rule after the first call.",
       "topic": "Cosmology",
-      "title": "Linear Perturbation Theory for Cosmological First-Order Phase Transitions",
-      "authors": "Y. Gouttenoire et al.",
+      "title": "Fast and differentiable integrals over products of Bessel functions for cosmological inference with pylevin",
+      "authors": "R. Reischke",
       "category": "astro-ph.CO",
-      "published": "2026-12-08",
-      "url": "https://arxiv.org/abs/2612.13696"
+      "published": "2026-12-09",
+      "url": "https://arxiv.org/abs/2612.15473"
     },
     {
-      "id": "2612.13669",
-      "headline": "Discovery of nine OB + BH binaries in Gaia DR4",
-      "summary": "We aim to characterise nine OB + BH systems for which radial-velocity measurements confirm the astrometric orbits found in a recently published list of candidate massive binaries formed by an OB star and a black hole (BH).",
-      "topic": "Stars",
-      "title": "Discovery of nine OB + BH binaries in Gaia DR4",
-      "authors": "S. Janssens et al.",
-      "category": "astro-ph.SR",
-      "published": "2026-12-08",
-      "url": "https://arxiv.org/abs/2612.13669"
+      "id": "2612.15471",
+      "headline": "Optical spectropolarimetry of two γ-ray-emitting narrow-line Seyfert 1 galaxies: A probe of broad-line region geometry",
+      "summary": "The discovery of γ-ray-emitting narrow-line Seyfert 1 (γ-NLSy1) galaxies by Fermi challenged the conventional picture of relativistic jet formation in AGN.",
+      "topic": "Galaxies",
+      "title": "Optical spectropolarimetry of two γ-ray-emitting narrow-line Seyfert 1 galaxies: A probe of broad-line region geometry",
+      "authors": "B. Rajput et al.",
+      "category": "astro-ph.GA",
+      "published": "2026-12-09",
+      "url": "https://arxiv.org/abs/2612.15471"
     }
   ]
 }
