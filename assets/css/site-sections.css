@@ -71,12 +71,12 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -1.8rem -1rem;
+  inset: -2.9rem -2.4rem;
   background: rgba(8, 15, 29, .14);
   -webkit-backdrop-filter: blur(9px);
   backdrop-filter: blur(9px);
-  -webkit-mask-image: radial-gradient(ellipse, #000 32%, rgba(0, 0, 0, .82) 58%, transparent 76%);
-  mask-image: radial-gradient(ellipse, #000 32%, rgba(0, 0, 0, .82) 58%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse closest-side, #000 36%, rgba(0, 0, 0, .72) 61%, transparent 100%);
+  mask-image: radial-gradient(ellipse closest-side, #000 36%, rgba(0, 0, 0, .72) 61%, transparent 100%);
   pointer-events: none;
 }
 .landing-page .hero h1 {
