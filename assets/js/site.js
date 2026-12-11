@@ -66,9 +66,6 @@
       requestAnimationFrame(function () {
         headerTick = false;
         var y = window.scrollY, dy = y - lastY;
-        // Past the sky, content slides under the header: soften that edge (see .site-header::before)
-        var hero = document.querySelector('.hero');
-        siteHeader.classList.toggle('is-scrolled', y > (hero ? hero.offsetHeight - siteHeader.offsetHeight : siteHeader.offsetHeight));
         if (Math.abs(dy) < 6) return;                     // ignore tiny jitters
         if (toTop) {
           // Only while scrolling back up (or at the very end), so it never sits on top of text being read
@@ -699,16 +696,6 @@
   window.addEventListener('resize', function () { clearTimeout(psTimer); psTimer = setTimeout(drawPageStars, 200); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawPageStars);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !psBase) drawPageStars(); });
-
-  /* ---------------------------------------------------------------
-     Smooth, momentum scrolling for mouse and trackpad (Lenis).
-     Touch devices and reduced-motion users keep native scrolling.
-  ---------------------------------------------------------------- */
-  if (window.Lenis && !reduceMotion.matches && window.matchMedia('(pointer: fine)').matches) {
-    try {
-      new window.Lenis({ autoRaf: true, lerp: 0.11, anchors: { offset: -90 } });
-    } catch (e) { /* native scrolling still works */ }
-  }
 
   var yr = document.getElementById('year');
   if (yr) yr.textContent = new Date().getFullYear();
