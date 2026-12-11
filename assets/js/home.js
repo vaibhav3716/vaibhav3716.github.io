@@ -10,16 +10,15 @@
   if (opening) root.classList.add('sky-entrance');
   var motion;
 
-  function stop(finishPending) {
+  function stop() {
     root.classList.remove('sky-entrance');
     if (!motion) return;
     var previous = motion;
     motion = null;
-    previous.animations.forEach(function (animation) { animation.cancel(); });
-    if (finishPending && previous.onLand) previous.onLand(false);
+    previous.forEach(function (animation) { animation.cancel(); });
   }
 
-  function play(sky, intro, onLand) {
+  function playIntro(sky) {
     var hero = sky.closest('.hero');
     var meteor = hero.querySelector('.sky-meteor');
     var impact = hero.querySelector('.sky-impact');
@@ -29,21 +28,19 @@
     meteor.style.setProperty('--trail-angle', Math.atan2(dy, dx) + 'rad');
 
     var nameDuration = 430;
-    var wait = intro ? nameDuration + 150 : 0;
+    var wait = nameDuration + 150;
     var flight = 490;
     var land = wait + flight;
-    var current = motion = { onLand: onLand, animations: [] };
+    var current = motion = [];
     function animate(element, frames, options) {
       var animation = element.animate(frames, Object.assign({ fill: 'both' }, options));
-      current.animations.push(animation);
+      current.push(animation);
       return animation;
     }
 
-    if (intro) {
-      animate(hero.querySelector('#hero-name'), [
-        { opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'translateY(0)' }
-      ], { duration: nameDuration, easing: 'cubic-bezier(.2,.75,.25,1)' });
-    }
+    animate(hero.querySelector('#hero-name'), [
+      { opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'translateY(0)' }
+    ], { duration: nameDuration, easing: 'cubic-bezier(.2,.75,.25,1)' });
 
     var comet = animate(meteor, [
       { opacity: 0, transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.55)', offset: 0 },
@@ -52,42 +49,26 @@
       { opacity: 0, transform: 'translate(0, 0) scale(.85)' }
     ], { delay: wait, duration: flight, easing: 'cubic-bezier(.36,.02,.72,.46)' });
 
-    var finish = animate(impact, [
+    animate(impact, [
       { opacity: 0, transform: 'translate(-50%, -50%) scale(.08)' },
       { opacity: .66, transform: 'translate(-50%, -50%) scale(.24)', offset: .25 },
       { opacity: 0, transform: 'translate(-50%, -50%) scale(1.4)' }
     ], { delay: land, duration: 640, easing: 'cubic-bezier(.2,.7,.2,1)' });
 
-    if (intro) {
-      animate(hero.querySelector('.hero-details'), [
-        { opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }
-      ], { delay: land + 120, duration: 470, easing: 'cubic-bezier(.2,.75,.25,1)' });
-      finish = animate(sky, [
-        { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(72% at 50% 50%)' }
-      ], { delay: land, duration: 900, easing: 'cubic-bezier(.24,.67,.24,1)' });
-    }
+    animate(hero.querySelector('.hero-details'), [
+      { opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }
+    ], { delay: land + 120, duration: 470, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    var finish = animate(sky, [
+      { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(72% at 50% 50%)' }
+    ], { delay: land, duration: 900, easing: 'cubic-bezier(.24,.67,.24,1)' });
 
     comet.finished.then(function () {
-      if (motion !== current) return;
-      current.onLand = null;
-      onLand(true);
+      if (motion === current && window.Sky) window.Sky.lookIn();
     }, function () {});
     finish.finished.then(function () { if (motion === current) stop(); }, function () {});
   }
 
-  window.HomeSky = {
-    transition: function (onLand) {
-      var sky = document.querySelector('.hero .sky');
-      stop();
-      if (!sky || !canAnimate || reduced.matches || document.hidden) return false;
-      var bounds = sky.getBoundingClientRect();
-      var center = bounds.top + bounds.height / 2;
-      if (center < 0 || center > window.innerHeight || !sky.width || !sky.height) return false;
-
-      play(sky, false, onLand);
-      return true;
-    }
-  };
+  window.HomeSky = { cancelIntro: stop };
 
   function revealRows() {
     if (reduced.matches || !('IntersectionObserver' in window)) return;
@@ -124,15 +105,13 @@
   document.addEventListener('DOMContentLoaded', function () {
     var sky = document.querySelector('.hero .sky');
     if (opening && root.classList.contains('sky-entrance') && sky && window.scrollY < 12 && !reduced.matches && !document.hidden) {
-      play(sky, true, function (animate) {
-        if (animate && window.Sky) window.Sky.lookIn();
-      });
+      playIntro(sky);
     } else {
       root.classList.remove('sky-entrance');
     }
     revealRows();
   });
 
-  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(true); });
-  if (reduced.addEventListener) reduced.addEventListener('change', function () { if (reduced.matches) stop(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
+  if (reduced.addEventListener) reduced.addEventListener('change', function () { if (reduced.matches) stop(); });
 })();
