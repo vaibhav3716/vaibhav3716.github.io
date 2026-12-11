@@ -9,7 +9,10 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 
 | What | File |
 |---|---|
-| All page text (research, teaching, publications, contact) | `index.html` |
+| Homepage introduction, About and section cards | `index.html` |
+| Section pages | `research.html`, `projects.html`, `publications.html`, `teaching.html`, `outreach.html`, `blog.html`, `education.html`, `contact.html` |
+| Homepage layout, card and section cover styles | `assets/css/site-sections.css` |
+| Compatibility for bookmarked homepage section links | `assets/js/section-redirect.js` |
 | Colours, fonts, layout | `assets/css/site.css` (colour tokens are at the top) |
 | Theme chosen from day or night where the visitor is | `assets/js/daynight.js` |
 | Live hero sky (Mumbai at night, the opposite side of Earth by day) | `assets/js/sky.js` |
@@ -19,7 +22,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 | Tool logos | `assets/img/logos/` (Simple Icons, CC0; Astropy logo CC BY-SA 3.0) |
 | Portrait (square crop of the original photo, with room above the head) | `assets/img/portrait.jpg` and `assets/img/portrait.webp` |
 | About: portrait with engraved orbiting planets | `assets/js/orbits.js` |
-| Did you know? (fact flip cards, three at a time) | the `id="facts"` section in `index.html`, dealt by `assets/js/facts.js` |
+| Did you know? (fact flip cards, three at a time) | the `id="facts"` section in `outreach.html`, dealt by `assets/js/facts.js` |
 | What's new in research (three new arXiv papers in plain words) | `assets/js/news.js`, fed daily by `scripts/update_arxiv.py` and `.github/workflows/research-feed.yml` |
 | Paper figures | `assets/img/research/` |
 | Stargazing photos | `assets/img/stargazing/` |
@@ -31,15 +34,15 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 
 - **New or updated lecture notes:** copy the PDF into the course's folder under `files/` and add or edit its `<li>` on the course page in `courses/` (number, title, pages). Never add answer keys, the instructor guide or the final assessment. The STR assignments are rebuilt from the LaTeX with the header reading "Special Theory of Relativity" (the official paper title also covers electronics, which the site leaves out).
 - **New CV:** replace `files/Vaibhav_Yenare_CV.pdf`, keeping the same file name.
-- **Paper submitted or published:** edit the two entries under `id="publications"` in `index.html`,
-  and the `paper-card` block in the research section. Add the arXiv or DOI link there.
-- **Quotes:** each quote is a `<section class="quote-panel">` block in `index.html`. Copy one, point `--img` at a new image, and keep the credit line: ESA/Hubble and ESA/Webb images are CC BY 4.0 and must be credited.
+- **Paper submitted or published:** edit the two entries in `publications.html`,
+  and the `paper-card` block in `research.html`. Add the arXiv or DOI link there.
+- **Quotes:** quote panels appear in `research.html`, `teaching.html` and `outreach.html`. Copy one, point `--img` at a new image, and keep the credit line: ESA/Hubble and ESA/Webb images are CC BY 4.0 and must be credited.
 - **New stargazing photo:** convert it to WebP, put it in `assets/img/stargazing/`, and copy a `<figure class="g-item">` block.
-- **New fact:** copy one `<article class="fact ...">` block in the `id="facts"` section. The class sets the colour:
+- **New fact:** copy one `<article class="fact ...">` block in the `id="facts"` section in `outreach.html`. The class sets the colour:
   `fact-wd` white dwarfs, `fact-bin` binaries, `fact-sun` the Sun and stars, `fact-bh` neutron stars and black holes,
   `fact-cos` the Universe. Give the source, with a DOI link for papers. The cards are shuffled on every visit.
 - **New blog post:** nothing to do. The Blog section loads the six newest posts from Blogger as cards
-  (cover image, date, reading time, opening lines). The two cards written into `index.html` are only a
+  (cover image, date, reading time, opening lines). The two cards written into `blog.html` are only a
   fallback for when Blogger can't be reached.
 - **New figure:** export it to WebP (for example `magick figure.pdf -density 200 -resize 1600x figure.webp`),
   put it in `assets/img/research/`, and copy one of the `<figure class="fig">` blocks.

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Research | Vaibhav Yenare</title>
+  <meta name="description" content="White dwarfs, binary stars and X-ray timing.">
+  <link rel="canonical" href="https://vaibhav3716.github.io/research.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Research | Vaibhav Yenare">
+  <meta property="og:description" content="White dwarfs, binary stars and X-ray timing.">
+  <meta property="og:url" content="https://vaibhav3716.github.io/research.html">
+  <meta property="og:image" content="https://vaibhav3716.github.io/assets/img/esa/ring-nebula-webb.webp">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F3ECDA" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+  <link rel="stylesheet" href="assets/js/vendor/lenis.css?v=20261109a">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261109a">
+
+  <!-- Picks the theme from day or night where the visitor is, before the first paint -->
+  <script src="assets/js/daynight.js?v=20261109a"></script>
+
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211a">
+</head>
+<body class="section-page">
+  <canvas class="page-stars" aria-hidden="true"></canvas>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- SVG icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5Zm0 0V8h4.5M9 12.5h6M9 16h6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M4.6 4.6 6 6m12 12 1.4 1.4M2.5 12h2m15 0h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+  </svg>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <header class="site-header" id="top">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="./" aria-label="Vaibhav Yenare, home">Vaibhav Yenare</a>
+          <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      <ul class="nav-links" id="nav-links" data-lenis-prevent>
+        <li><a href="./#about">About</a></li>
+        <li><a href="research.html" aria-current="page">Research</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="teaching.html">Teaching</a></li>
+        <li><a href="publications.html">Publications</a></li>
+        <li><a href="outreach.html">Outreach</a></li>
+        <li><a href="blog.html">Blog</a></li>
+        <li><a href="education.html">Education</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-small" href="files/Vaibhav_Yenare_CV.pdf" target="_blank" rel="noopener" aria-label="View CV (PDF, opens in a new tab)">
+          <svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>CV
+        </a>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch to light theme" title="The theme follows day and night where you are. Click to switch it yourself.">
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <header class="section-cover" id="home" style="--image-focus:50% 43%">
+      <picture>
+        <source media="(max-width: 720px)" srcset="assets/img/esa/ring-nebula-webb-small.webp">
+        <img src="assets/img/esa/ring-nebula-webb.webp" class="destination-image" alt="" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="wrap">
+        <h1>Research</h1>
+        <p class="cover-summary">White dwarfs, binary stars and X-ray timing</p>
+      </div>
+      <p class="cover-credit"><a href="https://esawebb.org/images/weic2320b/">Ring Nebula</a> · ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
+    </header>
+
+    <section class="section section-alt" id="research" aria-labelledby="research-h">
+      <div class="wrap">
+        <h2 id="research-h">Current research</h2>
+        <h3 class="feature-title">Finding white dwarfs hidden on the main sequence</h3>
+        <p class="meta-line">MSc thesis, continued as a Visiting Research Student at TIFR Mumbai, Nov 2024 to present. Supervised by Prof. Sourav Chatterjee (TIFR), with Dr Anindya Ganguly (IUCAA, Pune) and Dr Prasanta K. Nayak (IISER Pune).</p>
+
+        <div class="research-intro prose">
+          <p>A white dwarf is the exposed core of a star like the Sun: about the size of Earth, very hot, and faint. When one orbits a cooler main sequence star, the companion outshines it in visible light, and the pair looks like a single ordinary star. Spectroscopic surveys miss most of these systems, and optical colour cuts only catch the pairs where both stars are about equally bright.</p>
+          <p>In the ultraviolet the situation reverses. A white dwarf at 15,000&nbsp;K gives off most of its light below 3,000&nbsp;Å, where a cool companion is nearly dark. I cross-match GALEX ultraviolet photometry with Gaia DR3 and look for stars that sit on the main sequence in the optical but on the white dwarf sequence in the ultraviolet. Then I fit each star's spectral energy distribution (SED) with two model atmospheres at once, one for each component, to measure both stars.</p>
+        </div>
+
+        <!-- Interactive SED explorer -->
+        <div class="sed-card" id="sed-explorer">
+          <div class="sed-head">
+            <h4>See the ultraviolet excess for yourself</h4>
+            <p>Change the temperature of each star and watch where the white dwarf takes over.</p>
+          </div>
+          <div class="sed-body">
+            <div class="sed-plot">
+              <svg id="sed-svg" viewBox="0 0 640 360" role="img" aria-labelledby="sed-svg-title sed-summary">
+                <title id="sed-svg-title">Light from a white dwarf and its companion across wavelength</title>
+              </svg>
+            </div>
+            <div class="sed-controls">
+              <div class="control">
+                <label for="t-wd"><span class="swatch swatch-wd" aria-hidden="true"></span>White dwarf temperature</label>
+                <input id="t-wd" type="range" min="8000" max="60000" step="500" value="16500">
+                <output for="t-wd" id="t-wd-out">16,500 K</output>
+              </div>
+              <div class="control">
+                <label for="t-ms"><span class="swatch swatch-ms" aria-hidden="true"></span>Companion temperature</label>
+                <input id="t-ms" type="range" min="3000" max="6500" step="50" value="4750">
+                <output for="t-ms" id="t-ms-out">4,750 K</output>
+              </div>
+              <dl class="sed-readout" id="sed-summary" aria-live="polite">
+                <div><dt>White dwarf's share of far-UV light</dt><dd id="share-fuv">–</dd></div>
+                <div><dt>White dwarf's share of Gaia G-band light</dt><dd id="share-g">–</dd></div>
+                <div><dt>White dwarf outshines its companion below</dt><dd id="crossover">–</dd></div>
+              </dl>
+              <p class="fine">Blackbody illustration with typical radii: 0.013 R<sub>☉</sub> for the white dwarf, and a main sequence radius for the companion. The paper fits Koester and Kurucz model atmospheres in VOSA. The starting values match the fitted example below.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selection sequence -->
+        <div class="pipeline">
+          <h4>From 133,731 stars to 5,468 binaries</h4>
+          <ol class="steps">
+            <li><span class="n">133,731</span><span class="d">quality-filtered sources that appear in both GALEX GR6+7 and Gaia DR3</span></li>
+            <li><span class="n">8,939</span><span class="d">candidates left after three colour–magnitude cuts, one ultraviolet and two optical</span></li>
+            <li><span class="n">6,666</span><span class="d">show an excess of more than 3σ in both the far- and near-ultraviolet bands</span></li>
+            <li><span class="n">5,468</span><span class="d">have an acceptable two-component SED fit, giving temperature, luminosity and radius for both stars</span></li>
+            <li><span class="n">5,099</span><span class="d">of those are new: they appear in none of the six earlier catalogs I compared against</span></li>
+          </ol>
+        </div>
+
+        <!-- What I changed in the method -->
+        <div class="results contrib">
+          <h4>Two problems I had to solve</h4>
+          <ul class="result-list">
+            <li><strong>Selection cuts built from the data.</strong> Standard selection criteria were excluding viable candidates in this dataset. Rather than relying on clustering filters, I set the cuts by studying where the stars actually fall in the colour–magnitude diagrams, which gave a more complete and more robust sample.</li>
+            <li><strong>Fitting without a known metallicity.</strong> VOSA, the standard fitting tool, could not handle the missing metallicities. I split the fit in two: first constrain the metallicity from models of the main sequence companion, then use it as a prior when fitting both stars together.</li>
+          </ul>
+          <p class="contrib-note">Both taught me that a solution often needs a closer look at the physics rather than more code, and that a result is only as good as one's understanding of the data's systematics.</p>
+        </div>
+
+        <!-- Figures from the paper -->
+        <div class="figures">
+          <figure class="fig fig-tall">
+            <a class="fig-link" href="assets/img/research/cmd-cuts.webp" data-lightbox>
+              <img src="assets/img/research/cmd-cuts.webp" width="1200" height="2273" loading="lazy" alt="Four pairs of colour–magnitude diagrams. Left panels show GALEX FUV against FUV minus NUV; right panels show Gaia absolute G against BP minus RP. Orange candidate points are kept at each of three cuts, grey points are discarded.">
+              <span class="fig-zoom"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>Enlarge</span>
+            </a>
+            <figcaption><strong>The selection, step by step.</strong> Left: the GALEX ultraviolet diagram. Right: the Gaia optical diagram. Orange points survive each cut. The final panel adds MIST isochrones and removes sources on the white dwarf sequence.</figcaption>
+          </figure>
+          <div class="fig-stack">
+            <figure class="fig">
+              <a class="fig-link" href="assets/img/research/sed-fit.webp" data-lightbox>
+                <img src="assets/img/research/sed-fit.webp" width="1400" height="1101" loading="lazy" alt="Spectral energy distribution of Gaia DR3 5060197324707968 from the ultraviolet to the infrared, with observed fluxes, a Kurucz model for the companion, a Koester model for the white dwarf, and their sum, plus a residual panel.">
+                <span class="fig-zoom"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>Enlarge</span>
+              </a>
+              <figcaption><strong>A two-component SED fit.</strong> Gaia DR3 5060197324707968: a 4,750&nbsp;K companion plus a 16,500&nbsp;K white dwarf. The white dwarf (dark grey) dominates below about 3,000&nbsp;Å.</figcaption>
+            </figure>
+            <figure class="fig">
+              <a class="fig-link" href="assets/img/research/cmd-literature.webp" data-lightbox>
+                <img src="assets/img/research/cmd-literature.webp" width="1600" height="1112" loading="lazy" alt="Gaia colour–magnitude diagram with the new candidates as orange circles lying along the main sequence, and earlier catalogs RM25, L25 and N23 as crosses, mostly between the main sequence and the white dwarf sequence.">
+                <span class="fig-zoom"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>Enlarge</span>
+              </a>
+              <figcaption><strong>Where the new binaries sit.</strong> Earlier catalogs (crosses) mostly fill the gap between the main sequence and the white dwarf sequence. This sample (orange) lies on the main sequence itself, where optical searches can't see the white dwarf.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="results">
+          <h4>What the catalog shows so far</h4>
+          <ul class="result-list">
+            <li><strong>White dwarf masses for 3,213 systems</strong>, from 0.2 to 1.3 M<sub>☉</sub>, found by interpolating cooling tracks.</li>
+            <li><strong>306 possible extremely low-mass white dwarfs</strong> (below about 0.3 M<sub>☉</sub>). I treat these as targets for spectroscopic follow-up, not confirmed detections.</li>
+            <li><strong>A magnitude-limited sample.</strong> Almost every system lies beyond 100&nbsp;pc and well over half beyond 500&nbsp;pc, so it reaches a population that 100&nbsp;pc surveys can't.</li>
+            <li><strong>White dwarf temperatures agree with five independent catalogs</strong> below about 20,000&nbsp;K, across three different measurement techniques.</li>
+          </ul>
+        </div>
+
+        <div class="paper-card">
+          <p class="paper-status">Manuscript in preparation for <em>The Astrophysical Journal</em>. Abstract selected for a poster at <a href="https://astron-soc.in/asi2026/sites/default/files/Bpage_file/ASI2026_StarsInterstellarMediumAstrochemistryMilkyWay.pdf" target="_blank" rel="noopener">ASI&nbsp;2026</a>.</p>
+          <p class="paper-cite"><strong>Yenare, V.</strong>, Chatterjee, S., Ganguly, A., Nayak, P. K. <span class="paper-title">White Dwarf–Main Sequence Binaries Using Multi-band Photometry: Discovery and Characterisation.</span></p>
+        </div>
+
+        <!-- Second research line -->
+        <article class="side-project">
+          <h3>Timing and spectra of the X-ray binary 4U 1630–47</h3>
+          <p class="meta-line">St. Xavier's College, Mumbai, Jan 2025 to present. Supervised by Prof. Manojendu Choudhury.</p>
+          <div class="prose">
+            <p>4U 1630–47 is a black hole X-ray binary that flares into outburst every few years. Using the full RXTE archive, I follow how its timing and spectral properties change together through every outburst cycle. Spearman rank tests between spectral and timing parameters turn up several statistically significant correlations, tied to when quasi-periodic oscillations (QPOs) appear.</p>
+          </div>
+        </article>
+        <aside class="interests research-interests" aria-labelledby="interests-h">
+          <h3 id="interests-h">Research interests</h3>
+          <ul class="interest-list">
+            <li><strong>White dwarfs and their binaries</strong><span>How white dwarf–main sequence pairs form, and what they tell us about binary evolution</span></li>
+            <li><strong>Binary star evolution</strong><span>Common-envelope evolution, mass transfer, and post-common-envelope binaries</span></li>
+            <li><strong>Compact objects and accretion</strong><span>X-ray binaries, quasi-periodic oscillations, black hole spin</span></li>
+            <li><strong>Spectral energy distributions</strong><span>Model atmospheres, extinction, and fitting two stars at once</span></li>
+            <li><strong>Survey astronomy</strong><span>Cross-matching large catalogs: GALEX, Gaia, Pan-STARRS, 2MASS, WISE</span></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="quote-panel quote-ring img-right" aria-label="A quote from Subrahmanyan Chandrasekhar" style="--img:url('../../assets/img/esa/ring-nebula-webb.webp'); --img-small:url('../../assets/img/esa/ring-nebula-webb-small.webp')">
+      <div class="quote-panel-img" aria-hidden="true"></div>
+      <figure class="wrap quote-panel-inner">
+        <blockquote><p>The black holes of nature are the most perfect macroscopic objects there are in the universe: the only elements in their construction are our concepts of space and time.</p></blockquote>
+        <figcaption>Subrahmanyan Chandrasekhar, <cite>The Mathematical Theory of Black Holes</cite>, 1983. His limit sets the largest mass a white dwarf can have.</figcaption>
+      </figure>
+      <p class="panel-credit">Ring Nebula, a dying Sun-like star with a white dwarf at its centre. James Webb Space Telescope. Image: <a href="https://esawebb.org/images/weic2320b/" target="_blank" rel="noopener">ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson</a> (CC BY 4.0)</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>© <span id="year">2026</span> Vaibhav Yenare. Figures are from work in preparation. Please ask before reusing them.<br>
+        <span class="footer-credits">Space images from ESA/Hubble and ESA/Webb under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; image credits appear on each section page. Star catalogue from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> by Olaf Frohn (<a href="assets/data/d3-celestial-LICENSE.txt">BSD licence</a>), based on the HYG database. Constellation art from <a href="https://stellarium.org" target="_blank" rel="noopener">Stellarium</a> by Johan Meuris (<a href="assets/img/constellations/LICENSE.txt">Free Art License</a>). Astropy logo by Kyle Barbary (<a href="assets/img/logos/astropy-LICENSE.txt">CC BY-SA 3.0</a>); other tool logos from Simple Icons (CC0).</span></p>
+      <a href="#home">Back to top</a>
+    </div>
+  </footer>
+
+  <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Enlarged figure" data-lenis-prevent>
+    <button class="icon-btn lightbox-close" type="button" aria-label="Close figure">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-cap"></p>
+  </dialog>
+
+  <script src="assets/js/vendor/lenis.min.js?v=20261109a" defer></script>
+  <script src="assets/js/site.js?v=20261211a" defer></script>
+</body>
+</html>

@@ -66,7 +66,7 @@
         var y = window.scrollY, dy = y - lastY;
         // Past the sky, content slides under the header: soften that edge (see .site-header::before)
         var hero = document.querySelector('.hero');
-        siteHeader.classList.toggle('is-scrolled', !!hero && y > hero.offsetHeight - siteHeader.offsetHeight);
+        siteHeader.classList.toggle('is-scrolled', y > (hero ? hero.offsetHeight - siteHeader.offsetHeight : siteHeader.offsetHeight));
         if (Math.abs(dy) < 6) return;                     // ignore tiny jitters
         if (toTop) {
           // Only while scrolling back up (or at the very end), so it never sits on top of text being read
@@ -102,86 +102,6 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && navLinks.classList.contains('open')) { closeMenu(); navToggle.focus(); }
     });
-  }
-
-  /* ---------------------------------------------------------------
-     Highlight the current section in the nav
-  ---------------------------------------------------------------- */
-  var navAnchors = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
-  var navSections = navAnchors.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-  var navTicking = false;
-  var where = document.querySelector('.nav-where'), whereText = where && where.querySelector('span'), whereNow = null;
-  function setWhere(text) {
-    if (!where || text === whereNow) return;
-    whereNow = text;
-    where.classList.toggle('none', !text);
-    where.classList.add('swap');
-    requestAnimationFrame(function () { whereText.textContent = text; requestAnimationFrame(function () { where.classList.remove('swap'); }); });
-  }
-  // One lens of glass marks the current section and glides from link to link. A CSS transition
-  // retargets from wherever it is, so a quick scroll back simply turns it around mid-flight.
-  var lensHost = document.getElementById('nav-links'), lens = null;
-  if (lensHost && navAnchors.length) {
-    lens = document.createElement('li');          // a list item, so the list stays valid
-    lens.className = 'nav-lens';
-    lens.setAttribute('aria-hidden', 'true');
-    lensHost.insertBefore(lens, lensHost.firstChild);
-    lensHost.classList.add('has-lens');
-  }
-  var lensLock = null, lensLockTimer = 0;          // a link the lens holds on to while the page scrolls to it
-  function lockLens(a) {
-    lensLock = a;
-    clearTimeout(lensLockTimer);
-    lensLockTimer = setTimeout(function () { lensLock = null; updateCurrent(); }, 2200);
-  }
-  function placeLens(a) {
-    if (!lens) return;
-    if (lensLock) a = lensLock;
-    if (!a || !a.offsetWidth) { lens.classList.remove('on'); return; }
-    var first = !lens.classList.contains('on');
-    if (first) lens.style.transition = 'none';     // appear in place, then glide from there on
-    lens.style.setProperty('--lens-x', a.offsetLeft + 'px');
-    lens.style.width = a.offsetWidth + 'px';
-    if (first) { void lens.offsetWidth; lens.style.transition = ''; }
-    lens.classList.add('on');
-  }
-  // The links change size when the header shrinks: follow them
-  if (lens && 'ResizeObserver' in window) {
-    new ResizeObserver(function () { placeLens(document.querySelector('.nav-links a[aria-current="true"]')); }).observe(lensHost);
-  }
-  function updateCurrent() {
-    navTicking = false;
-    var line = window.scrollY + window.innerHeight * 0.4;
-    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-    var idx = -1;
-    navSections.forEach(function (sec, i) { if (sec && sec.offsetTop <= line) idx = i; });
-    if (atBottom) idx = navSections.length - 1;
-    navAnchors.forEach(function (a, i) {
-      if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    });
-    if (lensLock && navAnchors[idx] === lensLock) { lensLock = null; clearTimeout(lensLockTimer); }   // arrived
-    placeLens(idx >= 0 ? navAnchors[idx] : null);
-    setWhere(idx >= 0 ? navAnchors[idx].textContent : '');
-  }
-
-  var wideNav = window.matchMedia('(min-width: 1200px)');
-  if (lens) {
-    // A plain click on a link: the lens goes straight there and waits, rather than visiting every section on the way
-    lensHost.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="#"]');
-      if (a && wideNav.matches && navAnchors.indexOf(a) >= 0) { lockLens(a); placeLens(a); }
-    });
-    // If the reader takes over the scroll, the lens goes back to following the page
-    ['wheel', 'touchstart', 'keydown'].forEach(function (type) {
-      window.addEventListener(type, function () { if (lensLock) { lensLock = null; clearTimeout(lensLockTimer); } }, { passive: true });
-    });
-  }
-  if (navAnchors.length) {
-    window.addEventListener('scroll', function () {
-      if (!navTicking) { navTicking = true; requestAnimationFrame(updateCurrent); }
-    }, { passive: true });
-    window.addEventListener('resize', updateCurrent);
-    updateCurrent();
   }
 
   /* ---------------------------------------------------------------
