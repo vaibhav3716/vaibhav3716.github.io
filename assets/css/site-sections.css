@@ -4,16 +4,8 @@
   --gutter: clamp(13px, 2vw, 26px);
 }
 .sky-entrance .landing-page .sky { clip-path: circle(0% at 50% 50%); }
-.sky-entrance .landing-page .hero-details { opacity: 0; }
+.sky-entrance .landing-page :is(#hero-name, .hero-details) { opacity: 0; }
 .landing-page .hero-details:focus-within { opacity: 1 !important; transform: none !important; }
-.sky-previous {
-  position: absolute;
-  inset: 0;
-  z-index: -3;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
 .sky-meteor, .sky-impact {
   --meteor-color: #88baff;
   position: absolute;
@@ -340,25 +332,48 @@
   text-wrap: balance;
 }
 .page-quote figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: .35rem .8rem;
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
   color: var(--ink-2);
   font-size: .9rem;
 }
-.page-quote .quote-story {
+.quote-context { width: min(100%, 42rem); }
+.quote-context summary {
   display: inline-flex;
   align-items: center;
+  gap: .5rem;
   min-height: 44px;
-  padding: .34rem .8rem;
+  padding: .34rem .87rem;
   border: 1px solid var(--rule);
   border-radius: 999px;
   color: var(--ink);
-  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
 }
-.page-quote .quote-story:hover { border-color: var(--wd); background: var(--surface); }
+.quote-context summary::-webkit-details-marker { display: none; }
+.quote-context summary::after {
+  content: "";
+  width: .42rem;
+  height: .42rem;
+  margin-top: -.18rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.quote-context[open] summary::after { transform: rotate(225deg); margin-top: .23rem; }
+.quote-context summary:hover { border-color: var(--wd); background: var(--surface); }
+.quote-context-body {
+  margin-top: 1.05rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.65;
+  text-align: start;
+}
+.quote-context-body p { margin: 0 0 .65rem; }
+.quote-context-body a { font-size: .9rem; }
 
 .education-tabs {
   display: flex;
@@ -435,7 +450,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sky-entrance .landing-page .sky { clip-path: none; }
-  .sky-entrance .landing-page .hero-details,
+  .sky-entrance .landing-page :is(#hero-name, .hero-details),
   .destination-card.awaiting-reveal:not(:focus) .destination-art,
   .destination-card.awaiting-reveal:not(:focus) .destination-content,
   .destination-card.image-pending .destination-image { opacity: 1; transform: none; }

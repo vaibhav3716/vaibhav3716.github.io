@@ -1169,6 +1169,13 @@
   }
 
   window.Sky = {
+    lookIn: function () {
+      if (!running || reduceMotion.matches || exploring || tween) return;
+      var target = view;
+      view = Object.assign({}, target, { az: target.az - 25 });
+      tweenView(target, 1600);
+      draw(performance.now());
+    },
     set: function (theme, animate) {
       chosenTheme = theme;
       goTo(thetaFor(theme), animate);

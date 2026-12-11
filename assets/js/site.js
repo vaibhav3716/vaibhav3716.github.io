@@ -25,10 +25,12 @@
   // Switch theme and turn the hero sky to match (it jumps straight to the end if the hero is off-screen).
   // With a button to start from, the new theme spreads out from it in a circle; otherwise it fades in.
   function switchTheme(next, fromEl) {
-    if (fromEl && fromEl === themeBtn && window.HomeSky && window.HomeSky.transition(function () {
-      if (window.Sky) window.Sky.set(next, false);
+    if (fromEl && fromEl === themeBtn && window.HomeSky && window.HomeSky.transition(function (animate) {
+      if (window.Sky) window.Sky.set(next, animate);
+    })) {
       applyTheme(next);
-    })) return;
+      return;
+    }
     if (window.Sky) window.Sky.set(next, true);
     if (!document.startViewTransition || reduceMotion.matches || document.hidden) { applyTheme(next); return; }
     var vt = document.startViewTransition(function () { applyTheme(next); });
