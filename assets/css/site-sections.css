@@ -56,11 +56,12 @@
 
 #about-h::before,
 .section-page main h2::before { content: none; }
+.nav .brand { margin-inline-end: auto; }
 .nav-links a[aria-current="page"] { color: var(--ink); background: var(--glass-pill); }
 .nav-links.open { max-height: calc(100svh - 5.5rem); overflow-y: auto; }
 #sections, .section-page [id] { scroll-margin-top: 5.5rem; }
 
-.section-index { padding: 0 0 clamp(3.5rem, 8vw, 7rem); }
+.section-index { padding-block: 0 clamp(3.5rem, 8vw, 7rem); }
 .section-index h2 { text-align: center; margin-bottom: clamp(1.3rem, 3vw, 2rem); }
 .destination-grid {
   --card-gap: clamp(.85rem, 1.7vw, 1.3rem);
