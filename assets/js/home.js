@@ -27,8 +27,10 @@
     var dy = -Math.min(470, rect.height * .48);
     meteor.style.setProperty('--trail-angle', Math.atan2(dy, dx) + 'rad');
 
-    var nameDuration = 460;
-    var launch = nameDuration + 80;
+    var words = hero.querySelectorAll('.hero-name-word');
+    var nameDuration = 560;
+    var nameStagger = 125;
+    var launch = nameDuration + Math.max(0, words.length - 1) * nameStagger + 70;
     var flight = 385;
     var land = launch + flight;
     var current = motion = [];
@@ -40,9 +42,12 @@
       return animation;
     }
 
-    animate(hero.querySelector('#hero-name'), [
-      { opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'translateY(0)' }
-    ], { duration: nameDuration, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    words.forEach(function (word, index) {
+      animate(word, [
+        { opacity: 0, transform: 'translateY(85%) rotate(5deg)' },
+        { opacity: 1, transform: 'translateY(0) rotate(0deg)' }
+      ], { delay: index * nameStagger, duration: nameDuration, easing: 'cubic-bezier(.16,1,.3,1)' });
+    });
 
     var comet = animate(meteor, [
       { opacity: 0, transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.55)' },
@@ -59,7 +64,7 @@
 
     animate(hero.querySelector('.hero-details'), [
       { opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }
-    ], { delay: land + 160, duration: 390, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    ], { delay: land + 120, duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' });
     var finish = animate(sky, [
       { clipPath: 'circle(0% at 50% 50%)' },
       { clipPath: 'circle(31% at 50% 50%)', offset: .46 },

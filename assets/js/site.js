@@ -52,30 +52,21 @@
     syncThemeLabel();
   }
 
-  /* ---------------------------------------------------------------
-     The header shrinks while scrolling down and grows back when
-     scrolling up (or near the top). Never while the menu is open.
-  ---------------------------------------------------------------- */
-  var siteHeader = document.querySelector('.site-header');
+  /* Show the back-to-top button when scrolling up or reaching the end. */
   var toTop = document.querySelector('.to-top');
-  if (siteHeader) {
-    var lastY = window.scrollY, headerTick = false;
+  if (toTop) {
+    var lastY = window.scrollY, topTick = false;
     window.addEventListener('scroll', function () {
-      if (headerTick) return;
-      headerTick = true;
+      if (topTick) return;
+      topTick = true;
       requestAnimationFrame(function () {
-        headerTick = false;
+        topTick = false;
         var y = window.scrollY, dy = y - lastY;
-        if (Math.abs(dy) < 6) return;                     // ignore tiny jitters
-        if (toTop) {
-          // Only while scrolling back up (or at the very end), so it never sits on top of text being read
-          var nearEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
-          var showTop = y > window.innerHeight * 1.5 && (dy < 0 || nearEnd);
-          toTop.classList.toggle('show', showTop);
-          toTop.tabIndex = showTop ? 0 : -1;
-        }
-        var menuOpen = document.getElementById('nav-links') && document.getElementById('nav-links').classList.contains('open');
-        siteHeader.classList.toggle('is-compact', !menuOpen && y > 140 && dy > 0);
+        if (Math.abs(dy) < 6) return;
+        var nearEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+        var showTop = y > window.innerHeight * 1.5 && (dy < 0 || nearEnd);
+        toTop.classList.toggle('show', showTop);
+        toTop.tabIndex = showTop ? 0 : -1;
         lastY = y;
       });
     }, { passive: true });
@@ -396,8 +387,9 @@
      hidden, so nothing flashes and nothing stays hidden without JS.
   ---------------------------------------------------------------- */
   var revealGroups = [
-    ['.section h2, .feature-title, .section-intro, .meta-line', ''],
-    ['.prose, .interests h3, .paper-card, .side-project, .results h4, .pipeline h4, .sed-card, .blog-head, .facts-head, .coursework, .gallery-title', ''],
+    ['.section h2, .section-index h2, .feature-title, .section-intro, .meta-line', ''],
+    ['.about-prose p', 'text-stagger'],
+    ['.prose:not(.about-prose), .interests h3, .paper-card, .side-project, .results h4, .pipeline h4, .sed-card, .blog-head, .facts-head, .coursework, .gallery-title', ''],
     ['.steps li, .result-list li, .project, .pub-list li, .plain-list li, .semesters > li, .course-feature, .edu-list li, .skills div, .contact-links li', 'stagger'],
     ['.interest-list li, .post-card, .fact', 'pop-stagger'],
     ['.fig, .g-item', 'scale-stagger'],
@@ -427,7 +419,8 @@
         if (group[1].indexOf('stagger') !== -1) {
           idx = el.parentElement === lastParent ? idx + 1 : 0;
           lastParent = el.parentElement;
-          el.style.setProperty('--rd', Math.min(idx, 6) * 80 + 'ms');
+          var interval = group[1] === 'text-stagger' ? 125 : 70;
+          el.style.setProperty('--rd', Math.min(idx, 2) * interval + 'ms');
         }
         revealObserver.observe(el);
       });
@@ -510,7 +503,10 @@
     // Safety net for fast scrolling: reveal anything that has reached or passed the viewport
     var pending = document.querySelectorAll('.reveal:not(.in)');
     for (var i = 0; i < pending.length; i++) {
-      if (pending[i].getBoundingClientRect().top < window.innerHeight * 0.92) pending[i].classList.add('in');
+      if (pending[i].getBoundingClientRect().top < window.innerHeight * 0.92) {
+        pending[i].classList.add('in');
+        if (revealObserver) revealObserver.unobserve(pending[i]);
+      }
     }
     if (!reduceMotion.matches) {
       parallax.forEach(function (item) {

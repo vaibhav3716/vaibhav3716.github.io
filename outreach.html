@@ -15,12 +15,12 @@
   <meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
-  <link rel="stylesheet" href="assets/css/site.css?v=20261211glass">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261211reading">
 
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
 
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211field">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211reading">
 </head>
 <body class="section-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -70,13 +70,15 @@
 
   <main id="main">
     <header class="section-cover" id="home" style="--image-focus:48% 53%">
-      <picture>
-        <source media="(max-width: 720px)" srcset="assets/img/andromeda-hst-small.webp">
-        <img src="assets/img/andromeda-hst.webp" class="destination-image" alt="" fetchpriority="high" decoding="async">
-      </picture>
-      <div class="wrap">
-        <h1>Outreach</h1>
-        <p class="cover-summary">Stargazing, public talks and astronomy news</p>
+      <div class="cover-scene">
+        <picture>
+          <source media="(max-width: 720px)" srcset="assets/img/andromeda-hst-small.webp">
+          <img src="assets/img/andromeda-hst.webp" class="destination-image" alt="" fetchpriority="high" decoding="async">
+        </picture>
+        <div class="wrap">
+          <h1>Outreach</h1>
+          <p class="cover-summary">Stargazing, public talks and astronomy news</p>
+        </div>
       </div>
       <p class="cover-credit"><a href="https://esahubble.org/images/heic1502a/">Andromeda Galaxy</a> · NASA, ESA, J. Dalcanton, B.F. Williams, L.C. Johnson (University of Washington), the PHAT team, and R. Gendler · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
     </header>
@@ -798,6 +800,6 @@
 
   <script src="assets/js/facts.js?v=20261109a" defer></script>
   <script src="assets/js/news.js?v=20261109a" defer></script>
-  <script src="assets/js/site.js?v=20261211octopia" defer></script>
+  <script src="assets/js/site.js?v=20261211reading" defer></script>
 </body>
 </html>

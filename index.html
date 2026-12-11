@@ -16,13 +16,13 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
   <link rel="preload" href="assets/fonts/DTOctopiaNeue-Regular.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="assets/css/site.css?v=20261211glass">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261211reading">
 
   <script src="assets/js/section-redirect.js?v=20261211a"></script>
 
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
-  <script src="assets/js/home.js?v=20261211field"></script>
+  <script src="assets/js/home.js?v=20261211reading"></script>
 
   <script type="application/ld+json">
   {
@@ -46,7 +46,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211field">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211reading">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -124,7 +124,10 @@
       </div>
       <div class="wrap hero-inner">
         <div class="hero-text">
-          <h1 id="hero-name">Vaibhav Yenare</h1>
+          <h1 id="hero-name" aria-label="Vaibhav Yenare">
+            <span class="hero-name-mask" aria-hidden="true"><span class="hero-name-word">Vaibhav</span></span>
+            <span class="hero-name-mask" aria-hidden="true"><span class="hero-name-word">Yenare</span></span>
+          </h1>
           <div class="hero-details">
             <p class="hero-lead">I study stars that come in pairs, and what is left of them when they die.</p>
             <p class="hero-sub">Astrophysicist from Mumbai. I hunt for white dwarfs hiding beside brighter stars, follow a black hole that flares up every few years, and teach undergraduates the physics behind both.</p>
@@ -303,6 +306,6 @@
 
   <script src="assets/js/sky.js?v=20261211h" defer></script>
   <script src="assets/js/orbits.js?v=20261109a" defer></script>
-  <script src="assets/js/site.js?v=20261211octopia" defer></script>
+  <script src="assets/js/site.js?v=20261211reading" defer></script>
 </body>
 </html>

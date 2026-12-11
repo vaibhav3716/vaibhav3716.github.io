@@ -15,12 +15,12 @@
   <meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
-  <link rel="stylesheet" href="assets/css/site.css?v=20261211glass">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261211reading">
 
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
 
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211field">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211reading">
 </head>
 <body class="section-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -69,13 +69,15 @@
 
   <main id="main">
     <header class="section-cover" id="home" style="--image-focus:50% 43%">
-      <picture>
-        <source media="(max-width: 720px)" srcset="assets/img/esa/ring-nebula-webb-small.webp">
-        <img src="assets/img/esa/ring-nebula-webb.webp" class="destination-image" alt="" fetchpriority="high" decoding="async">
-      </picture>
-      <div class="wrap">
-        <h1>Research</h1>
-        <p class="cover-summary">White dwarfs, binary stars and X-ray timing</p>
+      <div class="cover-scene">
+        <picture>
+          <source media="(max-width: 720px)" srcset="assets/img/esa/ring-nebula-webb-small.webp">
+          <img src="assets/img/esa/ring-nebula-webb.webp" class="destination-image" alt="" fetchpriority="high" decoding="async">
+        </picture>
+        <div class="wrap">
+          <h1>Research</h1>
+          <p class="cover-summary">White dwarfs, binary stars and X-ray timing</p>
+        </div>
       </div>
       <p class="cover-credit"><a href="https://esawebb.org/images/weic2320b/">Ring Nebula</a> · ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
     </header>
@@ -242,6 +244,6 @@
     <p id="lightbox-cap"></p>
   </dialog>
 
-  <script src="assets/js/site.js?v=20261211octopia" defer></script>
+  <script src="assets/js/site.js?v=20261211reading" defer></script>
 </body>
 </html>
