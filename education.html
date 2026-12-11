@@ -24,7 +24,7 @@
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
 
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211b">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211c">
 </head>
 <body class="section-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -83,51 +83,60 @@
       <p class="cover-credit"><a href="https://esahubble.org/images/heic1501a/">Pillars of Creation</a> · NASA, ESA/Hubble and the Hubble Heritage Team · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
     </header>
 
-    <section class="section section-alt" id="education" aria-labelledby="edu-h">
-      <div class="wrap two-col two-col-even">
-        <div>
-          <h2 id="edu-h">Degrees</h2>
-          <ol class="edu-list">
-            <li>
-              <h3>MSc Physics, specialising in Astrophysics</h3>
-              <p>St. Xavier's College (Empowered Autonomous), Mumbai</p>
-              <p class="when">Jul 2023 to Mar 2025</p>
-            </li>
-            <li>
-              <h3>BSc, major in Physics</h3>
-              <p>Minors in Mathematics and Statistics. St. Xavier's College (Empowered Autonomous), Mumbai</p>
-              <p class="when">Jun 2020 to Apr 2023</p>
-            </li>
-          </ol>
-          <details class="coursework">
-            <summary><span>Relevant coursework</span><span class="coursework-count">10 courses</span></summary>
-            <div class="coursework-body">
-              <ul>
-                <li style="--i:0"><strong>Stellar Physics</strong><span>stellar structure, evolution, pulsations, supernovae</span></li>
-                <li style="--i:1"><strong>Relativistic Transient Astrophysics</strong><span>compact objects, binary evolution, accretion, radiative processes</span></li>
-                <li style="--i:2"><strong>Astrophysics of Galaxies</strong><span>galactic structure, dynamics, AGN, galaxy evolution</span></li>
-                <li style="--i:3"><strong>Interstellar and Intergalactic Medium</strong><span>star formation, chemical evolution, spectroscopy</span></li>
-                <li style="--i:4"><strong>General Relativity and Cosmology</strong><span>black holes, Friedmann equations, the early universe</span></li>
-                <li style="--i:5"><strong>Observational Astronomy</strong><span>telescopes, detectors, coordinate systems, multi-wavelength techniques</span></li>
-                <li style="--i:6"><strong>Classical and Quantum Mechanics</strong><span>Lagrangian and Hamiltonian formalisms, perturbation theory</span></li>
-                <li style="--i:7"><strong>Mathematical and Statistical Physics</strong><span>PDEs, tensors, special functions, statistical ensembles</span></li>
-                <li style="--i:8"><strong>Electrodynamics</strong><span>electromagnetic waves, radiation, special relativity</span></li>
-                <li style="--i:9"><strong>Atomic and Molecular Physics</strong><span>atomic spectra, multi-electron systems, astrophysical applications</span></li>
-              </ul>
-            </div>
-          </details>
+    <section class="section section-alt" id="education" aria-label="Education">
+      <div class="wrap">
+        <div class="education-tabs" role="tablist" aria-label="Education" hidden>
+          <button type="button" role="tab" id="overview-tab" aria-controls="education-overview" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="coursework-tab" aria-controls="coursework" aria-selected="false" tabindex="-1">Relevant coursework</button>
         </div>
-        <div id="skills">
-          <h2>Tools</h2>
-          <div class="skills">
-            <div class="skill-group"><h3>Programming</h3><ul class="chips"><li class="chip"><span class="chip-logo logo-python" aria-hidden="true"></span>Python</li><li class="chip"><span class="chip-logo logo-gnubash" aria-hidden="true"></span>Bash</li><li class="chip"><span class="chip-mono" aria-hidden="true">SQL</span>SQL</li></ul></div>
-            <div class="skill-group"><h3>Astronomy software</h3><ul class="chips"><li class="chip"><span class="chip-mono" aria-hidden="true">Vo</span>VOSA</li><li class="chip"><span class="chip-mono" aria-hidden="true">He</span>HEASoft (XSPEC)</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ca</span>CASA</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ct</span>CARTA</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ci</span>CIAO</li><li class="chip"><span class="chip-mono" aria-hidden="true">Me</span>MESA</li><li class="chip"><span class="chip-mono" aria-hidden="true">D9</span>SAOImage DS9</li></ul></div>
-            <div class="skill-group"><h3>Python libraries</h3><ul class="chips"><li class="chip"><img class="chip-img" src="assets/img/logos/astropy.svg" alt="" width="18" height="18">Astropy</li><li class="chip"><span class="chip-mono" aria-hidden="true">ga</span>galpy</li><li class="chip"><span class="chip-mono" aria-hidden="true">mw</span>mwdust</li><li class="chip"><span class="chip-mono" aria-hidden="true">Bp</span>Bagpipes</li><li class="chip"><span class="chip-mono" aria-hidden="true">Bi</span>Bilby</li><li class="chip"><span class="chip-mono" aria-hidden="true">GW</span>GWpy</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ei</span>EinsteinPy</li><li class="chip"><span class="chip-logo logo-scikitlearn" aria-hidden="true"></span>scikit-learn</li><li class="chip"><span class="chip-logo logo-opencv" aria-hidden="true"></span>OpenCV</li></ul></div>
-            <div class="skill-group"><h3>Writing</h3><ul class="chips"><li class="chip chip-latex"><span class="latex" role="img" aria-label="LaTeX">L<span class="latex-a">a</span>T<span class="latex-e">e</span>X</span></li></ul></div>
+        <div id="education-overview" class="two-col two-col-even">
+          <div>
+            <h2 id="edu-h">Degrees</h2>
+            <ol class="edu-list">
+              <li>
+                <h3>MSc Physics, specialising in Astrophysics</h3>
+                <p>St. Xavier's College (Empowered Autonomous), Mumbai</p>
+                <p class="when">Jul 2023 to Mar 2025</p>
+              </li>
+              <li>
+                <h3>BSc, major in Physics</h3>
+                <p>Minors in Mathematics and Statistics. St. Xavier's College (Empowered Autonomous), Mumbai</p>
+                <p class="when">Jun 2020 to Apr 2023</p>
+              </li>
+            </ol>
           </div>
+          <div id="skills">
+            <h2>Tools</h2>
+            <div class="skills">
+              <div class="skill-group"><h3>Programming</h3><ul class="chips"><li class="chip"><span class="chip-logo logo-python" aria-hidden="true"></span>Python</li><li class="chip"><span class="chip-logo logo-gnubash" aria-hidden="true"></span>Bash</li><li class="chip"><span class="chip-mono" aria-hidden="true">SQL</span>SQL</li></ul></div>
+              <div class="skill-group"><h3>Astronomy software</h3><ul class="chips"><li class="chip"><span class="chip-mono" aria-hidden="true">Vo</span>VOSA</li><li class="chip"><span class="chip-mono" aria-hidden="true">He</span>HEASoft (XSPEC)</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ca</span>CASA</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ct</span>CARTA</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ci</span>CIAO</li><li class="chip"><span class="chip-mono" aria-hidden="true">Me</span>MESA</li><li class="chip"><span class="chip-mono" aria-hidden="true">D9</span>SAOImage DS9</li></ul></div>
+              <div class="skill-group"><h3>Python libraries</h3><ul class="chips"><li class="chip"><img class="chip-img" src="assets/img/logos/astropy.svg" alt="" width="18" height="18">Astropy</li><li class="chip"><span class="chip-mono" aria-hidden="true">ga</span>galpy</li><li class="chip"><span class="chip-mono" aria-hidden="true">mw</span>mwdust</li><li class="chip"><span class="chip-mono" aria-hidden="true">Bp</span>Bagpipes</li><li class="chip"><span class="chip-mono" aria-hidden="true">Bi</span>Bilby</li><li class="chip"><span class="chip-mono" aria-hidden="true">GW</span>GWpy</li><li class="chip"><span class="chip-mono" aria-hidden="true">Ei</span>EinsteinPy</li><li class="chip"><span class="chip-logo logo-scikitlearn" aria-hidden="true"></span>scikit-learn</li><li class="chip"><span class="chip-logo logo-opencv" aria-hidden="true"></span>OpenCV</li></ul></div>
+              <div class="skill-group"><h3>Writing</h3><ul class="chips"><li class="chip chip-latex"><span class="latex" role="img" aria-label="LaTeX">L<span class="latex-a">a</span>T<span class="latex-e">e</span>X</span></li></ul></div>
+            </div>
+          </div>
+        </div>
+        <div id="coursework">
+          <h2 id="coursework-h">Relevant coursework</h2>
+          <ul class="coursework-list">
+            <li><strong>Stellar Physics</strong><span>stellar structure, evolution, pulsations, supernovae</span></li>
+            <li><strong>Relativistic Transient Astrophysics</strong><span>compact objects, binary evolution, accretion, radiative processes</span></li>
+            <li><strong>Astrophysics of Galaxies</strong><span>galactic structure, dynamics, AGN, galaxy evolution</span></li>
+            <li><strong>Interstellar and Intergalactic Medium</strong><span>star formation, chemical evolution, spectroscopy</span></li>
+            <li><strong>General Relativity and Cosmology</strong><span>black holes, Friedmann equations, the early universe</span></li>
+            <li><strong>Observational Astronomy</strong><span>telescopes, detectors, coordinate systems, multi-wavelength techniques</span></li>
+            <li><strong>Classical and Quantum Mechanics</strong><span>Lagrangian and Hamiltonian formalisms, perturbation theory</span></li>
+            <li><strong>Mathematical and Statistical Physics</strong><span>PDEs, tensors, special functions, statistical ensembles</span></li>
+            <li><strong>Electrodynamics</strong><span>electromagnetic waves, radiation, special relativity</span></li>
+            <li><strong>Atomic and Molecular Physics</strong><span>atomic spectra, multi-electron systems, astrophysical applications</span></li>
+          </ul>
         </div>
       </div>
     </section>
+
+    <figure class="page-quote">
+      <blockquote cite="https://www.un.org/webcast/pdfs/YIR2013_English.pdf#page=9"><p>“One child, one teacher, one book and one pen can change the world.”</p></blockquote>
+      <figcaption>Malala Yousafzai · <a href="https://www.un.org/webcast/pdfs/YIR2013_English.pdf#page=9">United Nations Youth Assembly, 2013</a></figcaption>
+    </figure>
   </main>
 
   <footer class="site-footer">
@@ -142,5 +151,6 @@
 
   <script src="assets/js/vendor/lenis.min.js?v=20261109a" defer></script>
   <script src="assets/js/site.js?v=20261211a" defer></script>
+  <script src="assets/js/education.js?v=20261211c" defer></script>
 </body>
 </html>

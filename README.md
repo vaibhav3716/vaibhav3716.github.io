@@ -26,7 +26,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 | What's new in research (three new arXiv papers in plain words) | `assets/js/news.js`, fed daily by `scripts/update_arxiv.py` and `.github/workflows/research-feed.yml` |
 | Paper figures | `assets/img/research/` |
 | Stargazing photos | `assets/img/stargazing/` |
-| Quote backgrounds (ESA/Hubble, ESA/Webb) | `assets/img/andromeda-hst.webp`, `assets/img/esa/` |
+| Section backgrounds (ESA/Hubble, ESA/Webb) | `assets/img/andromeda-hst.webp`, `assets/img/esa/` |
 | CV | `files/Vaibhav_Yenare_CV.pdf` |
 | Course pages (notes and assignments, unit by unit; no answer keys) | `courses/special-relativity.html` (PDFs in `files/special-relativity/`), `courses/quantum-mechanics.html` (PDFs in `files/quantum-mechanics/`) and `courses/introduction-to-astronomy.html` (PDFs in `files/intro-astronomy/`), linked from the Teaching section |
 
@@ -36,7 +36,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 - **New CV:** replace `files/Vaibhav_Yenare_CV.pdf`, keeping the same file name.
 - **Paper submitted or published:** edit the two entries in `publications.html`,
   and the `paper-card` block in `research.html`. Add the arXiv or DOI link there.
-- **Quotes:** quote panels appear in `research.html`, `teaching.html` and `outreach.html`. Copy one, point `--img` at a new image, and keep the credit line: ESA/Hubble and ESA/Webb images are CC BY 4.0 and must be credited.
+- **Quotes:** each main page has one `page-quote` figure. Keep the quotation, attribution and source link together.
 - **New stargazing photo:** convert it to WebP, put it in `assets/img/stargazing/`, and copy a `<figure class="g-item">` block.
 - **New fact:** copy one `<article class="fact ...">` block in the `id="facts"` section in `outreach.html`. The class sets the colour:
   `fact-wd` white dwarfs, `fact-bin` binaries, `fact-sun` the Sun and stars, `fact-bh` neutron stars and black holes,
