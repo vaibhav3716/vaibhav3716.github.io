@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 | What | File |
 |---|---|
 | Homepage introduction, About and section cards | `index.html` |
+| Teaching discussion forum | `doubts.html`, `assets/js/doubts.js`, and the Worker source and migration in `forum-backend/` |
 | Section pages | `research.html`, `projects.html`, `publications.html`, `teaching.html`, `outreach.html`, `blog.html`, `education.html`, `contact.html` |
 | Homepage layout, card and section cover styles | `assets/css/site-sections.css` |
 | Compatibility for bookmarked homepage section links | `assets/js/section-redirect.js` |

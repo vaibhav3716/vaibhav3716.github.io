@@ -49,7 +49,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211c">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211d">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -127,7 +127,7 @@
       </div>
       <div class="wrap hero-inner">
         <div class="hero-text">
-          <h1 id="hero-name"><span class="hero-name-glass">Vaibhav Yenare</span></h1>
+          <h1 id="hero-name">Vaibhav Yenare</h1>
           <div class="hero-details">
             <p class="hero-lead">I study stars that come in pairs, and what is left of them when they die.</p>
             <p class="hero-sub">Astrophysicist from Mumbai. I hunt for white dwarfs hiding beside brighter stars, follow a black hole that flares up every few years, and teach undergraduates the physics behind both.</p>
@@ -153,27 +153,23 @@
         </div>
       </div>
       <div class="sky-bar">
+        <div class="sky-actions" role="group" aria-label="Sky controls">
+          <button class="sky-btn sky-btn-primary" type="button" id="sky-explore" aria-pressed="false" title="Drag to look around, and click a star, planet or galaxy to identify it">
+            <svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg><span>Explore the sky</span>
+          </button>
+          <button class="sky-btn" type="button" id="sky-art" aria-pressed="true" hidden title="Show or hide the classic figures over the constellations. Artwork by Johan Meuris for Stellarium, Free Art License.">
+            <svg class="icon" aria-hidden="true"><use href="#i-figure"/></svg><span>Hide constellation art</span>
+          </button>
+          <button class="sky-btn" type="button" id="sky-here" title="Uses your browser's location. It stays on your device and is never sent anywhere.">
+            <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>See the sky above you</span>
+          </button>
+          <button class="sky-btn" type="button" id="sky-reset" hidden>Reset view</button>
+        </div>
         <p class="sky-caption">
           <span id="sky-live" aria-live="off">A live view of the sky from Mumbai, or from the opposite side of Earth when it is daytime there.</span>
           <span class="sky-sun" id="sky-sun" hidden><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span></span></span>
           <span class="sky-cap-hint">The theme follows day and night where you are. Switch it to fly to the other side of Earth, where it is day when it is night here.</span>
         </p>
-        <div class="sky-actions">
-          <div class="sky-action-group" role="group" aria-label="Sky view">
-            <button class="sky-btn sky-btn-primary" type="button" id="sky-explore" aria-pressed="false" title="Drag to look around, and click a star, planet or galaxy to identify it">
-              <svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg><span>Explore the sky</span>
-            </button>
-            <button class="sky-btn" type="button" id="sky-art" aria-pressed="true" hidden title="Show or hide the classic figures over the constellations. Artwork by Johan Meuris for Stellarium, Free Art License.">
-              <svg class="icon" aria-hidden="true"><use href="#i-figure"/></svg><span>Hide constellation art</span>
-            </button>
-          </div>
-          <div class="sky-action-group" role="group" aria-label="Location and reset">
-            <button class="sky-btn" type="button" id="sky-here" title="Uses your browser's location. It stays on your device and is never sent anywhere.">
-              <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>See the sky above you</span>
-            </button>
-            <button class="sky-btn" type="button" id="sky-reset" hidden>Reset view</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -285,7 +281,7 @@
 
     <figure class="page-quote">
       <blockquote cite="https://www.nasa.gov/general/how-are-we-made-of-star-stuff-we-asked-a-nasa-expert-episode-58/"><p>“We are a way for the universe to know itself.”</p></blockquote>
-      <figcaption>Carl Sagan · <a href="https://www.nasa.gov/general/how-are-we-made-of-star-stuff-we-asked-a-nasa-expert-episode-58/">Cosmos</a></figcaption>
+      <figcaption><span>Carl Sagan · Cosmos</span><a class="quote-story" href="https://www.nasa.gov/general/how-are-we-made-of-star-stuff-we-asked-a-nasa-expert-episode-58/" aria-label="Read the story behind this quote from Carl Sagan">Read the story</a></figcaption>
     </figure>
   </main>
 
