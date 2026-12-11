@@ -513,6 +513,54 @@
   // ---------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------
+  // Schedule occasional shooting stars on the existing sky render loop.
+  var nextMeteor = 0, meteor = null;
+  function clearMeteors() {
+    nextMeteor = 0;
+    meteor = null;
+  }
+  function drawMeteors(t, night) {
+    if (night < 0.55 || tween || !running || document.hidden || reduceMotion.matches ||
+        document.documentElement.classList.contains('sky-entrance')) {
+      if (nextMeteor) clearMeteors();
+      return;
+    }
+    if (!nextMeteor) nextMeteor = t + lerp(8000, 15000, Math.random());
+    if (t >= nextMeteor) {
+      var fromLeft = Math.random() < 0.5;
+      var span = Math.min(W, H);
+      meteor = {
+        start: t,
+        duration: lerp(620, 960, Math.random()),
+        x: W * (fromLeft ? lerp(0.1, 0.34, Math.random()) : lerp(0.66, 0.9, Math.random())),
+        y: H * lerp(0.13, 0.27, Math.random()),
+        dx: (fromLeft ? 1 : -1) * span * lerp(0.16, 0.28, Math.random()),
+        dy: span * lerp(0.08, 0.16, Math.random())
+      };
+      nextMeteor = t + lerp(20000, 30000, Math.random());
+    }
+    if (!meteor) return;
+
+    var progress = (t - meteor.start) / meteor.duration;
+    if (progress >= 1) { meteor = null; return; }
+    var age = progress * (0.75 + 0.25 * progress);
+    var tail = Math.max(0, age - 0.28);
+    var alpha = Math.min(1, progress / 0.12, (1 - progress) / 0.36) * night;
+    var x = meteor.x + meteor.dx * age, y = meteor.y + meteor.dy * age;
+    var x0 = meteor.x + meteor.dx * tail, y0 = meteor.y + meteor.dy * tail;
+    if (tail === age) return;
+    var glow = ctx.createLinearGradient(x0, y0, x, y);
+    glow.addColorStop(0, 'rgba(159,197,255,0)');
+    glow.addColorStop(0.72, 'rgba(170,205,255,' + 0.46 * alpha + ')');
+    glow.addColorStop(1, 'rgba(247,250,255,' + 0.88 * alpha + ')');
+    ctx.save();
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 1.45;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+    ctx.restore();
+  }
+
   function draw(t) {
     if (!W) return;
     refreshEphemeris();
@@ -632,6 +680,7 @@
       ctx.fillStyle = '#FFF6E4'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr, 0, 6.2832); ctx.fill();
     }
 
+    drawMeteors(t, night);
     drawGround(F, hz, gy, sunAlt, twilight, sunP, moonP, moonAlt);
     placeSunBox(sunP && sunAlt > 0 && onScreen(sunP) ? sunP : null, sr);
 
@@ -950,7 +999,7 @@
   function update() {
     var should = visible && !document.hidden;
     if (should && !running) { running = true; lastCheck = performance.now(); recheck(); raf = requestAnimationFrame(frame); }
-    else if (!should && running) { running = false; cancelAnimationFrame(raf); }
+    else if (!should && running) { running = false; cancelAnimationFrame(raf); clearMeteors(); }
   }
 
   function goTo(targetTheta, animate) {
