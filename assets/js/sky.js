@@ -493,9 +493,9 @@
     labelBoxes.push([x, y, w, h]);
     return true;
   }
-  var FONT = '500 12.5px "Figtree", system-ui, sans-serif';
-  var FONT_SUB = '400 12px "Figtree", system-ui, sans-serif';
-  var FONT_CON = 'italic 400 15px "EB Garamond", Georgia, serif';
+  var FONT = '500 12.5px "Sneaky Times", Georgia, serif';
+  var FONT_SUB = '400 12px "Sneaky Times", Georgia, serif';
+  var FONT_CON = 'italic 400 15px "Sneaky Times", Georgia, serif';
   function label(p, text, sub, a, colour) {
     ctx.font = FONT;
     var w = ctx.measureText(text).width;

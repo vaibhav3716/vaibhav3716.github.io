@@ -233,6 +233,7 @@
   overflow: hidden;
   background: #131a27;
 }
+.landing-page .section-index .destination-art { border-radius: 0; }
 .destination-art .destination-image {
   transform: scale(1.07);
   transform-origin: var(--image-focus, center);
@@ -523,4 +524,27 @@
   .destination-card :is(.destination-art, .destination-content, .destination-image, .destination-arrow) { transition: none; }
   .destination-card:is(:hover, :focus-visible) .destination-art .destination-image { transform: scale(1.07); }
   .destination-card:is(:hover, :focus-visible) .destination-arrow { transform: none; }
+}
+
+/* Feather the star field under the text without adding a visible panel. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.landing-about .about-prose, .section-page .wrap > .prose, .section-page .wrap > .section-intro, .course-page .pack-syllabus) {
+    position: relative;
+    isolation: isolate;
+  }
+  :is(.landing-about .about-prose, .section-page .wrap > .prose, .section-page .wrap > .section-intro, .course-page .pack-syllabus)::before {
+    content: var(--star-text-overlay, none);
+    position: absolute;
+    inset: -.72rem -.32rem;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(12, 17, 27, .045);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    -webkit-mask-image: radial-gradient(ellipse 70% 85% at center, #000 52%, transparent 90%);
+    mask-image: radial-gradient(ellipse 70% 85% at center, #000 52%, transparent 90%);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:not([data-theme="light"]) { --star-text-overlay: none; }
 }
