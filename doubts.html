@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Doubt box | Vaibhav Yenare</title>
+  <meta name="doubt-box-api" content="">
+  <meta name="description" content="A public physics question and answer forum for students.">
+  <link rel="canonical" href="https://vaibhav3716.github.io/doubts.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Doubt box | Vaibhav Yenare">
+  <meta property="og:description" content="A public physics question and answer forum for students.">
+  <meta property="og:url" content="https://vaibhav3716.github.io/doubts.html">
+  <meta property="og:image" content="https://cdn.esawebb.org/archives/images/screen/potm2409b.jpg">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F3ECDA" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+  <link rel="stylesheet" href="assets/js/vendor/lenis.css?v=20261109a">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261109a">
+
+  <!-- Picks the theme from day or night where the visitor is, before the first paint -->
+  <script src="assets/js/daynight.js?v=20261109a"></script>
+
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211c">
+  <link rel="stylesheet" href="assets/css/doubts.css?v=1">
+</head>
+<body class="section-page">
+  <canvas class="page-stars" aria-hidden="true"></canvas>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- SVG icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5Zm0 0V8h4.5M9 12.5h6M9 16h6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M4.6 4.6 6 6m12 12 1.4 1.4M2.5 12h2m15 0h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <header class="site-header" id="top">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="./" aria-label="Vaibhav Yenare, home">Vaibhav Yenare</a>
+          <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      <ul class="nav-links" id="nav-links" data-lenis-prevent>
+        <li><a href="./#about">About</a></li>
+        <li><a href="research.html">Research</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="teaching.html">Teaching</a></li>
+        <li><a href="doubts.html" aria-current="page">Doubt box</a></li>
+        <li><a href="publications.html">Publications</a></li>
+        <li><a href="outreach.html">Outreach</a></li>
+        <li><a href="blog.html">Blog</a></li>
+        <li><a href="education.html">Education</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-small" href="files/Vaibhav_Yenare_CV.pdf" target="_blank" rel="noopener" aria-label="View CV (PDF, opens in a new tab)">
+          <svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>CV
+        </a>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch to light theme" title="The theme follows day and night where you are. Click to switch it yourself.">
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <header class="section-cover" id="home" style="--image-focus:50% 43%">
+      <img src="https://cdn.esawebb.org/archives/images/screen/potm2409b.jpg" class="destination-image" alt="" fetchpriority="high" decoding="async">
+      <div class="wrap">
+        <h1>Doubt box</h1>
+        <p class="cover-summary">Ask a physics question or help someone work one out.</p>
+      </div>
+      <p class="cover-credit"><a href="https://esawebb.org/images/potm2409b/">Westerlund 1</a> · ESA/Webb, NASA &amp; CSA, M. Zamani (ESA/Webb), M. G. Guarcello (INAF-OAPA) and the EWOCS team · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
+    </header>
+
+    <div class="wrap forum">
+      <div class="forum-toolbar">
+        <a href="teaching.html">Teaching</a>
+        <button type="button" class="btn btn-primary" id="ask-question" hidden>Ask a question</button>
+      </div>
+      <p class="forum-status" id="forum-status" role="status"></p>
+      <section id="question-index" aria-labelledby="questions-h">
+        <h2 id="questions-h" tabindex="-1">Questions</h2>
+        <div id="question-list"></div>
+        <button type="button" class="btn btn-small" id="load-questions" hidden>More questions</button>
+      </section>
+
+      <section id="question-editor" class="forum-panel" aria-labelledby="ask-h" hidden>
+        <h2 id="ask-h" tabindex="-1">Ask a question</h2>
+        <form id="question-form" aria-describedby="question-privacy">
+          <p id="question-privacy">Your name and question are public. Your institute and email stay private and are used for moderation.</p>
+          <div class="forum-fields">
+            <label>Your name<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+            <label>Institute<input name="institute" autocomplete="organization" required minlength="2" maxlength="180"></label>
+            <label>Email address<input name="email" autocomplete="email" type="email" required maxlength="254"></label>
+            <label>Question title<input name="title" required minlength="8" maxlength="140"></label>
+          </div>
+          <label>Question<textarea name="body" required rows="6" minlength="15" maxlength="5000" placeholder="Include what you tried and where you got stuck."></textarea></label>
+          <input name="website" tabindex="-1" autocomplete="off" hidden>
+          <div class="forum-form-actions">
+            <button class="btn btn-primary" type="submit">Post question</button>
+            <button class="btn btn-small" type="button" id="cancel-question">Cancel</button>
+          </div>
+          <p class="forum-status" role="status"></p>
+        </form>
+      </section>
+
+      <section id="question-thread" aria-labelledby="thread-title" hidden>
+        <a href="#questions" id="back-to-questions">All questions</a>
+        <article class="forum-panel">
+          <h2 id="thread-title" tabindex="-1"></h2>
+          <p class="forum-meta" id="thread-meta"></p>
+          <p class="forum-body" id="thread-body"></p>
+        </article>
+        <h3>Answers</h3>
+        <div id="answer-list"></div>
+        <button type="button" class="btn btn-small" id="load-answers" hidden>More answers</button>
+        <form id="answer-form" class="forum-panel">
+          <h3>Write an answer</h3>
+          <label>Display name (optional)<input name="name" maxlength="100"></label>
+          <label>Your answer<textarea name="body" required rows="4" minlength="5" maxlength="5000"></textarea></label>
+          <input name="website" tabindex="-1" autocomplete="off" hidden>
+          <button class="btn btn-primary" type="submit">Post answer</button>
+          <p class="forum-status" role="status"></p>
+        </form>
+      </section>
+      <noscript><p>Enable JavaScript to read or post in the discussion.</p></noscript>
+    </div>
+
+    <figure class="page-quote">
+      <blockquote cite="https://quoteinvestigator.com/2024/10/17/curiosity-reason/"><p>“The important thing is not to stop questioning.”</p></blockquote>
+      <figcaption>Albert Einstein · <a href="https://quoteinvestigator.com/2024/10/17/curiosity-reason/">Recalled by William Miller in LIFE, 1955</a></figcaption>
+    </figure>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>© <span id="year">2026</span> Vaibhav Yenare. Figures are from work in preparation. Please ask before reusing them.<br>
+        <span class="footer-credits">Space images from ESA/Hubble and ESA/Webb under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; image credits appear on each section page. Star catalogue from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> by Olaf Frohn (<a href="assets/data/d3-celestial-LICENSE.txt">BSD licence</a>), based on the HYG database. Constellation art from <a href="https://stellarium.org" target="_blank" rel="noopener">Stellarium</a> by Johan Meuris (<a href="assets/img/constellations/LICENSE.txt">Free Art License</a>). Astropy logo by Kyle Barbary (<a href="assets/img/logos/astropy-LICENSE.txt">CC BY-SA 3.0</a>); other tool logos from Simple Icons (CC0).</span></p>
+      <a href="#home">Back to top</a>
+    </div>
+  </footer>
+
+  <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+
+  <script src="assets/js/vendor/lenis.min.js?v=20261109a" defer></script>
+  <script src="assets/js/site.js?v=20261211a" defer></script>
+  <script src="assets/js/doubts.js?v=1" defer></script>
+</body>
+</html>
