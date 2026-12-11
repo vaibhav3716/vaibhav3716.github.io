@@ -15,10 +15,21 @@
     return ready;
   }
 
+  var interactive = 'a[href], button, summary, select, textarea, input:not([type="hidden"]), ' +
+    '[role="button"], [role="link"], [role="tab"], [role="switch"], [role="menuitem"], .facts-js .fact';
+  function isEnabled(control) {
+    return control && !control.closest(':disabled, [aria-disabled="true"], [inert]');
+  }
+
   var readyClicks = new WeakSet();
   var navigationTimer;
   document.addEventListener('click', function (event) {
-    if (event.isTrusted && event.button === 0 && playClick()) readyClicks.add(event);
+    if (!event.isTrusted || event.button !== 0) return;
+    var target = event.target;
+    var control = target.closest && target.closest(interactive);
+    // The dialog backdrop is an explicit close action on this site.
+    if (!isEnabled(control) && target.id !== 'lightbox') return;
+    if (playClick()) readyClicks.add(event);
   }, true);
 
   document.addEventListener('click', function (event) {
@@ -40,6 +51,9 @@
   });
 
   document.addEventListener('auxclick', function (event) {
-    if (event.isTrusted) playClick();
+    if (!event.isTrusted || event.button !== 1 || !event.target.closest) return;
+    if (isEnabled(event.target.closest('a[href]'))) playClick();
   }, true);
+
+  document.addEventListener('sky-object-activate', playClick);
 })();

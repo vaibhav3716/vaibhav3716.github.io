@@ -164,7 +164,12 @@
 #teaching > .wrap, #publications > .wrap { max-width: 100rem; }
 .landing-about .about-prose { max-width: none; text-align: start; }
 .landing-about .about-prose .about-lead { font-size: inherit; }
-.landing-about .about-jump { display: flex; justify-content: center; }
+.landing-about .about-jump {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-inline: 0;
+}
 .landing-about .about-jump a { min-height: 44px; }
 
 .nav .brand { margin-inline-end: auto; }
@@ -175,6 +180,11 @@
   text-underline-offset: .35em;
 }
 #sections, .section-page [id] { scroll-margin-top: 5.5rem; }
+
+#contact { text-align: center; }
+#contact .section-intro { margin-inline: auto; }
+#contact .contact-mail { justify-content: center; max-width: 100%; }
+#contact .contact-links { display: flex; justify-content: center; }
 
 .section-index { padding-block: 0 clamp(3.5rem, 8vw, 7rem); }
 .section-index h2 {
