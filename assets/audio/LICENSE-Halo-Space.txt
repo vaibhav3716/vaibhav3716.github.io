@@ -1,6 +1,5 @@
-Theme cues incorporate Halo Space press samples from Button Sounds.
+The site click uses a Halo Space press sample from Button Sounds.
 https://github.com/joshwcomeau/button-sounds
-The samples were mixed with original synthesized bird and owl calls.
 
 MIT License
 

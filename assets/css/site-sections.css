@@ -406,6 +406,17 @@
 .cover-credit a { color: inherit; }
 .section-cover + .section { padding-top: clamp(1.85rem, 4vw, 3.45rem); }
 .section-cover + .section-alt { background: var(--bg); border-top: 0; }
+@media (min-width: 960px) {
+  #research .feature-title { max-width: none; text-wrap: initial; }
+  #research > .wrap > .meta-line { max-width: 97ch; }
+  .research-intro {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.75rem, 5vw, 4.5rem);
+    max-width: none;
+  }
+  .research-intro p { margin: 0; }
+}
 .section-page .research-interests { margin-top: clamp(2.75rem, 6vw, 5rem); }
 
 .page-quote {
