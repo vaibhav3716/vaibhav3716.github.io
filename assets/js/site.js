@@ -37,7 +37,7 @@
     vt.ready.then(function () {
       document.documentElement.animate(
         { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
-        { duration: 750, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' }
+        { duration: 360, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' }
       );
     }).catch(function () {});
   }
@@ -77,18 +77,25 @@
   ---------------------------------------------------------------- */
   var navToggle = document.querySelector('.nav-toggle');
   var navLinks = document.getElementById('nav-links');
+  var compactNav = window.matchMedia('(max-width: 1199.98px)');
   function setMenu(open) {
     navLinks.classList.toggle('open', open);
+    navLinks.inert = compactNav.matches && !open;
     navToggle.setAttribute('aria-expanded', String(open));
     navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     navToggle.querySelector('use').setAttribute('href', open ? '#i-close' : '#i-menu');
   }
   function closeMenu() { setMenu(false); }
   if (navToggle && navLinks) {
+    setMenu(false);
+    compactNav.addEventListener('change', closeMenu);
     navToggle.addEventListener('click', function () {
       setMenu(!navLinks.classList.contains('open'));
     });
     navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
+    document.addEventListener('click', function (e) {
+      if (navLinks.classList.contains('open') && !navToggle.closest('nav').contains(e.target)) closeMenu();
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && navLinks.classList.contains('open')) { closeMenu(); navToggle.focus(); }
     });
@@ -390,8 +397,9 @@
     ['.section h2, .section-index h2, .feature-title, .section-intro, .meta-line', ''],
     ['.about-prose p', 'text-stagger'],
     ['.prose:not(.about-prose), .interests h3, .paper-card, .side-project, .results h4, .pipeline h4, .sed-card, .blog-head, .facts-head, .coursework, .gallery-title', ''],
-    ['.steps li, .result-list li, .project, .pub-list li, .plain-list li, .semesters > li, .course-feature, .edu-list li, .skills div, .contact-links li', 'stagger'],
-    ['.interest-list li, .post-card, .fact', 'pop-stagger'],
+    ['.steps li, .result-list li, .project, .pub-list li, .plain-list li, .course-feature, .edu-list li, .skills div, .contact-links li', 'stagger'],
+    ['.subject-row, .interest-list li', 'list-stagger'],
+    ['.post-card, .fact', 'pop-stagger'],
     ['.fig, .g-item', 'scale-stagger'],
     ['.quote-panel blockquote, .quote-panel figcaption', 'fade'],
     ['.andromeda-quote blockquote, .andromeda-quote figcaption', 'fade']
@@ -419,8 +427,9 @@
         if (group[1].indexOf('stagger') !== -1) {
           idx = el.parentElement === lastParent ? idx + 1 : 0;
           lastParent = el.parentElement;
-          var interval = group[1] === 'text-stagger' ? 125 : 70;
-          el.style.setProperty('--rd', Math.min(idx, 2) * interval + 'ms');
+          var list = group[1] === 'list-stagger';
+          var interval = list ? 38 : group[1] === 'text-stagger' ? 125 : 70;
+          el.style.setProperty('--rd', Math.min(idx, list ? 3 : 2) * interval + 'ms');
         }
         revealObserver.observe(el);
       });

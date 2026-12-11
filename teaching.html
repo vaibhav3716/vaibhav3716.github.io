@@ -15,12 +15,12 @@
   <meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
-  <link rel="stylesheet" href="assets/css/site.css?v=20261211sneaky">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261211subjects">
 
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
 
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211sneaky">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211subjects">
 </head>
 <body class="section-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -34,6 +34,13 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-subject-thermo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0ZM11 9v8m5-11h3m-3 4h2"/></g></symbol>
+    <symbol id="i-subject-python" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-5 6 5 6m8-12 5 6-5 6m-2-14-4 16"/></g></symbol>
+    <symbol id="i-subject-quantum" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14c3.5 0 3.5-8 6.5-8s3.5 12 6.5 12 3.5-8 6-8"/><circle cx="20" cy="5" r="1.1" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-subject-em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13c3.2 0 3.2-5 6.2-5 3.2 0 3.2 8 6.2 8 2.9 0 3-5 5.6-5M12 3v18m-3-15 3-3 3 3"/></g></symbol>
+    <symbol id="i-subject-numerical" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M7 16l4-4 4 1 5-6"/><circle cx="11" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-subject-relativity" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M6 4l12 16M18 4 6 20"/></g></symbol>
+    <symbol id="i-subject-astronomy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9.7" ry="3.8" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="4.7"/><path d="M18.5 4v4m-2-2h4"/></g></symbol>
   </svg>
 
   <div class="progress" aria-hidden="true"><span></span></div>
@@ -82,6 +89,60 @@
       <div class="wrap">
         <h2 id="teaching-h">Physics at B.K. Birla College</h2>
         <p class="meta-line">Assistant Professor (ad hoc), Department of Physics, B.K. Birla College (Empowered Autonomous), Kalyan. Aug 2025 to present.</p>
+        <p class="section-intro">Teaching is the part of my week I look forward to most. I teach physics to second- and third-year undergraduates, plus an astronomy course open to every year. Each topic starts from the physical idea; the mathematics follows once the idea makes sense, so students see why an equation looks the way it does before they learn to use it.</p>
+
+        <section class="subjects" id="subjects" aria-labelledby="subjects-h">
+          <h3 id="subjects-h">Subjects</h3>
+          <ul class="subject-list" role="list">
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-thermo"/></svg></span>
+              <div class="subject-copy">
+                <h4>Thermodynamics</h4>
+              </div>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-python"/></svg></span>
+              <div class="subject-copy">
+                <h4>Python Programming</h4>
+              </div>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-quantum"/></svg></span>
+              <div class="subject-copy">
+                <h4>Quantum Mechanics</h4>
+              </div>
+              <a class="course-link" href="courses/quantum-mechanics.html" aria-label="Notes and assignments for Quantum Mechanics">Notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-em"/></svg></span>
+              <div class="subject-copy">
+                <h4>Electrodynamics</h4>
+              </div>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-numerical"/></svg></span>
+              <div class="subject-copy">
+                <h4>Numerical Methods</h4>
+              </div>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-relativity"/></svg></span>
+              <div class="subject-copy">
+                <h4>Special Theory of Relativity</h4>
+              </div>
+              <a class="course-link" href="courses/special-relativity.html" aria-label="Notes and assignments for Special Theory of Relativity">Notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </li>
+            <li class="subject-row">
+              <span class="subject-symbol" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-subject-astronomy"/></svg></span>
+              <div class="subject-copy">
+                <h4>Astronomy &amp; Astrophysics certificate course</h4>
+                <p>A basic, introductory course in astronomy and astrophysics, open to first-, second- and third-year students.</p>
+              </div>
+              <a class="course-link" href="courses/introduction-to-astronomy.html" aria-label="Notes and assignments for Astronomy &amp; Astrophysics certificate course">Notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </li>
+          </ul>
+        </section>
+
         <ul class="destination-list teaching-links" role="list">
           <li>
             <a class="destination-card" href="doubts.html" style="--image-focus:52% 49%">
@@ -99,39 +160,9 @@
         </ul>
         <p class="feature-credit"><a href="https://esawebb.org/images/weic2425a/">NGC 602</a> · ESA/Webb, NASA &amp; CSA, P. Zeidler, E. Sabbi, A. Nota, M. Zamani (ESA/Webb) · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a></p>
 
-        <p class="section-intro">Teaching is the part of my week I look forward to most. I teach physics to second- and third-year undergraduates, plus an astronomy course open to every year. Each topic starts from the physical idea; the mathematics follows once the idea makes sense, so students see why an equation looks the way it does before they learn to use it.</p>
-
-        <ol class="semesters">
-          <li>
-            <h3>Semester III <span>Second year</span></h3>
-            <ul><li>Thermodynamics</li><li>Python Programming</li></ul>
-          </li>
-          <li>
-            <h3>Semester IV <span>Second year</span></h3>
-            <ul><li>Quantum Mechanics</li></ul>
-            <a class="course-link" href="courses/quantum-mechanics.html">Notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          </li>
-          <li>
-            <h3>Semester V <span>Third year</span></h3>
-            <ul><li>Electrodynamics</li><li>Numerical Methods</li></ul>
-          </li>
-          <li>
-            <h3>Semester VI <span>Third year</span></h3>
-            <ul><li>Special Theory of Relativity</li></ul>
-            <a class="course-link" href="courses/special-relativity.html">Notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          </li>
-        </ol>
-
-        <div class="teach-extra">
-          <div class="course-feature">
-            <h3>Astronomy &amp; Astrophysics certificate course</h3>
-            <p>A basic, introductory course in astronomy and astrophysics, open to first-, second- and third-year students.</p>
-            <a class="course-link" href="courses/introduction-to-astronomy.html">Introduction to Astronomy: notes &amp; assignments<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          </div>
-          <div class="course-feature">
-            <h3>Student projects</h3>
-            <p>I supervise short research projects for undergraduates, guiding them from choosing a question through method, analysis and write-up. I also help with assessment design and academic mentoring in the department.</p>
-          </div>
+        <div class="course-feature">
+          <h3>Student projects</h3>
+          <p>I supervise short research projects for undergraduates, guiding them from choosing a question through method, analysis and write-up. I also help with assessment design and academic mentoring in the department.</p>
         </div>
       </div>
     </section>
@@ -161,6 +192,7 @@
 
   <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 
-  <script src="assets/js/site.js?v=20261211reading" defer></script>
+  <script src="assets/js/site.js?v=20261211subjects" defer></script>
+  <script src="assets/js/theme-audio.js?v=20261211subjects" defer></script>
 </body>
 </html>

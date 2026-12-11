@@ -156,14 +156,14 @@
 }
 
 .landing-about {
-  --bio-width: 65rem;
+  --bio-width: 75rem;
   text-align: center;
   padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 2.5vw, 2.25rem);
 }
-.landing-about .orbit-stage { width: min(100%, clamp(13rem, 25vw, 18rem)); margin: 0 auto 1rem; }
+.landing-about .orbit-stage { width: min(100%, clamp(15rem, 28vw, 21rem)); margin: 0 auto 1rem; }
 .landing-about .about-text { width: min(100%, var(--bio-width)); margin-inline: auto; }
 .landing-about .about-prose {
-  max-width: 66ch;
+  max-width: 81ch;
   margin-inline: auto;
   font-size: clamp(1.19rem, 1.05rem + .62vw, 1.55rem);
   line-height: 1.7;
@@ -180,7 +180,6 @@
   text-decoration-color: var(--ms);
   text-underline-offset: .35em;
 }
-.nav-links.open { max-height: calc(100svh - 5.5rem); overflow-y: auto; }
 #sections, .section-page [id] { scroll-margin-top: 5.5rem; }
 
 .section-index { padding-block: 0 clamp(3.5rem, 8vw, 7rem); }
@@ -281,6 +280,46 @@
 }
 .destination-card:is(:hover, :focus-visible) .destination-arrow { transform: translateX(4px); }
 .destination-arrow .icon { width: 1.15rem; height: 1.15rem; }
+.subjects { margin-block: clamp(1.65rem, 4vw, 3rem); }
+.subjects h3 { margin-bottom: .75rem; }
+.subject-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.subject-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem clamp(.7rem, 2vw, 1.4rem);
+  min-height: 4.1rem;
+  padding: .65rem .15rem;
+  border-bottom: 1px solid var(--rule);
+}
+.subject-symbol {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wd-soft);
+  color: var(--wd);
+}
+.subject-symbol .icon { width: 1.35rem; height: 1.35rem; }
+.subject-copy h4 { margin: 0; font-size: clamp(1.08rem, 1.02rem + .48vw, 1.42rem); }
+.subject-copy p { max-width: 62ch; margin: .2rem 0 0; color: var(--ink-2); }
+.subject-row .course-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: .55rem .8rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+.subject-row .course-link:is(:hover, :focus-visible, :active) { background: var(--ms-soft); border-color: var(--ms); }
+@media (max-width: 599.98px) {
+  .subject-row { grid-template-columns: auto minmax(0, 1fr); }
+  .subject-row .course-link { grid-column: 2; justify-self: start; }
+}
+
 .teaching-links .destination-card {
   position: relative;
   isolation: isolate;
