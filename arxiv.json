@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-10T15:52:57Z",
-  "newest": "2612.15481",
+  "updated": "2026-12-11T16:59:56Z",
+  "newest": "2612.17332",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.15481",
-      "headline": "An Excess of Gaia Giant Planets in Systems of Small Inner Planets",
-      "summary": "Do the conditions that favor the formation of giant planets also promote the formation of small, close-in planets?",
+      "id": "2612.17332",
+      "headline": "How Pressure Bump Morphology Dictates Planet Formation Efficiency in Protoplanetary Disks",
+      "summary": "Pressure bumps in protoplanetary disks are commonly proposed as the locations where ALMA-observed dust rings originate and where the first planetesimals form.",
       "topic": "Planets",
-      "title": "An Excess of Gaia Giant Planets in Systems of Small Inner Planets",
-      "authors": "C. Lammers, J. I. Espinoza-Retamal, J. N. Winn",
+      "title": "How Pressure Bump Morphology Dictates Planet Formation Efficiency in Protoplanetary Disks",
+      "authors": "R. Moodelly et al.",
       "category": "astro-ph.EP",
-      "published": "2026-12-09",
-      "url": "https://arxiv.org/abs/2612.15481"
+      "published": "2026-12-10",
+      "url": "https://arxiv.org/abs/2612.17332"
     },
     {
-      "id": "2612.15473",
-      "headline": "Fast and differentiable integrals over products of Bessel functions for cosmological inference with pylevin",
-      "summary": "We present an update to pylevin that evaluates integrals over products of up to three Bessel functions using Levin's collocation method. Because the method is linear in the integrand, each integral becomes a fixed quadrature rule after the first call.",
+      "id": "2612.17327",
+      "headline": "Cosmic Magnetogenesis from Population III.1 Flash Induction",
+      "summary": "The origin of large scale cosmic and galactic magnetic fields remains a major open question.",
       "topic": "Cosmology",
-      "title": "Fast and differentiable integrals over products of Bessel functions for cosmological inference with pylevin",
-      "authors": "R. Reischke",
+      "title": "Cosmic Magnetogenesis from Population III.1 Flash Induction",
+      "authors": "J. McDermott, J. C. Tan",
       "category": "astro-ph.CO",
-      "published": "2026-12-09",
-      "url": "https://arxiv.org/abs/2612.15473"
+      "published": "2026-12-10",
+      "url": "https://arxiv.org/abs/2612.17327"
     },
     {
-      "id": "2612.15471",
-      "headline": "Optical spectropolarimetry of two γ-ray-emitting narrow-line Seyfert 1 galaxies: A probe of broad-line region geometry",
-      "summary": "The discovery of γ-ray-emitting narrow-line Seyfert 1 (γ-NLSy1) galaxies by Fermi challenged the conventional picture of relativistic jet formation in AGN.",
-      "topic": "Galaxies",
-      "title": "Optical spectropolarimetry of two γ-ray-emitting narrow-line Seyfert 1 galaxies: A probe of broad-line region geometry",
-      "authors": "B. Rajput et al.",
-      "category": "astro-ph.GA",
-      "published": "2026-12-09",
-      "url": "https://arxiv.org/abs/2612.15471"
+      "id": "2612.17311",
+      "headline": "Unlocking HST's Stellar Treasure Trove: Long-term Near-infrared Spectral Variability of TRAPPIST-1 Suggests Evolving Stellar Activity",
+      "summary": "TRAPPIST-1 is the host star of one of the most extensively studied planetary systems, yet stellar contamination remains a major challenge for interpreting its transmission spectra.",
+      "topic": "Stars",
+      "title": "Unlocking HST's Stellar Treasure Trove: Long-term Near-infrared Spectral Variability of TRAPPIST-1 Suggests Evolving Stellar Activity",
+      "authors": "R. C. Amaro et al.",
+      "category": "astro-ph.SR",
+      "published": "2026-12-10",
+      "url": "https://arxiv.org/abs/2612.17311"
     }
   ]
 }
