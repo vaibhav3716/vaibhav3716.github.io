@@ -1159,10 +1159,7 @@
     if (wasDrag) return;
     if (e.target !== canvas) return;
     var q = canvasXY(e), hit = pick(q[0], q[1]);
-    if (hit) {
-      showCard(hit);
-      canvas.dispatchEvent(new Event('sky-object-activate', { bubbles: true }));
-    } else hideCard();
+    if (hit) showCard(hit); else hideCard();
   });
   if (resetBtn) resetBtn.addEventListener('click', function () {
     manualUntil = 0; resetBtn.hidden = true; hideCard();

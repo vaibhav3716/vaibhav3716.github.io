@@ -15,18 +15,10 @@
     return ready;
   }
 
-  var clickable = 'a[href], button, summary, input:not([type="hidden"]), select, textarea, ' +
-    '[role="button"], [role="tab"], [role="switch"], [role="menuitem"], .facts-js .fact';
   var readyClicks = new WeakSet();
   var navigationTimer;
   document.addEventListener('click', function (event) {
-    if (!event.isTrusted || event.button !== 0) return;
-    var target = event.target;
-    var control = target.closest && target.closest(clickable);
-    var isLightboxBackdrop = target.id === 'lightbox';
-    if ((!control && !isLightboxBackdrop) ||
-        (control && control.closest(':disabled, [aria-disabled="true"], [inert]'))) return;
-    if (playClick()) readyClicks.add(event);
+    if (event.isTrusted && event.button === 0 && playClick()) readyClicks.add(event);
   }, true);
 
   document.addEventListener('click', function (event) {
@@ -34,7 +26,7 @@
 
     // Give the click audio a brief head start before same-tab page changes.
     // Modified clicks, downloads, hashes and script-handled links stay native.
-    var control = event.target.closest('a[href]');
+    var control = event.target.closest && event.target.closest('a[href]');
     if (!control || event.defaultPrevented ||
         event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
         control.hasAttribute('download') || (control.target && control.target !== '_self')) return;
@@ -48,9 +40,6 @@
   });
 
   document.addEventListener('auxclick', function (event) {
-    if (event.isTrusted && event.button === 1 && event.target.closest &&
-        event.target.closest('a[href]')) playClick();
-  });
-
-  document.addEventListener('sky-object-activate', playClick);
+    if (event.isTrusted) playClick();
+  }, true);
 })();

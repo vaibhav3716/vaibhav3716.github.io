@@ -156,20 +156,13 @@
 }
 
 .landing-about {
-  --bio-width: 75rem;
   text-align: center;
   padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 2.5vw, 2.25rem);
 }
 .landing-about .orbit-stage { width: min(100%, clamp(15rem, 28vw, 21rem)); margin: 0 auto 1rem; }
-.landing-about .about-text { width: min(100%, var(--bio-width)); margin-inline: auto; }
-.landing-about .about-prose {
-  max-width: 81ch;
-  margin-inline: auto;
-  font-size: clamp(1.19rem, 1.05rem + .62vw, 1.55rem);
-  line-height: 1.7;
-  text-align: start;
-}
-.landing-about h2 { font-size: clamp(2.45rem, 1.8rem + 2.6vw, 4rem); }
+.landing-about > .wrap, #research > .wrap { max-width: 100rem; }
+.landing-about .about-prose { max-width: none; text-align: start; }
+.landing-about .about-prose .about-lead { font-size: inherit; }
 .landing-about .about-jump { display: flex; justify-content: center; }
 .landing-about .about-jump a { min-height: 44px; }
 
@@ -406,16 +399,18 @@
 .cover-credit a { color: inherit; }
 .section-cover + .section { padding-top: clamp(1.85rem, 4vw, 3.45rem); }
 .section-cover + .section-alt { background: var(--bg); border-top: 0; }
-@media (min-width: 960px) {
-  #research .feature-title { max-width: none; text-wrap: initial; }
-  #research > .wrap > .meta-line { max-width: 97ch; }
-  .research-intro {
+#research .feature-title { max-width: none; }
+#research > .wrap > .meta-line, .research-intro,
+#research .side-project > :is(.meta-line, .prose) { max-width: none; }
+@media (min-width: 1000px) {
+  .research-method {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1.75rem, 5vw, 4.5rem);
-    max-width: none;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 4.5rem);
+    margin-bottom: 3.5rem;
   }
-  .research-intro p { margin: 0; }
+  .research-method > :is(.pipeline, .contrib) { margin: 0; }
+  .research-method .contrib .result-list { grid-template-columns: minmax(0, 1fr); }
 }
 .section-page .research-interests { margin-top: clamp(2.75rem, 6vw, 5rem); }
 

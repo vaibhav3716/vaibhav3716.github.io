@@ -20,7 +20,7 @@
   <!-- Picks the theme from day or night where the visitor is, before the first paint -->
   <script src="assets/js/daynight.js?v=20261109a"></script>
 
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211clicks">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211wide">
 </head>
 <body class="section-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -126,26 +126,28 @@
           </div>
         </div>
 
-        <!-- Selection sequence -->
-        <div class="pipeline">
-          <h4>From 133,731 stars to 5,468 binaries</h4>
-          <ol class="steps">
-            <li><span class="n">133,731</span><span class="d">quality-filtered sources that appear in both GALEX GR6+7 and Gaia DR3</span></li>
-            <li><span class="n">8,939</span><span class="d">candidates left after three colour–magnitude cuts, one ultraviolet and two optical</span></li>
-            <li><span class="n">6,666</span><span class="d">show an excess of more than 3σ in both the far- and near-ultraviolet bands</span></li>
-            <li><span class="n">5,468</span><span class="d">have an acceptable two-component SED fit, giving temperature, luminosity and radius for both stars</span></li>
-            <li><span class="n">5,099</span><span class="d">of those are new: they appear in none of the six earlier catalogs I compared against</span></li>
-          </ol>
-        </div>
+        <div class="research-method">
+          <!-- Selection sequence -->
+          <div class="pipeline">
+            <h4>From 133,731 stars to 5,468 binaries</h4>
+            <ol class="steps">
+              <li><span class="n">133,731</span><span class="d">quality-filtered sources that appear in both GALEX GR6+7 and Gaia DR3</span></li>
+              <li><span class="n">8,939</span><span class="d">candidates left after three colour–magnitude cuts, one ultraviolet and two optical</span></li>
+              <li><span class="n">6,666</span><span class="d">show an excess of more than 3σ in both the far- and near-ultraviolet bands</span></li>
+              <li><span class="n">5,468</span><span class="d">have an acceptable two-component SED fit, giving temperature, luminosity and radius for both stars</span></li>
+              <li><span class="n">5,099</span><span class="d">of those are new: they appear in none of the six earlier catalogs I compared against</span></li>
+            </ol>
+          </div>
 
-        <!-- What I changed in the method -->
-        <div class="results contrib">
-          <h4>Two problems I had to solve</h4>
-          <ul class="result-list">
-            <li><strong>Selection cuts built from the data.</strong> Standard selection criteria were excluding viable candidates in this dataset. Rather than relying on clustering filters, I set the cuts by studying where the stars actually fall in the colour–magnitude diagrams, which gave a more complete and more robust sample.</li>
-            <li><strong>Fitting without a known metallicity.</strong> VOSA, the standard fitting tool, could not handle the missing metallicities. I split the fit in two: first constrain the metallicity from models of the main sequence companion, then use it as a prior when fitting both stars together.</li>
-          </ul>
-          <p class="contrib-note">Both taught me that a solution often needs a closer look at the physics rather than more code, and that a result is only as good as one's understanding of the data's systematics.</p>
+          <!-- What I changed in the method -->
+          <div class="results contrib">
+            <h4>Two problems I had to solve</h4>
+            <ul class="result-list">
+              <li><strong>Selection cuts built from the data.</strong> Standard selection criteria were excluding viable candidates in this dataset. Rather than relying on clustering filters, I set the cuts by studying where the stars actually fall in the colour–magnitude diagrams, which gave a more complete and more robust sample.</li>
+              <li><strong>Fitting without a known metallicity.</strong> VOSA, the standard fitting tool, could not handle the missing metallicities. I split the fit in two: first constrain the metallicity from models of the main sequence companion, then use it as a prior when fitting both stars together.</li>
+            </ul>
+            <p class="contrib-note">Both taught me that a solution often needs a closer look at the physics rather than more code, and that a result is only as good as one's understanding of the data's systematics.</p>
+          </div>
         </div>
 
         <!-- Figures from the paper -->
@@ -245,6 +247,6 @@
   </dialog>
 
   <script src="assets/js/site.js?v=20261211subjects" defer></script>
-  <script src="assets/js/click-audio.js?v=20261211clicks" defer></script>
+  <script src="assets/js/click-audio.js?v=20261211wide" defer></script>
 </body>
 </html>
