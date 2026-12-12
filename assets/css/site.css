@@ -276,33 +276,31 @@ sub { line-height: 0; }
   .nav-toggle { display: none; }
 }
 @media (max-width: 1199.98px) {
+  .site-header { --mobile-menu-top: calc(12px + var(--header-h) + 12px); }
   .nav-toggle { order: 3; }
   .nav-toggle[aria-expanded="true"] { background: var(--glass-pill); }
 
   .nav > .nav-links {
-    position: absolute;
-    inset-block-start: calc(100% + 9px);
+    position: fixed;
+    inset-block-start: var(--mobile-menu-top);
     inset-inline-end: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;
     gap: .125rem;
-    inline-size: min(100%, 25rem);
+    inline-size: min(100%, max(26rem, 56vw));
+    min-block-size: min(50vh, calc(100vh - var(--mobile-menu-top)));
+    min-block-size: min(50dvh, calc(100dvh - var(--mobile-menu-top)));
+    max-block-size: calc(100vh - var(--mobile-menu-top));
+    max-block-size: calc(100dvh - var(--mobile-menu-top));
     box-sizing: border-box;
-    max-block-size: calc(100vh - var(--header-h) - 36px);
-    max-block-size: calc(100dvh - var(--header-h) - 36px - env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: .55rem;
-    border: 1px solid color-mix(in srgb, var(--glass-rim) 55%, var(--rule));
-    border-radius: 1.35rem;
-    background: var(--glass-solid);
-    box-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 40px -14px rgba(0, 0, 0, .36);
+    padding: .5rem clamp(1rem, 4vw, 2.75rem) max(.75rem, env(safe-area-inset-bottom));
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transform: translateY(-6px) scale(.985);
-    transform-origin: calc(100% - 30px) 0;
+    transform: translateY(-6px);
   }
   .nav > .nav-links.open {
     visibility: visible;
@@ -310,23 +308,43 @@ sub { line-height: 0; }
     pointer-events: auto;
     transform: none;
   }
-
+  .nav > .nav-links > li { display: flex; flex: 1 0 auto; }
   .nav > .nav-links a {
     display: flex;
+    flex: 1;
     align-items: center;
+    gap: .75rem;
     min-height: 44px;
-    padding: .42rem .8rem;
-    border-radius: .8rem;
-    font-size: 1.16rem;
+    padding: .45rem .35rem;
+    border-radius: .35rem;
+    font-size: clamp(1.18rem, 3.8vw, 1.48rem);
     line-height: 1.3;
     color: var(--ink);
   }
-  .nav > .nav-links a:is(:hover, :focus-visible) { background: var(--glass-hover); }
-  .nav > .nav-links a:is([aria-current="page"], [aria-current="true"]) {
-    background: var(--glass-pill);
+  .nav > .nav-links a::before {
+    content: "";
+    flex: 0 0 1rem;
+    block-size: 1rem;
+    background: currentColor;
+    clip-path: polygon(0 45%, 70% 45%, 50% 25%, 58% 17%, 93% 50%,
+      58% 83%, 50% 75%, 70% 55%, 0 55%);
+  }
+  .nav > .nav-links a:is(:hover, :focus-visible, [aria-current="page"], [aria-current="true"]) {
+    background: transparent;
     box-shadow: none;
-    color: var(--ink);
-    text-decoration-color: var(--ms);
+    color: var(--wd);
+    text-decoration-color: currentColor;
+  }
+  .nav > .nav-links a:is([aria-current="page"], [aria-current="true"]) {
+    text-decoration: underline;
+    text-underline-offset: .35em;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .nav > .nav-links {
+    inline-size: 100%;
+    inset-block-end: 0;
   }
 }
 
@@ -344,11 +362,6 @@ sub { line-height: 0; }
       background: color-mix(in srgb, var(--bg) 78%, transparent);
       -webkit-backdrop-filter: blur(20px) saturate(145%);
       backdrop-filter: blur(20px) saturate(145%);
-    }
-    .nav > .nav-links {
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
-      -webkit-backdrop-filter: blur(24px) saturate(140%);
-      backdrop-filter: blur(24px) saturate(140%);
     }
   }
 }
@@ -1285,11 +1298,6 @@ h3 { letter-spacing: -.008em; line-height: 1.2; }
 @media (max-width: 1199.98px) and (prefers-reduced-transparency: reduce),
        (max-width: 1199.98px) and (prefers-contrast: more) {
   .nav::before { display: none; }
-  .nav > .nav-links {
-    background: var(--bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /* Concentric corners: buttons inside a card follow its curve */
