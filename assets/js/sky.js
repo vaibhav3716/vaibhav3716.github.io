@@ -514,6 +514,7 @@
   // Drawing
   // ---------------------------------------------------------------
   // Schedule occasional shooting stars on the existing sky render loop.
+  var meteorInterval = 15000;
   var nextMeteor = 0, meteor = null;
   function clearMeteors() {
     nextMeteor = 0;
@@ -525,7 +526,7 @@
       if (nextMeteor) clearMeteors();
       return;
     }
-    if (!nextMeteor) nextMeteor = t + lerp(8000, 15000, Math.random());
+    if (!nextMeteor) nextMeteor = t + meteorInterval;
     if (t >= nextMeteor) {
       var fromLeft = Math.random() < 0.5;
       var span = Math.min(W, H);
@@ -537,7 +538,7 @@
         dx: (fromLeft ? 1 : -1) * span * lerp(0.16, 0.28, Math.random()),
         dy: span * lerp(0.08, 0.16, Math.random())
       };
-      nextMeteor = t + lerp(20000, 30000, Math.random());
+      nextMeteor = t + meteorInterval;
     }
     if (!meteor) return;
 
