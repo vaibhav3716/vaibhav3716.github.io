@@ -13,6 +13,7 @@
 ------------------------------------------------------------------- */
 :root {
   --bg: #F4F5F6;
+  --menu-shade: rgba(31, 36, 48, .30);
   --surface: #FCFCFD;
   --surface-2: #E8ECF1;
   --ink: #222A36;
@@ -78,6 +79,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0C111B;
+    --menu-shade: rgba(237, 242, 255, .21);
     --star-text-overlay: "";
     --surface: #131A27;
     --surface-2: #1B2534;
@@ -111,6 +113,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0C111B;
+  --menu-shade: rgba(237, 242, 255, .21);
   --star-text-overlay: "";
   --surface: #131A27;
   --surface-2: #1B2534;
@@ -1237,6 +1240,15 @@ h3 { letter-spacing: -.008em; line-height: 1.2; }
 @media (max-width: 1199.98px) { .nav-lens { display: none; } }
 
 
+/* Preserve the reading position while iOS and other touch browsers show the menu. */
+html.mobile-menu-open { overflow: hidden; overscroll-behavior: none; }
+html.mobile-menu-open body {
+  position: fixed;
+  inset-block-start: var(--mobile-menu-offset);
+  inset-inline: 0;
+}
+html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
+
 /* The open menu sits above a soft colour wash over the page. */
 @media (max-width: 1199.98px) {
   .site-header:has(.nav > .nav-toggle)::before {
@@ -1247,7 +1259,9 @@ h3 { letter-spacing: -.008em; line-height: 1.2; }
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
+    touch-action: none;
     background:
+      linear-gradient(155deg, var(--menu-shade), transparent 72%),
       radial-gradient(ellipse at 85% 5%, rgba(98, 140, 238, .36), transparent 66%),
       radial-gradient(ellipse at 10% 90%, rgba(173, 118, 225, .30), transparent 63%),
       linear-gradient(155deg, color-mix(in srgb, var(--bg) 74%, transparent),
