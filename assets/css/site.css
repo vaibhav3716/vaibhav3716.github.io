@@ -277,22 +277,80 @@ sub { line-height: 0; }
 }
 @media (max-width: 1199.98px) {
   .nav-toggle { order: 3; }
-  /* The menu drops down as a second pane of the same glass, nearly solid so every item reads clearly.
-     (No blur of its own: it sits inside the header's glass, and nested blurs render badly in some browsers.) */
-  .nav-links {
-    flex-direction: column; gap: 0;
-    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-    max-height: calc(100svh - 5.5rem); overflow-y: auto;
-    padding: .4rem 1.25rem .6rem;
-    border-radius: 1.2rem;
+  .nav-toggle[aria-expanded="true"] { background: var(--glass-pill); }
+
+  .nav > .nav-links {
+    position: absolute;
+    inset-block-start: calc(100% + 9px);
+    inset-inline-end: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    inline-size: min(100%, 25rem);
+    box-sizing: border-box;
+    max-block-size: calc(100vh - var(--header-h) - 36px);
+    max-block-size: calc(100dvh - var(--header-h) - 36px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .55rem;
+    border: 1px solid color-mix(in srgb, var(--glass-rim) 55%, var(--rule));
+    border-radius: 1.35rem;
     background: var(--glass-solid);
-    border: 1px solid var(--rule);
-    box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 35px -24px rgba(0, 0, 0, .52);
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 16px 40px -14px rgba(0, 0, 0, .36);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px) scale(.985);
+    transform-origin: calc(100% - 30px) 0;
   }
-  .nav-links.open { display: flex; }
-  .nav-links a { min-height: 44px; padding: .48rem .85rem; font-size: 1.22rem; border-radius: 999px; }
-  .nav-links a:hover { background: var(--glass-hover); }
-  .nav-links a[aria-current="true"], .nav-links.open a[aria-current="true"] { background: none; box-shadow: none; color: var(--ms); }
+  .nav > .nav-links.open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .nav > .nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .42rem .8rem;
+    border-radius: .8rem;
+    font-size: 1.16rem;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .nav > .nav-links a:is(:hover, :focus-visible) { background: var(--glass-hover); }
+  .nav > .nav-links a:is([aria-current="page"], [aria-current="true"]) {
+    background: var(--glass-pill);
+    box-shadow: none;
+    color: var(--ink);
+    text-decoration-color: var(--ms);
+  }
+}
+
+/* Put the bar's blur on its own layer so the menu can blur the page beneath it. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 1199.98px) {
+    .nav { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .nav::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      backdrop-filter: blur(20px) saturate(145%);
+    }
+    .nav > .nav-links {
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+    }
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -1166,27 +1224,28 @@ h3 { letter-spacing: -.008em; line-height: 1.2; }
 @media (max-width: 1199.98px) { .nav-lens { display: none; } }
 
 
-/* The mobile menu moves from its trigger and gets out of the way quickly. */
-@supports (transition-behavior: allow-discrete) {
-  @media (max-width: 1199.98px) and (prefers-reduced-motion: no-preference) {
-    .nav-links {
-      opacity: 0;
-      transform: translateY(-7px) scale(.985);
-      transform-origin: calc(100% - 28px) 0;
-      pointer-events: none;
-      transition: opacity .11s cubic-bezier(.7, 0, .84, 0),
-        transform .11s cubic-bezier(.7, 0, .84, 0), display .11s allow-discrete;
-    }
-    .nav-links.open {
-      opacity: 1;
-      transform: none;
-      pointer-events: auto;
-      transition-duration: .22s;
-      transition-timing-function: cubic-bezier(.16, 1, .3, 1);
-    }
-    @starting-style {
-      .nav-links.open { opacity: 0; transform: translateY(-7px) scale(.985); }
-    }
+/* A short, anchored entrance with a quicker dismissal. */
+@media (max-width: 1199.98px) and (prefers-reduced-motion: no-preference) {
+  .nav > .nav-links {
+    transition: opacity 140ms ease-in, transform 140ms ease-in, visibility 0s linear 140ms;
+  }
+  .nav > .nav-links.open {
+    transition: opacity 220ms cubic-bezier(.16, 1, .3, 1),
+      transform 220ms cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  }
+}
+
+@media (max-width: 1199.98px) and (prefers-reduced-motion: reduce) {
+  .nav > .nav-links { transform: none; }
+}
+
+@media (max-width: 1199.98px) and (prefers-reduced-transparency: reduce),
+       (max-width: 1199.98px) and (prefers-contrast: more) {
+  .nav::before { display: none; }
+  .nav > .nav-links {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
