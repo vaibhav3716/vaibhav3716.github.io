@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-11T16:59:56Z",
-  "newest": "2612.17332",
+  "updated": "2026-12-14T16:14:28Z",
+  "newest": "2612.19019",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.17332",
-      "headline": "How Pressure Bump Morphology Dictates Planet Formation Efficiency in Protoplanetary Disks",
-      "summary": "Pressure bumps in protoplanetary disks are commonly proposed as the locations where ALMA-observed dust rings originate and where the first planetesimals form.",
-      "topic": "Planets",
-      "title": "How Pressure Bump Morphology Dictates Planet Formation Efficiency in Protoplanetary Disks",
-      "authors": "R. Moodelly et al.",
-      "category": "astro-ph.EP",
-      "published": "2026-12-10",
-      "url": "https://arxiv.org/abs/2612.17332"
-    },
-    {
-      "id": "2612.17327",
-      "headline": "Cosmic Magnetogenesis from Population III.1 Flash Induction",
-      "summary": "The origin of large scale cosmic and galactic magnetic fields remains a major open question.",
-      "topic": "Cosmology",
-      "title": "Cosmic Magnetogenesis from Population III.1 Flash Induction",
-      "authors": "J. McDermott, J. C. Tan",
-      "category": "astro-ph.CO",
-      "published": "2026-12-10",
-      "url": "https://arxiv.org/abs/2612.17327"
-    },
-    {
-      "id": "2612.17311",
-      "headline": "Unlocking HST's Stellar Treasure Trove: Long-term Near-infrared Spectral Variability of TRAPPIST-1 Suggests Evolving Stellar Activity",
-      "summary": "TRAPPIST-1 is the host star of one of the most extensively studied planetary systems, yet stellar contamination remains a major challenge for interpreting its transmission spectra.",
+      "id": "2612.19019",
+      "headline": "Intrinsic multiplicity of OB stars from Gaia DR4 epoch astrometry: binary fraction and period distributions across mass and age",
+      "summary": "Binary statistics of massive stars are crucial input for binary evolution theories and population synthesis models. Nevertheless, massive binaries has so far been constrained by small samples, in particular for periods longer than 100 d.",
       "topic": "Stars",
-      "title": "Unlocking HST's Stellar Treasure Trove: Long-term Near-infrared Spectral Variability of TRAPPIST-1 Suggests Evolving Stellar Activity",
-      "authors": "R. C. Amaro et al.",
+      "title": "Intrinsic multiplicity of OB stars from Gaia DR4 epoch astrometry: binary fraction and period distributions across mass and age",
+      "authors": "J. Vrancken, H. Sana",
       "category": "astro-ph.SR",
-      "published": "2026-12-10",
-      "url": "https://arxiv.org/abs/2612.17311"
+      "published": "2026-12-11",
+      "url": "https://arxiv.org/abs/2612.19019"
+    },
+    {
+      "id": "2612.19004",
+      "headline": "Support for structure near 20 M☉ and 60 M☉ in the GWTC-5.0 binary black hole primary-mass distribution with two independent flexible analyses",
+      "summary": "Structure in the mass distribution of merging binary black holes (BBHs) can shed light on the astrophysical processes that shape the population.",
+      "topic": "Black holes",
+      "title": "Support for structure near 20 M☉ and 60 M☉ in the GWTC-5.0 binary black hole primary-mass distribution with two independent flexible analyses",
+      "authors": "S. Alvarez-Lopez et al.",
+      "category": "astro-ph.HE",
+      "published": "2026-12-11",
+      "url": "https://arxiv.org/abs/2612.19004"
+    },
+    {
+      "id": "2612.18978",
+      "headline": "A posterior-predictive perspective on CMB and DESI consistency",
+      "summary": "We investigate the posterior predictive consistency of cosmic microwave background (CMB) and Dark Energy Spectroscopic Instrument (DESI) second data release baryon acoustic oscillation (BAO) measurements using the leave-one-out probability integral transform (LOO-PIT).",
+      "topic": "Cosmology",
+      "title": "A posterior-predictive perspective on CMB and DESI consistency",
+      "authors": "M. Bonici et al.",
+      "category": "astro-ph.CO",
+      "published": "2026-12-11",
+      "url": "https://arxiv.org/abs/2612.18978"
     }
   ]
 }
