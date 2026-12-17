@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-16T12:48:19Z",
-  "newest": "2612.25147",
+  "updated": "2026-12-17T07:40:33Z",
+  "newest": "2612.27223",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.25147",
-      "headline": "Two New Transiting Exocomet Systems from TESS: A Complete Survey of Extreme Debris Disks",
-      "summary": "We report the discovery and confirmation of two new systems of transiting exocomets, WISE J045959.96-084136.7 and TYC 8830-410-1, doubling the number of transiting exocomet systems.",
-      "topic": "Planets",
-      "title": "Two New Transiting Exocomet Systems from TESS: A Complete Survey of Extreme Debris Disks",
-      "authors": "A. Bell et al.",
-      "category": "astro-ph.EP",
-      "published": "2026-12-15",
-      "url": "https://arxiv.org/abs/2612.25147"
-    },
-    {
-      "id": "2612.25143",
-      "headline": "A new era in strong gravitational lensing – The first cluster lens model from Roman imaging and spectroscopy",
-      "summary": "We present the first strong lensing (SL) mass model of a galaxy cluster constructed from Nancy Grace Roman Space Telescope (Roman) wide-field imaging and grism spectroscopy.",
+      "id": "2612.27223",
+      "headline": "Hierarchical Clustering in a Simulated NGC 628 Galaxy",
+      "summary": "Spiral galaxies are characterized by their spiral arms.",
       "topic": "Galaxies",
-      "title": "A new era in strong gravitational lensing – The first cluster lens model from Roman imaging and spectroscopy",
-      "authors": "L. J. Furtak et al.",
+      "title": "Hierarchical Clustering in a Simulated NGC 628 Galaxy",
+      "authors": "T. R. Koletic, R. Pillsworth, R. E. Pudritz",
       "category": "astro-ph.GA",
-      "published": "2026-12-15",
-      "url": "https://arxiv.org/abs/2612.25143"
+      "published": "2026-12-16",
+      "url": "https://arxiv.org/abs/2612.27223"
     },
     {
-      "id": "2612.25086",
-      "headline": "CMB cosmology with simulation-based inference",
-      "summary": "The increasing precision of cosmological observations calls for inference methods that can account for complex signals and observational effects.",
+      "id": "2612.27221",
+      "headline": "JWST PRIMER Data Release: deep and wide NIRCam+MIRI imaging covering the COSMOS and UDS JWST/HST Treasury extragalactic survey fields",
+      "summary": "We have submitted to the Barbara A. Mikulski Archive for Space Telescopes (MAST) the final imaging data release for the JWST PRIMER (Public Release IMaging for Extragalactic Research) project (jwst program GO-1837) covering the central (i.e.",
       "topic": "Cosmology",
-      "title": "CMB cosmology with simulation-based inference",
-      "authors": "X. Li, A. F. Heavens, A. H. Jaffe",
+      "title": "JWST PRIMER Data Release: deep and wide NIRCam+MIRI imaging covering the COSMOS and UDS JWST/HST Treasury extragalactic survey fields",
+      "authors": "D. K. Magee et al.",
       "category": "astro-ph.CO",
-      "published": "2026-12-15",
-      "url": "https://arxiv.org/abs/2612.25086"
+      "published": "2026-12-16",
+      "url": "https://arxiv.org/abs/2612.27221"
+    },
+    {
+      "id": "2612.27218",
+      "headline": "Stellar and Planetary Oscillations including Rotation and Tides (SPORT): GPU-accelerated, non-perturbative calculations of normal modes and driven waves in rapid rotators",
+      "summary": "Rapid rotation complicates the process of computing asteroseismic oscillations and tidally driven waves in stars and gaseous planets.",
+      "topic": "Planets",
+      "title": "Stellar and Planetary Oscillations including Rotation and Tides (SPORT): GPU-accelerated, non-perturbative calculations of normal modes and driven waves in rapid rotators",
+      "authors": "J. W. Dewberry et al.",
+      "category": "astro-ph.EP",
+      "published": "2026-12-16",
+      "url": "https://arxiv.org/abs/2612.27218"
     }
   ]
 }
