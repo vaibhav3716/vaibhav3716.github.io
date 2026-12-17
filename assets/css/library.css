@@ -27,6 +27,9 @@
   margin: 0;
 }
 .book {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: .85rem;
@@ -55,9 +58,35 @@
 .book-art img { height: 87%; width: auto; max-width: 88%; object-fit: contain; }
 .book-copy { display: grid; gap: .38rem; line-height: 1.32; }
 .book-copy strong { font-size: 1.24rem; text-wrap: pretty; }
-.book-copy span, .book-file span { font-size: 1rem; color: var(--ink-2); }
-.book-file { display: grid; gap: .1rem; margin-top: auto; color: var(--wd); font-size: 1.08rem; }
-.book:is(:hover,:focus-visible) .book-file { text-decoration: underline; }
+.book-copy span, .book-file { font-size: 1rem; color: var(--ink-2); }
+.book-file { margin-top: auto; }
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.book-actions a {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .3rem .55rem;
+  gap: .28em;
+  font-size: 1rem;
+  line-height: 1.15;
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+}
+.book-view { background: var(--surface-2); }
+.book-view::after { content: ""; position: absolute; inset: 0; }
+.book-actions a:last-child { position: relative; }
+.book-actions a:is(:hover, :focus-visible) { border-color: var(--wd); color: var(--wd); }
+@container (max-width: 14rem) {
+  .book-actions a { flex-basis: 100%; }
+}
 .jacket {
   width: 74%;
   height: 87%;
@@ -78,11 +107,11 @@
 .jacket small, .jacket span { font-size: 8cqi; }
 .jacket strong { font-size: 13cqi; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .book:hover :is(img,.jacket) { transform: translateY(-4px) scale(1.025); }
+  .book:has(.book-view:hover) :is(img,.jacket) { transform: translateY(-4px) scale(1.025); }
 }
 @media (max-width: 499px) {
   .shelf { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2rem .85rem; }
   .book-copy strong { font-size: 1.08rem; }
-  .book-copy span, .book-file span { font-size: .94rem; }
+  .book-copy span, .book-file { font-size: .94rem; }
   .book-file { font-size: 1rem; }
 }
