@@ -77,7 +77,7 @@
   ---------------------------------------------------------------- */
   var navToggle = document.querySelector('.nav-toggle');
   var navLinks = document.getElementById('nav-links');
-  var compactNav = window.matchMedia('(max-width: 1199.98px)');
+  var compactNav = window.matchMedia('(max-width: 1319.98px)');
   var menuScrollY = null;
   function setMenu(open) {
     if (open && menuScrollY === null) {
@@ -90,6 +90,7 @@
       window.scrollTo({ top: menuScrollY, behavior: 'instant' });
       menuScrollY = null;
     }
+    navLinks.classList.toggle('closing', !open && compactNav.matches && navLinks.classList.contains('open'));
     navLinks.classList.toggle('open', open);
     navLinks.inert = compactNav.matches && !open;
     navToggle.setAttribute('aria-expanded', String(open));
@@ -105,7 +106,9 @@
     });
     navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
     function closeOutside(e) {
-      if (navLinks.classList.contains('open') && !navToggle.closest('nav').contains(e.target)) closeMenu();
+      if (!navLinks.classList.contains('open') || navToggle.closest('nav').contains(e.target)) return;
+      closeMenu();
+      if (e.type === 'focusin') e.target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
     document.addEventListener('click', closeOutside);
     document.addEventListener('focusin', closeOutside);

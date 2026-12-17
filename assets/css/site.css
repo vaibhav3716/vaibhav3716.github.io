@@ -72,6 +72,7 @@
   --spring-t: .6s;
   --press-t: 100ms;
   --header-h: 66px;
+  --header-top: max(12px, env(safe-area-inset-top));
 
   color-scheme: light;
 }
@@ -150,7 +151,7 @@
 ------------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 24px); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + var(--header-top) + 12px); -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -224,7 +225,7 @@ sub { line-height: 0; }
    Header
 ------------------------------------------------------------------- */
 .site-header {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 12px var(--gutter) 0; pointer-events: none;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: var(--header-top) var(--gutter) 0; pointer-events: none;
   --nav-font: 1.16rem; --nav-pad: .48rem .46rem; --brand-size: clamp(1.35rem, 3.8vw, 1.58rem); --nav-btn: 44px;
 }
 .nav {
@@ -274,12 +275,12 @@ sub { line-height: 0; }
   :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1320px) {
   .nav-links { display: flex; }
   .nav-toggle { display: none; }
 }
-@media (max-width: 1199.98px) {
-  .site-header { --mobile-menu-top: calc(12px + var(--header-h) + 12px); }
+@media (max-width: 1319.98px) {
+  .site-header { --mobile-menu-top: calc(var(--header-top) + var(--header-h) + 12px); }
   .nav-toggle { order: 3; }
   .nav-toggle[aria-expanded="true"] { background: var(--glass-pill); }
 
@@ -353,7 +354,7 @@ sub { line-height: 0; }
 
 /* Put the bar's blur on its own layer so the menu can blur the page beneath it. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media (max-width: 1199.98px) {
+  @media (max-width: 1319.98px) {
     .nav { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
     .nav::before {
       content: "";
@@ -1182,7 +1183,7 @@ sub { line-height: 0; }
 .nav-where::before { content: "/"; margin-right: .45rem; opacity: .5; }
 .nav-where span { display: inline-block; transition: transform .35s cubic-bezier(.2, .7, .2, 1), opacity .35s ease; }
 .nav-where.swap span { transform: translateY(-110%); opacity: 0; transition: none; }
-@media (max-width: 1199.98px) {
+@media (max-width: 1319.98px) {
   .brand { margin-right: 0; }
   .nav-where { display: inline-flex; align-items: center; }
   .nav-where:empty, .nav-where.none { visibility: hidden; }
@@ -1237,7 +1238,7 @@ h3 { letter-spacing: -.008em; line-height: 1.2; }
 }
 .nav-links.has-lens a[aria-current="true"] { background: none; box-shadow: none; }
 .nav-links.has-lens .nav-lens.on { opacity: 1; }
-@media (max-width: 1199.98px) { .nav-lens { display: none; } }
+@media (max-width: 1319.98px) { .nav-lens { display: none; } }
 
 
 /* Preserve the reading position while iOS and other touch browsers show the menu. */
@@ -1250,7 +1251,7 @@ html.mobile-menu-open body {
 html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
 
 /* The open menu sits above a soft colour wash over the page. */
-@media (max-width: 1199.98px) {
+@media (max-width: 1319.98px) {
   .site-header:has(.nav > .nav-toggle)::before {
     content: "";
     position: fixed;
@@ -1276,7 +1277,7 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
   }
 }
 
-@media (max-width: 1199.98px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 1319.98px) and (prefers-reduced-motion: no-preference) {
   .site-header:has(.nav > .nav-toggle)::before {
     transition: opacity 140ms ease-in, visibility 0s linear 140ms;
   }
@@ -1285,8 +1286,8 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
   }
 }
 
-@media (max-width: 1199.98px) and (prefers-reduced-transparency: reduce),
-       (max-width: 1199.98px) and (prefers-contrast: more) {
+@media (max-width: 1319.98px) and (prefers-reduced-transparency: reduce),
+       (max-width: 1319.98px) and (prefers-contrast: more) {
   .site-header:has(.nav > .nav-toggle)::before {
     background: color-mix(in srgb, var(--bg) 93%, transparent);
     -webkit-backdrop-filter: none;
@@ -1295,8 +1296,8 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
 }
 
 /* A short, anchored entrance with a quicker dismissal. */
-@media (max-width: 1199.98px) and (prefers-reduced-motion: no-preference) {
-  .nav > .nav-links {
+@media (max-width: 1319.98px) and (prefers-reduced-motion: no-preference) {
+  .nav > .nav-links.closing {
     transition: opacity 140ms ease-in, transform 140ms ease-in, visibility 0s linear 140ms;
   }
   .nav > .nav-links.open {
@@ -1305,12 +1306,12 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
   }
 }
 
-@media (max-width: 1199.98px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 1319.98px) and (prefers-reduced-motion: reduce) {
   .nav > .nav-links { transform: none; }
 }
 
-@media (max-width: 1199.98px) and (prefers-reduced-transparency: reduce),
-       (max-width: 1199.98px) and (prefers-contrast: more) {
+@media (max-width: 1319.98px) and (prefers-reduced-transparency: reduce),
+       (max-width: 1319.98px) and (prefers-contrast: more) {
   .nav::before { display: none; }
 }
 
@@ -1374,8 +1375,8 @@ h1, h2, h3, .hero-lead, .fact-teaser, .news-title, .post-title { text-wrap: bala
 .to-top.show { opacity: 1; scale: 1; filter: none; pointer-events: auto; }
 .to-top:active { scale: .92; transition-duration: var(--press-t); }
 .nav-links.open ~ .to-top, body:has(.nav-links.open) .to-top { opacity: 0; pointer-events: none; }
-@media (min-width: 1200px) { .to-top { display: none; } }
-@media (max-width: 1199.98px) { .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); } }  /* room for the button at the very end */
+@media (min-width: 1320px) { .to-top { display: none; } }
+@media (max-width: 1319.98px) { .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); } }  /* room for the button at the very end */
 
 /* Touch screens: every control at least 44 points tall */
 @media (pointer: coarse) {
