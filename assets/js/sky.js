@@ -256,7 +256,7 @@
           english: (data.conEnglish && data.conEnglish[c[0]]) || '', wiki: (data.conWiki && data.conWiki[c[0]]) || '' };
       });
       CAT = { stars: stars, lines: lines, cons: cons, allCons: allCons, mw: mw };
-      if (!tween) view = viewFor(theta);
+      if (!tween && !exploring) view = viewFor(theta);
       draw(performance.now());
     }).catch(function () { /* the Sun, Moon and planets still render without the catalogue */ });
   }
@@ -980,6 +980,7 @@
   function angLerp(a, b, t) { var d = ((b - a + 540) % 360) - 180; return a + d * t; }
 
   function frame(t) {
+    steer(t);
     if (tween) {
       var k = clamp01((t - tween.t0) / tween.dur), e = ease(k);
       theta = lerp(tween.from, tween.to, e);
@@ -1000,7 +1001,7 @@
   function update() {
     var should = visible && !document.hidden;
     if (should && !running) { running = true; lastCheck = performance.now(); recheck(); raf = requestAnimationFrame(frame); }
-    else if (!should && running) { running = false; cancelAnimationFrame(raf); clearMeteors(); }
+    else if (!should && running) { stopStick(); running = false; cancelAnimationFrame(raf); clearMeteors(); }
   }
 
   function goTo(targetTheta, animate) {
@@ -1118,11 +1119,19 @@
     wiki.hidden = !info.wiki;
     if (info.wiki) { wiki.href = wikiUrl(info.wiki); wiki.setAttribute('aria-label', 'Read about ' + info.title + ' on Wikipedia (opens in a new tab)'); }
     card.hidden = false;
-    var cw = card.offsetWidth, ch = card.offsetHeight;
-    var x = hit.p[0] + 18, y = hit.p[1] - ch / 2;
+    var cw = card.offsetWidth;
+    var x = hit.p[0] + 18;
     if (x + cw > W - 12) x = hit.p[0] - 18 - cw;
     card.style.left = Math.max(12, x) + 'px';
-    card.style.top = Math.max(88, Math.min(H - ch - 16, y)) + 'px';
+    var top = 88;
+    if (stick && stick.offsetWidth) {
+      var control = stick.getBoundingClientRect();
+      var offset = control.top - canvas.getBoundingClientRect().top;
+      if (offset < H / 2) top = offset + control.height + 8;
+      card.style.maxHeight = Math.max(110, H - top - 20) + 'px';
+    } else card.style.maxHeight = '';
+    var ch = card.offsetHeight, y = hit.p[1] - ch / 2;
+    card.style.top = Math.max(top, Math.min(H - ch - 16, y)) + 'px';
     card.classList.add('show');
   }
   function hideCard() { if (card && !card.hidden) { card.classList.remove('show'); card.hidden = true; } }
@@ -1131,10 +1140,80 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCard(); });
   }
 
+  // Direction and speed come from distance from the centre. Reuse the sky's
+  // frame clock so a held stick never creates a second rendering loop.
+  var stick = document.querySelector('.sky-stick');
+  var steering = null;
+  function stopStick() {
+    if (!steering) return;
+    steering = null;
+    stick.classList.remove('moving');
+    stick.querySelector('.stick-thumb').style.transform = '';
+  }
+  function panBy(x, y) {
+    if (!exploring) setExploring(true);
+    if (tween) {
+      theta = tween.to;
+      tween = null;
+      view = exploreFrame();
+      updateCaption();
+    }
+    hideCard();
+    view.az = rev(view.az + x);
+    view.alt = Math.max(0, Math.min(55, view.alt - y));
+    manualUntil = Date.now() + 120000;
+    if (resetBtn && resetBtn.hidden) { resetBtn.hidden = false; resize(); }
+  }
+  function steer(t) {
+    if (!steering) return;
+    var dt = Math.max(0, Math.min(50, t - steering.time)) / 1000;
+    steering.time = t;
+    if (steering.x || steering.y) panBy(steering.x * dt * 62, steering.y * dt * 40);
+  }
+  if (stick) {
+    function aim(e) {
+      if (!steering || e.pointerId !== steering.id) return;
+      var box = stick.getBoundingClientRect();
+      var dx = e.clientX - box.left - box.width / 2;
+      var dy = e.clientY - box.top - box.height / 2;
+      var length = Math.hypot(dx, dy);
+      var scale = clamp01((length - 4) / 22) / Math.max(1, length);
+      steering.x = dx * scale;
+      steering.y = dy * scale;
+      stick.querySelector('.stick-thumb').style.transform =
+        'translate(' + steering.x * 19 + 'px,' + steering.y * 19 + 'px)';
+    }
+    stick.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || steering || drag || travelling()) return;
+      stick.setPointerCapture(e.pointerId);
+      if (!exploring) setExploring(true);
+      steering = { id: e.pointerId, time: performance.now(), x: 0, y: 0 };
+      stick.classList.add('moving');
+      aim(e);
+      if (steering.x || steering.y) panBy(steering.x * 2, steering.y * 1.5);
+    });
+    stick.addEventListener('pointermove', aim);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (event) {
+      stick.addEventListener(event, function (e) {
+        if (steering && e.pointerId === steering.id) stopStick();
+      });
+    });
+    window.addEventListener('blur', stopStick);
+    stick.addEventListener('keydown', function (e) {
+      var step = {ArrowLeft: [-5,0], ArrowRight: [5,0], ArrowUp: [0,-4], ArrowDown: [0,4]}[e.key];
+      if (!step || travelling()) return;
+      e.preventDefault();
+      panBy(step[0], step[1]);
+    });
+    stick.addEventListener('click', function (e) {
+      if (e.detail === 0) setExploring(!exploring);
+    });
+  }
+
   var drag = null;
   function canvasXY(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   canvas.addEventListener('pointerdown', function (e) {
-    if (!exploring) return;
+    if (!exploring || steering || drag) return;
     drag = { x: e.clientX, y: e.clientY, az: view.az, alt: view.alt, moved: false, touch: e.pointerType !== 'mouse', id: e.pointerId };
   });
   window.addEventListener('pointermove', function (e) {
@@ -1142,6 +1221,7 @@
       if (exploring && e.target === canvas && e.pointerType === 'mouse') { var q = canvasXY(e); canvas.style.cursor = pick(q[0], q[1]) ? 'pointer' : 'grab'; }
       return;
     }
+    if (e.pointerId !== drag.id) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
     if (!drag.moved && drag.touch && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }   // let vertical swipes scroll the page
@@ -1153,8 +1233,11 @@
     manualUntil = Date.now() + 120000;
     if (resetBtn) resetBtn.hidden = false;
   });
+  window.addEventListener('pointercancel', function (e) {
+    if (drag && drag.id === e.pointerId) { drag = null; canvas.style.cursor = exploring ? 'grab' : ''; }
+  });
   window.addEventListener('pointerup', function (e) {
-    if (!drag) return;
+    if (!drag || drag.id !== e.pointerId) return;
     var wasDrag = drag.moved; drag = null;
     canvas.style.cursor = '';
     if (wasDrag) return;
@@ -1166,6 +1249,7 @@
     } else hideCard();
   });
   if (resetBtn) resetBtn.addEventListener('click', function () {
+    stopStick();
     manualUntil = 0; resetBtn.hidden = true; hideCard();
     var v = viewFor(theta);
     if (exploring) { var f = exploreFrame(); f.az = v.az; f.alt = Math.min(v.alt, 40); tweenView(f, 900); } else goTo(theta, true);
@@ -1183,12 +1267,20 @@
     tween = { from: theta, to: theta, v0: view, v1: v1, t0: performance.now(), dur: dur };
   }
   function setExploring(on) {
+    stopStick();
+    drag = null;
     exploring = on;
     if (on) { tweenView(exploreFrame(), 900); updateCaption(); }
-    if (hero) hero.classList.toggle('exploring', on);
+    if (hero) {
+      hero.classList.toggle('exploring', on);
+      hero.querySelector('.hero-inner').inert = on;
+      resize();
+    }
     canvas.style.cursor = on ? 'grab' : '';
     if (exploreBtn) {
       exploreBtn.setAttribute('aria-pressed', String(on));
+      exploreBtn.querySelector('use').setAttribute('href', on ? '#i-close' : '#i-compass');
+      exploreBtn.title = on ? 'Done exploring' : 'Explore the sky';
       exploreBtn.querySelector('span').textContent = on ? 'Done exploring' : 'Explore the sky';
     }
     if (!on) {
@@ -1202,6 +1294,7 @@
 
   // Change the home location and fly there from wherever the view is now
   function flyTo(o, label) {
+    stopStick();
     refreshEphemeris();
     var from = currentFrame(currentGmst());
     origin = o;
@@ -1230,6 +1323,7 @@
       draw(performance.now());
     },
     set: function (theme, animate) {
+      stopStick();
       chosenTheme = theme;
       goTo(thetaFor(theme), animate);
     },
@@ -1241,7 +1335,8 @@
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.clientWidth; H = canvas.clientHeight;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    if (canvas.width !== Math.round(W * dpr)) canvas.width = Math.round(W * dpr);
+    if (canvas.height !== Math.round(H * dpr)) canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Labels must not sit under the intro text or the caption
     var cr = canvas.getBoundingClientRect();
@@ -1252,7 +1347,7 @@
       });
     }
     textBoxes = boxes('.hero-text');
-    barBoxes = boxes('.sky-bar');
+    barBoxes = boxes('.sky-actions, .sky-caption, .sky-stick').filter(function (r) { return r[2] > 20; });
   }
 
   resize();
@@ -1266,10 +1361,17 @@
   loadCatalogue();
   setArt(artOn, false);                    // on unless this visitor hid it before
 
+  if ('ResizeObserver' in window) {
+    var measure = new ResizeObserver(resize);
+    measure.observe(canvas);
+    measure.observe(document.querySelector(".sky-actions"));
+    measure.observe(document.querySelector(".sky-caption"));
+  }
   var rt;
   window.addEventListener('resize', function () {
+    stopStick();
     clearTimeout(rt);
-    rt = setTimeout(function () { resize(); if (!tween) view = viewFor(theta); draw(performance.now()); }, 150);
+    rt = setTimeout(function () { resize(); if (!tween && !exploring) view = viewFor(theta); draw(performance.now()); }, 150);
   });
   document.addEventListener('visibilitychange', function () { update(); if (!document.hidden) recheck(); });
   if ('IntersectionObserver' in window) {

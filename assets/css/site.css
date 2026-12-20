@@ -281,7 +281,7 @@ sub { line-height: 0; }
 }
 @media (max-width: 1319.98px) {
   .site-header { --mobile-menu-top: calc(var(--header-top) + var(--header-h) + 12px); }
-  .nav-toggle { order: 3; }
+  .nav-toggle { order: 3; -webkit-tap-highlight-color: transparent; }
   .nav-toggle[aria-expanded="true"] { background: var(--glass-pill); }
 
   .nav > .nav-links {
@@ -300,7 +300,7 @@ sub { line-height: 0; }
     box-sizing: border-box;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: .5rem clamp(1rem, 4vw, 2.75rem) max(.75rem, env(safe-area-inset-bottom));
+    padding: .5rem max(1rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
@@ -327,6 +327,9 @@ sub { line-height: 0; }
   }
   .nav > .nav-links a::before {
     content: "";
+    order: 1;
+    margin-inline-start: auto;
+    opacity: .75;
     flex: 0 0 1rem;
     block-size: 1rem;
     background: currentColor;
@@ -343,6 +346,15 @@ sub { line-height: 0; }
     text-decoration: underline;
     text-underline-offset: .35em;
   }
+}
+
+/* Align the arrow column with the centre of the menu toggle. */
+@media (min-width: 600px) and (max-width: 1319.98px) {
+  .nav > .nav-links {
+    padding-inline-end: max(calc(var(--gutter) + 1rem), env(safe-area-inset-right));
+  }
+  .nav > .nav-links a { justify-content: flex-end; gap: 1rem; }
+  .nav > .nav-links a::before { margin-inline-start: 0; }
 }
 
 @media (max-width: 599.98px) {
@@ -614,9 +626,9 @@ sub { line-height: 0; }
 @media (max-width: 560px) { .steps li { grid-template-columns: 1fr; gap: .25rem; } }
 
 /* Figures: paper figures sit on a white plate in both themes */
-.figures { display: grid; gap: 1.5rem; margin-bottom: 3rem; }
+.figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-bottom: 3rem; }
 @media (min-width: 900px) { .figures { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; } }
-.fig-stack { display: grid; gap: 1.5rem; }
+.fig-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .fig { margin: 0; }
 .fig-link { display: block; position: relative; background: var(--plate); border: 1px solid var(--rule); border-radius: var(--radius-m); padding: .75rem; cursor: zoom-in; }
 .fig-link img { border-radius: calc(var(--radius-m) - .75rem); }
@@ -1262,13 +1274,14 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
     pointer-events: none;
     touch-action: none;
     background:
-      linear-gradient(155deg, var(--menu-shade), transparent 72%),
-      radial-gradient(ellipse at 85% 5%, rgba(98, 140, 238, .36), transparent 66%),
-      radial-gradient(ellipse at 10% 90%, rgba(173, 118, 225, .30), transparent 63%),
-      linear-gradient(155deg, color-mix(in srgb, var(--bg) 74%, transparent),
-        color-mix(in srgb, var(--bg) 86%, transparent));
-    -webkit-backdrop-filter: blur(16px) saturate(120%);
-    backdrop-filter: blur(16px) saturate(120%);
+      radial-gradient(ellipse 52% 32% at 98% -7%, #6de7ff92, transparent),
+      radial-gradient(ellipse 80% 58% at 112% 0%, #577bff80, transparent),
+      radial-gradient(ellipse 69% 46% at -9% 82%, #af7cff63, transparent),
+      radial-gradient(ellipse 75% 27% at 17% 111%, #ff91aa65, transparent),
+      linear-gradient(152deg, var(--menu-shade), transparent 55%),
+      color-mix(in srgb, var(--bg) 78%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    backdrop-filter: blur(26px) saturate(145%);
   }
   .site-header:has(.nav > .nav-links.open)::before {
     visibility: visible;

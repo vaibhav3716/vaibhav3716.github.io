@@ -498,8 +498,11 @@
         hereLabel.textContent = 'See the sky above you'; hereBtn.setAttribute('aria-pressed', 'false');
         return;
       }
+      if (hereBtn.hasAttribute('aria-busy')) return;
+      hereBtn.setAttribute('aria-busy', 'true');
       hereLabel.textContent = 'Finding you…';
       navigator.geolocation.getCurrentPosition(function (pos) {
+        hereBtn.removeAttribute('aria-busy');
         // Rounded to about 10 km: plenty for the sky, and it never leaves the page
         var lat = Math.round(pos.coords.latitude * 10) / 10, lon = Math.round(pos.coords.longitude * 10) / 10;
         // First the theme turns to day or night where the visitor is, then the sky turns to their own
@@ -507,8 +510,13 @@
         window.Sky.useLocation(lat, lon); usingHere = true;
         hereLabel.textContent = 'Back to Mumbai'; hereBtn.setAttribute('aria-pressed', 'true');
       }, function () {
+        hereBtn.removeAttribute('aria-busy');
+        hereBtn.classList.add('location-error');
         hereLabel.textContent = 'Location not available';
-        setTimeout(function () { hereLabel.textContent = 'See the sky above you'; }, 2500);
+        setTimeout(function () {
+          hereBtn.classList.remove('location-error');
+          if (!usingHere && !hereBtn.hasAttribute('aria-busy')) hereLabel.textContent = 'See the sky above you';
+        }, 2500);
       }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
     });
   }

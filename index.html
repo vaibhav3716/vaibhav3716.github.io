@@ -16,7 +16,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
   <link rel="preload" href="assets/fonts/SneakyTimes-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/site.css?v=20261217library">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261220glow">
 
   <script src="assets/js/section-redirect.js?v=20261211a"></script>
 
@@ -46,7 +46,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261211controls">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261220pan">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -161,11 +161,21 @@
           <button class="sky-btn" type="button" id="sky-art" aria-pressed="true" hidden title="Show or hide the classic figures over the constellations. Artwork by Johan Meuris for Stellarium, Free Art License.">
             <svg class="icon" aria-hidden="true"><use href="#i-figure"/></svg><span>Hide constellation art</span>
           </button>
-          <button class="sky-btn" type="button" id="sky-here" title="Uses your browser's location. It stays on your device and is never sent anywhere.">
+          <button class="sky-btn" type="button" id="sky-here" aria-live="polite" title="Uses your browser's location. It stays on your device and is never sent anywhere.">
             <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>See the sky above you</span>
           </button>
-          <button class="sky-btn" type="button" id="sky-reset" hidden>Reset view</button>
+          <button class="sky-btn" type="button" id="sky-reset" hidden title="Reset view">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5M4 10a8 8 0 1 1 .8 6"/></svg><span>Reset view</span>
+          </button>
         </div>
+        <button class="sky-stick" type="button" aria-label="Pan the sky" aria-describedby="stick-help" title="Drag to pan the sky or use the arrow keys">
+          <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="32" cy="32" r="31" opacity=".65"/>
+            <path d="m29 9 3-3 3 3m0 46-3 3-3-3M9 35l-3-3 3-3m46 0 3 3-3 3" stroke-width="1.8"/>
+          </svg>
+          <span class="stick-thumb" aria-hidden="true"></span>
+        </button>
+        <span id="stick-help" hidden>Drag or hold in a direction to move. Use arrow keys to pan, or press Enter to toggle exploration.</span>
         <p class="sky-caption">
           <span id="sky-live" aria-live="off">A live view of the sky from Mumbai, or from the opposite side of Earth when it is daytime there.</span>
           <span class="sky-sun" id="sky-sun" hidden><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span></span></span>
@@ -316,9 +326,9 @@
 
   <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 
-  <script src="assets/js/sky.js?v=20261212meteors15" defer></script>
+  <script src="assets/js/sky.js?v=20261220pan" defer></script>
   <script src="assets/js/orbits.js?v=20261109a" defer></script>
-  <script src="assets/js/site.js?v=20261217library" defer></script>
+  <script src="assets/js/site.js?v=20261220location" defer></script>
   <script src="assets/js/click-audio.js?v=20261211controls" defer></script>
 </body>
 </html>
