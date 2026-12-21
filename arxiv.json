@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-18T07:02:46Z",
-  "newest": "2612.29439",
+  "updated": "2026-12-21T07:44:25Z",
+  "newest": "2612.31351",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.29439",
-      "headline": "The Roasting Marshmallows Program with IGRINS on Gemini South VII: A New Avenue for Probing Na in Ultra-hot Exoplanets",
-      "summary": "Characterisations of sodium (Na) in exoplanets are nearly synonymous with transit spectroscopy of the 589 nm doublet. Meanwhile in thermal emission, the lower planet-to-star flux contrast in the optical makes the doublet challenging to probe.",
-      "topic": "Planets",
-      "title": "The Roasting Marshmallows Program with IGRINS on Gemini South VII: A New Avenue for Probing Na in Ultra-hot Exoplanets",
-      "authors": "S. Pelletier et al.",
-      "category": "astro-ph.EP",
-      "published": "2026-12-17",
-      "url": "https://arxiv.org/abs/2612.29439"
-    },
-    {
-      "id": "2612.29438",
-      "headline": "Stirring the Heart of the Fountain: JWST's View of Black Hole-Driven Jets, Shocks, and Star Formation in Abell 2597",
-      "summary": "Mechanical feedback from supermassive black holes offsets much of the radiative cooling in cool-core galaxy clusters, but how this feedback couples to the gas that has already condensed remains poorly understood.",
-      "topic": "Galaxies",
-      "title": "Stirring the Heart of the Fountain: JWST's View of Black Hole-Driven Jets, Shocks, and Star Formation in Abell 2597",
-      "authors": "O. Omoruyi et al.",
-      "category": "astro-ph.GA",
-      "published": "2026-12-17",
-      "url": "https://arxiv.org/abs/2612.29438"
-    },
-    {
-      "id": "2612.29401",
-      "headline": "Simulation-based inference of the galaxy-halo connection with kNN statistics in deep photometric surveys",
-      "summary": "Given an assumed cosmology and structure formation model, the galaxy-halo connection can be inferred from galaxy clustering.",
+      "id": "2612.31351",
+      "headline": "Primordial Non-Gaussianity from the Open EFT of Inflation: from Theory to Observations",
+      "summary": "Primordial non-Gaussianities offer a unique window into the dynamics of inflation. Interactions with additional fields can induce dissipation and noise, leaving distinctive imprints on the primordial bispectrum.",
       "topic": "Cosmology",
-      "title": "Simulation-based inference of the galaxy-halo connection with kNN statistics in deep photometric surveys",
-      "authors": "T. Yasin, M. J. Jarvis, N. Stylianou",
+      "title": "Primordial Non-Gaussianity from the Open EFT of Inflation: from Theory to Observations",
+      "authors": "S. A. Salcedo et al.",
       "category": "astro-ph.CO",
-      "published": "2026-12-17",
-      "url": "https://arxiv.org/abs/2612.29401"
+      "published": "2026-12-18",
+      "url": "https://arxiv.org/abs/2612.31351"
+    },
+    {
+      "id": "2612.31334",
+      "headline": "The Milky Way circular velocity curve traced by classical Cepheids in Gaia DR4",
+      "summary": "Recent measurements of the Milky Way rotation curve from giant stars suggest a steep decline beyond 19 kpc, with important implications for the mass of the Galactic halo.",
+      "topic": "Galaxies",
+      "title": "The Milky Way circular velocity curve traced by classical Cepheids in Gaia DR4",
+      "authors": "G. Monari",
+      "category": "astro-ph.GA",
+      "published": "2026-12-18",
+      "url": "https://arxiv.org/abs/2612.31334"
+    },
+    {
+      "id": "2612.31251",
+      "headline": "Fundamental Scaling Laws Between Convection Zone and Coronal Currents in Solar Active Regions",
+      "summary": "Electric currents in the convection zone and corona shape the magnetic structure of the solar atmosphere, heat the plasma and power explosive phenomena such as solar flares, filament eruptions and coronal mass ejections.",
+      "topic": "Stars",
+      "title": "Fundamental Scaling Laws Between Convection Zone and Coronal Currents in Solar Active Regions",
+      "authors": "C. D. Johnston, P. W. Schuck, M. G. Linton",
+      "category": "astro-ph.SR",
+      "published": "2026-12-18",
+      "url": "https://arxiv.org/abs/2612.31251"
     }
   ]
 }
