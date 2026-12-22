@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-21T07:44:25Z",
-  "newest": "2612.31351",
+  "updated": "2026-12-22T07:51:41Z",
+  "newest": "2612.34694",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.31351",
-      "headline": "Primordial Non-Gaussianity from the Open EFT of Inflation: from Theory to Observations",
-      "summary": "Primordial non-Gaussianities offer a unique window into the dynamics of inflation. Interactions with additional fields can induce dissipation and noise, leaving distinctive imprints on the primordial bispectrum.",
+      "id": "2612.34694",
+      "headline": "Galactic-center counterpart of galaxy-cluster ∼70 GeV WIMP annihilation lines",
+      "summary": "Self- and cross-annihilation lines consistent with 69.7⁺⁰.4₋₁.0 and 74.5⁺¹.1₋₀.6 GeV weakly interacting massive particles (WIMPs) were reported as three γγ,γZ,γh triads in distant Fermi-LAT galaxy clusters (4.0σ trial-corrected), forming a nonad containing…",
+      "topic": "Black holes",
+      "title": "Galactic-center counterpart of galaxy-cluster ∼70 GeV WIMP annihilation lines",
+      "authors": "U. Keshet",
+      "category": "astro-ph.HE",
+      "published": "2026-12-21",
+      "url": "https://arxiv.org/abs/2612.34694"
+    },
+    {
+      "id": "2612.34610",
+      "headline": "Nonlinear Evolution of Cosmological Collider Signals in the Parity-Odd Matter Trispectrum",
+      "summary": "Parity violation in the primordial Universe opens a unique window into new physics during inflation. For scalar perturbations, the 4-point correlation function, or the trispectrum, is the lowest-order correlation function capable of probing parity violation.",
       "topic": "Cosmology",
-      "title": "Primordial Non-Gaussianity from the Open EFT of Inflation: from Theory to Observations",
-      "authors": "S. A. Salcedo et al.",
+      "title": "Nonlinear Evolution of Cosmological Collider Signals in the Parity-Odd Matter Trispectrum",
+      "authors": "P. Fritsch et al.",
       "category": "astro-ph.CO",
-      "published": "2026-12-18",
-      "url": "https://arxiv.org/abs/2612.31351"
+      "published": "2026-12-21",
+      "url": "https://arxiv.org/abs/2612.34610"
     },
     {
-      "id": "2612.31334",
-      "headline": "The Milky Way circular velocity curve traced by classical Cepheids in Gaia DR4",
-      "summary": "Recent measurements of the Milky Way rotation curve from giant stars suggest a steep decline beyond 19 kpc, with important implications for the mass of the Galactic halo.",
+      "id": "2612.34601",
+      "headline": "Sub-parsec Opposite Line-of-sight Magnetic Fields in Starless Cloud B227",
+      "summary": "Dense molecular clouds have to overcome magnetic support to form stars. Direct measurements of field strength remain rare.",
       "topic": "Galaxies",
-      "title": "The Milky Way circular velocity curve traced by classical Cepheids in Gaia DR4",
-      "authors": "G. Monari",
+      "title": "Sub-parsec Opposite Line-of-sight Magnetic Fields in Starless Cloud B227",
+      "authors": "C. Li et al.",
       "category": "astro-ph.GA",
-      "published": "2026-12-18",
-      "url": "https://arxiv.org/abs/2612.31334"
-    },
-    {
-      "id": "2612.31251",
-      "headline": "Fundamental Scaling Laws Between Convection Zone and Coronal Currents in Solar Active Regions",
-      "summary": "Electric currents in the convection zone and corona shape the magnetic structure of the solar atmosphere, heat the plasma and power explosive phenomena such as solar flares, filament eruptions and coronal mass ejections.",
-      "topic": "Stars",
-      "title": "Fundamental Scaling Laws Between Convection Zone and Coronal Currents in Solar Active Regions",
-      "authors": "C. D. Johnston, P. W. Schuck, M. G. Linton",
-      "category": "astro-ph.SR",
-      "published": "2026-12-18",
-      "url": "https://arxiv.org/abs/2612.31251"
+      "published": "2026-12-21",
+      "url": "https://arxiv.org/abs/2612.34601"
     }
   ]
 }
