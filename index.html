@@ -46,7 +46,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223level">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223dome">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -106,6 +106,15 @@
   <main id="main">
     <section class="hero" id="home" aria-labelledby="hero-name">
       <canvas class="sky" aria-hidden="true"></canvas>
+      <button type="button" class="friend" id="camper" aria-label="Greet the camper"><span>Hello!</span></button>
+      <button type="button" class="friend" id="guitarist" aria-label="Greet the guitarist"><span>What a beautiful starry sky!</span></button>
+      <div class="latitude-panel">
+        <button type="button" id="sky-globe" title="3D globe" aria-label="3D globe" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.8" ry="10"/><path d="M2 12h20M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/></svg>
+        </button>
+        <label for="latitude"><span>North Pole</span><output id="latitude-value" for="latitude"></output><span>South Pole</span></label>
+        <input type="range" min="-90" max="90" step=".5" value="-19" id="latitude" aria-label="Observer latitude from North Pole through Equator to South Pole">
+      </div>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div id="solar-tip" hidden>
         <strong></strong>
@@ -192,8 +201,8 @@
         </button>
         <span id="stick-help" hidden>Drag or hold in a direction to move. Use arrow keys to pan, or press Enter to toggle exploration.</span>
         <div class="sky-caption">
-          <span id="sky-live" aria-live="off">A live view of the sky from Mumbai, or from the opposite side of Earth when it is daytime there.</span>
-          <span class="sky-cap-hint">The theme follows day and night where you are. After sunset, switch to daylight to preview solar noon here. During the day, switch to night to see the opposite side of Earth.</span>
+          <span id="sky-live" aria-live="off">The sky over Mumbai.</span>
+          <span class="sky-cap-hint">Switch themes to preview local solar noon or midnight. Explore the sky to change latitude.</span>
           <section class="solar-guide" hidden aria-label="Sun paths">
             <span id="solar-now"></span>
             <div class="solar-tracks" role="group" aria-label="Highlight a Sun path">
@@ -350,7 +359,7 @@
 
   <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 
-  <script src="assets/js/sky.js?v=20261223level" defer></script>
+  <script src="assets/js/sky.js?v=20261223dome" defer></script>
   <script src="assets/js/orbits.js?v=20261109a" defer></script>
   <script src="assets/js/site.js?v=20261223local" defer></script>
   <script src="assets/js/click-audio.js?v=20261211controls" defer></script>
