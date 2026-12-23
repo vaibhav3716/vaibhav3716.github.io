@@ -711,47 +711,7 @@
   .landing-page .hero h1 { font-size: clamp(2.35rem, 11.4vw, 3.6rem); }
 }
 
-/* Keep the controls compact even when Reset appears. */
-.landing-page .sky-actions { position: relative; }
-.sky-zoom {
-  position: absolute;
-  bottom: calc(100% + .55rem);
-  left: 0;
-  display: flex;
-  background: rgba(10, 16, 32, .58);
-  border: 1px solid #dbe8ff55;
-  border-radius: 999px;
-  padding: 2px;
-}
-.landing-page .sky-actions .sky-zoom button {
-  min-height: 44px;
-  width: 44px;
-  padding: 0;
-  justify-content: center;
-  border: 0;
-}
-.sky-zoom button:disabled { opacity: .38; cursor: default; }
-@media (max-width: 719.98px), (max-height: 500px) and (max-width: 1000px) and (pointer: coarse) {
-  .sky-zoom { position: static; padding: 0; border: 0; background: none; }
-  .landing-page .sky-actions #sky-reset { order: 1; }
-}
-@media (max-width: 389px) {
-  .landing-page .sky-actions:has(#sky-art:not([hidden])) #sky-reset,
-  .landing-page .sky-actions:has(#sky-art:not([hidden])) .sky-zoom { order: 0; }
-  .landing-page .sky-actions:has(#sky-art:not([hidden])) { margin-bottom: 3.3rem; }
-  .sky-actions:has(#sky-art:not([hidden])) .sky-zoom {
-    position: absolute;
-    top: calc(100% + .45rem);
-    bottom: auto;
-    background: rgba(10, 16, 32, .58);
-    border: 1px solid #dbe8ff55;
-  }
-}
-@media (max-width: 349px) {
-  .landing-page .sky-actions #sky-reset { position: absolute; top: calc(100% + .45rem); right: 0; background: #101a31aa; }
-  .landing-page .sky-actions:has(#sky-reset:not([hidden])) { margin-bottom: 3.3rem; }
-}
-
+.sky-zoom button:disabled { opacity: .4; cursor: default; }
 /* The daytime caption and key sit directly on the landscape. */
 .landing-page .sky-caption:has(.solar-guide:not([hidden])) {
   padding: 0;
@@ -803,14 +763,6 @@
   .solar-guide { font-size: .86rem; }
 }
 /* Give the visible arcs room above the legend, including on short displays. */
-.landing-page .hero.exploring:has(.solar-guide:not([hidden])) .hero-inner {
-  position: absolute;
-  visibility: hidden;
-}
-.landing-page .hero.exploring:has(.solar-guide:not([hidden])) .sky-bar { grid-row: 2; }
-@media (max-height: 660px) {
-  .landing-page .hero.exploring:has(.solar-guide:not([hidden])) { min-height: 42rem; }
-}
 #solar-tip {
   position: absolute;
   inset: 0 auto auto 0;
@@ -836,4 +788,105 @@
 @media (max-width: 719.98px) {
   [data-theme="dark"] .landing-page .hero:not(.exploring) .hero-inner { padding-bottom: 5.5rem; }
   #solar-tip .solar-duration { font-size: .95em; }
+}
+
+/* Keep the theme switch in reach while the sky fills the viewport. */
+.landing-page { --gutter: clamp(18px, 2.6vw, 44px); }
+.landing-page .orbit-stage { margin-bottom: 2.25rem; }
+.sky-mode, .sky-mode body { overflow: hidden; overscroll-behavior: none; }
+.sky-mode .progress, .sky-mode main > :not(#home), .sky-mode footer,
+.sky-mode #home .hero-inner, .sky-mode #home .sky-cap-hint { display: none; }
+.sky-mode .nav {
+  clip-path: inset(calc(50% - 24px) 7px calc(50% - 24px) calc(100% - 55px) round 999px);
+  pointer-events: none;
+}
+.sky-mode .nav > :not(.nav-actions), .sky-mode .nav-actions > :not(.theme-toggle) { visibility: hidden; }
+.sky-mode .nav .theme-toggle {
+  position: absolute; right: 9px; top: calc(50% - 22px);
+  width: 44px; height: 44px; pointer-events: auto;
+}
+.sky-mode #home {
+  position: fixed; inset: 0; display: block; width: 100%; height: 100vh; height: 100dvh;
+  min-height: 0; padding: 0;
+  --edge: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  --foot: max(14px, env(safe-area-inset-bottom));
+}
+.sky-mode #home .sky { touch-action: none; }
+.sky-mode #home .sky-bar, #home.exploring .sky-zoom { display: contents; }
+.sky-mode #home :is(.sky-actions, .sky-stick, .sky-caption) { position: absolute; bottom: var(--foot); margin: 0; }
+.sky-mode #home .sky-actions { left: var(--edge); }
+.sky-mode #home .sky-stick { right: var(--edge); width: 56px; height: 56px; }
+.sky-mode #home .sky-caption { right: var(--edge); max-width: min(42%, 31rem); }
+#home:not(.exploring) :is(.solar-guide a, .sky-zoom), #home .sky-btn[hidden] { display: none; }
+#home .sky-actions {
+  padding: 0; border: 0; background: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; gap: 3px;
+}
+#home .sky-actions .sky-btn {
+  flex: none; width: auto; min-width: 44px; height: 44px; min-height: 44px;
+  justify-content: center; gap: 0; padding: 0 11px; background: #09152999;
+  border: 1px solid #d9eaff66; border-radius: 999px;
+}
+#home .sky-actions .sky-btn:is(:hover,:focus-visible,[aria-pressed=true]) { background: #233d5be6; border-color: #bce1ff; }
+#home .sky-btn .icon { width: 20px; height: 20px; flex: none; }
+#home .sky-btn > span {
+  position: static; clip-path: none; overflow: hidden; white-space: nowrap;
+  width: auto; height: auto; max-width: 0; opacity: 0;
+}
+@media (min-width: 1000px) and (orientation: landscape) {
+  #home .sky-btn:is(:focus-visible, :enabled:hover) > span { max-width: 16rem; opacity: 1; margin-left: .5rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    #home .sky-btn > span { transition: max-width .24s ease-out, opacity .18s, margin .2s; }
+  }
+}
+#home .sun-box {
+  left: var(--gutter); top: calc(var(--header-top) + var(--header-h) + .75rem);
+  width: max-content; max-width: calc(100% - 100px); opacity: 1; padding: .6rem .85rem;
+}
+#home .sun-box:not([hidden]) { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 .6rem; }
+#home .sun-box :is(.sun-box-bar,.sun-box-times,.sun-box-zone) { grid-column: 1/-1; }
+#home .sun-box-left { font-size: 1.1rem; }
+#home .sun-box-bar { margin: .3rem 0; }
+#home.exploring .sun-box { top: var(--header-top); left: var(--edge); }
+@media (max-width: 999px), (orientation: portrait) {
+  .sky-mode #home .sky-caption {
+    bottom: calc(var(--foot) + 60px); width: calc(100% - 2 * var(--edge)); max-width: none;
+    text-align: center; font-size: .84rem; line-height: 1.25;
+  }
+  .sky-mode .solar-tracks { justify-content: center; }
+  .sky-mode .solar-guide { margin: 0; }
+  .sky-mode #home .sky-caption:has(.solar-guide:not([hidden])) #sky-live { display: none; }
+}
+@media (max-width: 719px) {
+  #home:not(.exploring) .sun-box { top: calc(var(--header-top) + var(--header-h) + 5rem); }
+  #home:has(.sun-box:not([hidden])):not(.exploring) .hero-inner { padding-top: 7rem; }
+  #home .sun-box-kicker { font-size: .68rem; }
+  #home .sun-box-times { font-size: .74rem; }
+}
+@media (max-width: 389px), (max-height: 500px) {
+  .sky-mode #home .sky-stick { top: calc(var(--header-top) + 60px); bottom: auto; }
+  .sky-mode #home .sky-actions { gap: 2px; }
+  .sky-mode .solar-tracks { gap: 0; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .sky-mode #home .sky-caption { bottom: var(--foot); max-width: 46%; }
+  .sky-mode #home #sky-live { display: none; }
+  .sky-mode #home .sky-caption:has(.solar-guide[hidden]) { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-mode .nav > :not(.nav-actions), .sky-mode .nav-actions > :not(.theme-toggle) {
+    transition: visibility 0s .22s;
+  }
+}
+@media (max-width: 999px), (orientation: portrait) {
+  .sky-mode #home .sky-caption:has(.solar-guide:not([hidden])) #sky-live {
+    display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+@media (max-height: 600px) {
+  .sky-mode #home .sky-caption #sky-live { display: none !important; }
+  .sky-mode #home .sky-caption:has(.solar-guide[hidden]) { display: none; }
+  #home.exploring #solar-tip { font-size: .78rem; padding: .45rem .7rem; }
+  #home.exploring #solar-tip p { display: none; }
 }
