@@ -68,7 +68,10 @@ and zooming in near the horizon keeps the camp in view. The season is an estimat
 longitude (`climate()`): it sets the grass, snow, leaves, kinds of tree, clothing, and whether there is a parasol or a fire.
 It is a smooth average for land near sea level, not a weather report. To preview another date, change the device's clock.
 Shadows run away from the Sun as drawn and are as long as the object's height divided by the tangent of the Sun's altitude.
-`campfire.js` holds what the two people say when they are hovered or tapped: 150 lines each. A line about the sky has a condition,
+The dog in `landscape.js` lives in `playDog`: a small set of modes (sit, lie, sniff, fetch, be patted) that he moves between on his own.
+Hovering or tapping him sends him into a happy routine; he has no lines.
+
+`campfire.js` holds what the two people say when they are hovered or tapped: more than 150 lines each. A line about the sky has a condition,
 so it is shown only when it is true of the sky on screen. To add one, append `[condition, text]` to a group. In `talk`, a line is
 `[null, text, answer]`, and the other person gives the answer.
 `reactions` holds what they say when the visitor switches day and night, keeps switching, or moves to another latitude.

@@ -349,7 +349,9 @@ window.createLandscape = function (ctx, reduceMotion) {
   var GAZE = [-2.6, -22.4, -.06, -5.4, -1.6, 0, 1.4, -1.6, 0, -1, -20.6, -2.2, -20.3, -.55];
   var REACH = [.6, -22.5, .09, -1.7, -1.6, 0, 3, -1.6, 0, 10.8, -29, 11, -37, -.22];
   var TEND = [-3.4, -12.6, .62, -7.6, -2.6, .55, 3.4, -1.6, 0, 7.6, -8.6, 9.4, -7.4, .1];
+  // Playing the guitar, seated and standing. It hangs from a strap, so both hands are free when she wants them.
   var PLAY = [-9, -12, -.02, 2.4, -1.6, 0, 5.8, -1.6, 0, 6.4, -20.6, -4.4, -17.4, .2];
+  var BUSK = [-.3, -22.6, -.03, -2.4, -1.6, 0, 2.3, -1.6, 0, 11.6, -32.4, 2.9, -28.3, .16];
   function blend(a, b, k) { return k <= 0 ? a : k >= 1 ? b : a.map(function (v, i) { return lerp(v, b[i], k); }); }
   // Getting out of a chair starts by leaning over the feet.
   function rise(seat, stand, k) {
@@ -484,7 +486,9 @@ window.createLandscape = function (ctx, reduceMotion) {
     if (closed < .5) { oval(1.66, -.5, .36, .2, lit([226, 220, 210])); oval(1.8, -.5, .17, .2, lit([46, 34, 28])); }
     line([1.26, -.62 + .12 * closed, 1.7, -.76 + .3 * closed, 2.02, -.56 + .1 * closed], lit(dim(o.skin, .4)), .17);
     line([1.1, -1.12, 1.6, -1.36, 2.12, -1.2], lit(mix(o.skin, o.hair, .82)), o.her ? .2 : .32);
-    line([2.02, 1.32, 2.5, 1.3], lit(dim(o.her ? [176, 98, 84] : o.skin, .78)), .24);
+    var says = q.mouth || 0;
+    if (says > .05) oval(2.3, 1.42, .34, .1 + .3 * says, lit([84, 40, 36]));
+    line([2.02, 1.32 + .3 * says, 2.5, 1.3 + .3 * says], lit(dim(o.her ? [176, 98, 84] : o.skin, .78)), .24);
     oval(-.5, .06, .46, .74, lit(dim(o.skin, .92))); line([-.6, -.34, -.24, -.1, -.5, .42], lit(dim(o.skin, .66)), .15);
     if (o.her) {
       shape('M1.95 -2.1Q1.3 -3.95 -.4 -3.86Q-2.95 -3.6 -3.05 -.6Q-3.05 1.6 -1.6 3Q-.7 2.2 -.92 .9Q-1.2 -.3 -.3 -.86Q1.2 -1.1 1.95 -2.1Z', hair);
@@ -526,7 +530,7 @@ window.createLandscape = function (ctx, reduceMotion) {
   // walking pace, so switching the theme midway simply turns both people round.
   // ---------------------------------------------------------------
   var CAMP_TIME = 12500, progress = 0, target = 0, lastTime = 0;
-  var turned = { him: 1, her: 1 }, waving = { him: 0, her: 0 };
+  var turned = { him: 1, her: -1, dog: 1 }, waving = { him: 0, her: 0 }, talking = { him: 0, her: 0 }, greetedFor = { him: 0, her: 0 };
   function part(a, b) { return smooth(a, b, progress); }
   // Even pace with a short start and stop
   function stroll(a, b) {
@@ -544,7 +548,13 @@ window.createLandscape = function (ctx, reduceMotion) {
     var dt = Math.max(0, Math.min(100, t - lastTime)); lastTime = t;
     if (reduceMotion.matches) { progress = target; t = 0; }
     else progress += Math.sign(target - progress) * Math.min(Math.abs(target - progress), dt / CAMP_TIME);
-    ['him', 'her'].forEach(function (who) { waving[who] += Math.max(-dt / 260, Math.min(dt / 260, greet[who] - waving[who])); if (reduceMotion.matches) waving[who] = greet[who]; });
+    // greet: 1 for a hello (a wave, then talk), 2 for a reply (talk only)
+    ['him', 'her'].forEach(function (who) {
+      var g = greet[who], k = reduceMotion.matches ? 1 : dt / 260;
+      greetedFor[who] = g ? greetedFor[who] + dt : 0;
+      waving[who] += Math.max(-k, Math.min(k, (g === 1 && greetedFor[who] < 1900 ? 1 : 0) - waving[who]));
+      talking[who] += Math.max(-k, Math.min(k, (g && (g === 2 || greetedFor[who] >= 1500) ? 1 : 0) - talking[who]));
+    });
     if (!view.camp || !view.onScreen(view.camp, 170 * view.scale) || (view.radius && view.camp[1] < view.center)) return null;
     var forward = target > progress || target === 1 ? 1 : -1;
 
@@ -553,10 +563,10 @@ window.createLandscape = function (ctx, reduceMotion) {
     var himWalk = stepping(.1, .245) + stepping(.4, .72), himSit = part(.87, .98), pack = part(.02, .1);
     var himFace = face('him', progress > .1 && progress < .245 ? -forward : progress > .39 && progress < .72 ? forward : 1, dt);
     var inside = part(.225, .25) * (1 - part(.395, .42)), work = part(.73, .77) * (1 - part(.83, .87));
-    // Her: play, get up, cross in front of the tent with the guitar, sit and play again
-    var stroke = stroll(.12, .76), herX = -101 + 206 * stroke, herWalk = stepping(.12, .76);
-    var herSit = 1 - part(0, .1) + part(.8, .94), herFace = face('her', progress > .1 && progress < .77 ? forward : 1, dt);
-    var herDepth = 9 * Math.sin(Math.PI * stroke), pole = smooth(14.4, 14.5, c.temp), open = part(.75, .84) * smooth(14.6, 17, c.temp), fire = smooth(14, 11.5, c.temp);
+    // Her: beside the telescope with her guitar, then across to the other chair, where she plays on
+    var stroke = stroll(.27, .44), herX = 58 + 41 * stroke, herWalk = stepping(.27, .44), herSit = part(.5, .62);
+    var herFace = face('her', progress > .26 && progress < .45 ? forward : -1, dt), herDepth = 3.5 * (1 - stroke) + 4 * Math.sin(Math.PI * stroke);
+    var pole = smooth(14.4, 14.5, c.temp), open = part(.75, .84) * smooth(14.6, 17, c.temp), fire = smooth(14, 11.5, c.temp);
     var feels = c.temp - 4.5 * (1 - light), his = outfit(false, feels), hers = outfit(true, feels);
 
     // Shadows on flat ground. The Sun's bearing is measured from the line of sight to the camp, so a
@@ -582,18 +592,21 @@ window.createLandscape = function (ctx, reduceMotion) {
     var STANDING = [[0, 2.4], [12, 2.6], [21, 3.2], [33, 3.4], [36, 1.8], [41, 1.9]], SITTING = [[0, 3], [11, 6.5], [15, 5], [26, 3.2], [33, 1.9]], CHAIR = [[0, 6], [11, 7], [23, 5.5]];
     ctx.fillStyle = css(ink, .34 * sun); ctx.beginPath();
     cast(-42, 0, [[0, 42], [9, 41], [24, 20], [54, .5]]);
-    [-110, 57, 96].forEach(function (x) { cast(x, 0, CHAIR); });
+    [57, 108].forEach(function (x) { cast(x, 0, CHAIR); });
     if (pole) { cast(77, 0, [[0, .6], [60, .6]]); cast(77, 0, [[48, 3 + 43 * open], [61, 2]]); }
     if (inside < .5) cast(himX, 0, himSit > .5 ? SITTING : STANDING);
     cast(herX, herDepth, herSit > .5 ? SITTING : STANDING);
+    var pals = { day: progress === 1, night: progress === 0, him: himX, her: herX, fire: fire > .5, shade: open > .2, busy: greet.him || greet.her };
+    playDog(dt, t, pals, greet.dog);
+    [-5, 0, 5].forEach(function (x) { cast(dog.x + x * dog.side, dog.depth, [[dog.lift, 2], [6 + dog.lift, 3.4], [12 + dog.lift, 2.6]]); });
     ctx.fill();
 
     at(-42, 0, function () { ground(48); });
-    [-110, 57, 96].forEach(function (x) { at(x, 0, function () { ground(9); }); });
+    [57, 108].forEach(function (x) { at(x, 0, function () { ground(9); }); });
     faded(pole, function () { at(77, 0, function () { ground(3); }); });
     drawTufts(c);
     at(-42, 0, function () { drawTent(c); });
-    [-110, 57, 96].forEach(function (x) { at(x, 0, drawChair); });
+    at(57, 0, drawChair); at(108, 0, function () { ctx.scale(-1, 1); drawChair(); });
     if (1 - light > .02 && c.snow > .1) at(-32, 0, function () { glow(0, 4, 40, .2 * (1 - light) * c.snow, .3); });
     if (fire > .02) at(77, 2, function () { ctx.scale(fire, fire); drawFire(t); });
 
@@ -601,30 +614,37 @@ window.createLandscape = function (ctx, reduceMotion) {
     var calm = Math.sin(t * .0016), him;
     if (progress < .1) {
       him = blend(blend(LOOK, GAZE, now(t, 17000, 5200, 4000) * (1 - pack)), STAND, pack);
-      him = him.slice(); him[2] += .006 * calm; him[12] += .25 * Math.sin(t * .0007) * (1 - pack);
+      // He straightens up from the eyepiece to talk
+      var up = Math.max(waving.him, talking.him, talking.her * .8) * (1 - pack);
+      him = chatter(blend(him, STAND, up), talking.him, t, 0).slice(); him[2] += .006 * calm; him[12] += .25 * Math.sin(t * .0007) * (1 - pack);
+      him[13] += .05 * Math.sin(t * .0072) * talking.her;
     } else {
       him = blend(STAND, walking((into * 45 + out * 99)), himWalk);
       if (work) him = blend(him, blend(TEND, REACH, pole), work);
       if (himSit) {
         var sip = now(t, 15000, 3600, 9000) * himSit, seat = SIT.slice();
         seat[2] += .008 * calm; seat[11] = lerp(-.2, -6.6, sip); seat[12] = lerp(-16.2, -28.2, sip); seat[13] = -.12 * sip + .12 * now(t, 19000, 6000, 1000);
-        // He listens: a nod with the music, a look at the player, a shift in the chair, a word now and then
+        // He listens: a nod with the music, a foot that joins in, a word, a shift in the chair
         var chat = now(t, 27000, 5200, 2000) * (1 - sip) * himSit, shift = now(t, 41000, 9000, 20000);
-        seat[13] += (.035 * Math.sin(t * .0056) - .07 * chat) * (1 - sip); seat[2] += .07 * shift; seat[0] += .5 * shift;
+        seat[13] += (.035 * Math.sin(t * .0056) + .05 * Math.sin(t * .0072) * talking.her - .07 * chat) * (1 - sip); seat[2] += .07 * shift; seat[0] += .5 * shift;
         seat[9] = lerp(seat[9], 5.4 + .8 * Math.sin(t * .004), chat); seat[10] = lerp(seat[10], -20.5 - 1.1 * Math.sin(t * .0051 + 1), chat);
-        seat[8] = -.16 * Math.max(0, Math.sin(t * .0056)) * (1 - chat);
+        seat[8] = -.16 * Math.max(0, Math.sin(t * .0056)) * now(t, 31000, 17000, 3000) * (1 - chat);
+        seat = chatter(seat, talking.him * himSit, t, 0);
+        // A hand for the dog, who likes it just behind the ears
+        if (dog.pat > .01) { seat[2] += .16 * dog.pat; seat[9] = lerp(seat[9], 7.4 + .9 * Math.sin(t * .006), dog.pat); seat[10] = lerp(seat[10], -16.4 + .5 * Math.cos(t * .006), dog.pat); seat[13] += .16 * dog.pat; }
         him = rise(seat, him, 1 - himSit);
       }
     }
     if (inside) { him = him.slice(); him[2] += .35 * inside; }
     var carrying = pack * (1 - part(.25, .26)), himShoulder = null;
     if (carrying) { him = blend(him, him.slice(0, 9).concat([3.8, -29, 4, -23.6, him[13]]), pack); }
-    him = wave(him, waving.him * (1 - himWalk) * (1 - work) * (1 - pack + himSit), t);
+    him = toss(wave(him, waving.him * (1 - himWalk) * (1 - work) * (1 - pack + himSit), t), dog.thrower === 'him' ? dog.throwing : 0);
+    him.mouth = speech(talking.him, t);
     if (inside < .99) faded(1 - inside, function () {
       at(himX, 0, function () {
         ground(6);
         ctx.scale(himFace, 1); him.facing = Math.sign(himFace); him.breath = .012 * calm; him.blink = blink(t, 0);
-        figure(him, his, himSit > .5 && waving.him < .5 ? function () { drawMug(him, c, t); } : carrying && pack === 1 ? function () { drawScope(3.6, -28, 1, 1); } : null);
+        figure(him, his, himSit > .5 && waving.him < .5 && !(dog.thrower === 'him' && dog.throwing) ? function () { drawMug(him, c, t); } : dog.thrower === 'him' && dog.throwing ? function () { heldBall(him); } : carrying && pack === 1 ? function () { drawScope(3.6, -28, 1, 1); } : null);
         if (c.temp < 5) breath(t, him[0] + 6 + 14 * Math.sin(him[2]), him[1] - 18, his.cold);
       });
       if (pack < 1) at(29.6 - 14 * pack, 0, function () { ground(9 * (1 - pack)); drawScope(0, lerp(-39.3, -28, pack), pack, 1); });
@@ -632,27 +652,48 @@ window.createLandscape = function (ctx, reduceMotion) {
     faded(pole, function () { at(77, 0, function () { drawParasol(open); }); });
 
     // --- her
-    var beat = t * .0056, play = clamp01(herSit), strum = Math.sin(beat) + .35 * Math.sin(beat * 2 + 1), her = PLAY.slice();
-    var chord = 1.7 * (smooth(.4, .6, .5 + .5 * Math.sin(t * .0009)) - .5), glance = now(t, 21000, 5000, 13000);
-    her[2] += .012 * Math.sin(beat * .5); her[12] += 1.05 * strum; her[11] += .35 * strum; her[9] += chord; her[10] -= chord * .22;
-    her[13] += .03 * Math.sin(beat * .5 + .6) - .24 * glance; her[8] = -.2 * Math.max(0, Math.sin(beat));
-    var upright = blend(STAND, walking(stroke * 206), herWalk).slice();
-    upright[11] = 1.8 + (upright[11] - 1.2) * .4; upright[12] = -20.8;              // the guitar steadies that arm
-    her = play ? rise(her, upright, 1 - play) : upright;
-    var gx = lerp(her[11] + .4, -4.2, play), gy = lerp(her[12] + 9.4, -17.2, play), turn = lerp(-1.5, -.24, play);
-    her = wave(her, waving.her * play * (progress === target ? 1 : 0), t);
+    var mine = t + 2600, beat = t * .0056, stand = BUSK.slice(), gaze = now(t, 23000, 6500, 14000), points = now(t, 46000, 3600, 37000) * (1 - herSit) * (1 - herWalk);
+    var weight = Math.sin(t * .00042) * .6 + .4 * Math.sin(t * .00097), quiet = 1 - Math.max(talking.her, talking.him), throws = dog.thrower === 'her' && dog.throwing ? 1 : 0;
+    // The strumming hand, a chord that changes with the phrase, and rests now and then
+    var rest = Math.max(now(t, 53000, 5200, 30000), herWalk, talking.her, points, throws), strum = (Math.sin(beat) + .35 * Math.sin(beat * 2 + 1)) * (1 - rest);
+    var chord = 1.7 * (smooth(.4, .6, .5 + .5 * Math.sin(t * .0009)) - .5);
+    function plays(q) { q[2] += .012 * Math.sin(beat * .5); q[12] += 1.05 * strum; q[11] += .35 * strum; q[9] += chord; q[10] -= chord * .3; q[13] += .03 * Math.sin(beat * .5 + .6) - .05 * Math.sin(t * .0074) * talking.him; }
+    stand[0] += .55 * weight; stand[2] -= .02 * weight; plays(stand); stand[13] -= (.5 * gaze + .3 * points) * quiet + .16 * talking.him;
+    stand[8] = -.12 * Math.max(0, Math.sin(beat)) * (1 - rest);
+    stand[9] = lerp(stand[9], 9.4, points * quiet); stand[10] = lerp(stand[10], -43, points * quiet);
+    var walk = blend(stand, walking(stroke * 41), herWalk).slice();
+    walk[11] = lerp(walk[11], 3, herWalk); walk[12] = lerp(walk[12], -26.4, herWalk);           // one hand steadies the guitar
+    var her = chatter(walk, talking.her * (1 - herSit), t, 1);
+    if (herSit) {
+      // A look across at him every so often, and a foot that keeps time
+      var looks = Math.max(now(t, 19000, 6200, 9000), talking.her, talking.him, dog.play * .8), seatHer = PLAY.slice();
+      plays(seatHer); seatHer[13] -= .24 * looks; seatHer[2] += .05 * now(t, 37000, 8000, 11000) + .006 * Math.sin(mine * .0016);
+      seatHer[8] = -.2 * Math.max(0, Math.sin(beat)) * (1 - rest);
+      her = rise(chatter(seatHer, talking.her, t, 1), her, 1 - herSit);
+    }
+    // The guitar keeps its place on her while her hands do other things
+    var gx = her[0] + lerp(3.3, 4.8, herSit), gy = her[1] + lerp(-5.5, -5.2, herSit), neck = lerp(-.42, -.24, herSit) + .5 * herWalk;
+    var onNeck = 1 - Math.max(talking.her, points, herWalk), chest = [her[0] + Math.sin(her[2]) * TORSO, her[1] - Math.cos(her[2]) * TORSO];
+    her = toss(wave(her, waving.her * (1 - herWalk), t), dog.thrower === 'her' ? dog.throwing : 0);
+    her.mouth = speech(talking.her, t + 700);
     at(herX, herDepth, function () {
       ground(6);
       ctx.scale(herFace, 1); her.facing = Math.sign(herFace); her.breath = .012 * Math.sin(t * .0018 + 1); her.blink = blink(t, 1700);
-      her.sway = .25 * Math.sin(t * .0011) + .5 * herWalk * Math.sin(stroke * 206 / 27 * 2 * TAU) - .5 * herWalk;
+      her.sway = .25 * Math.sin(t * .0011) + .5 * herWalk * Math.sin(stroke * 41 / 27 * 2 * TAU) - .5 * herWalk;
       figure(her, hers, function () {
-        drawGuitar(gx, gy, turn);
-        if (play > .5) oval(her[9], her[10] + .3, .95, 1.2, lit(mix(hers.skin, [52, 48, 48], hers.cold)));
+        if (throws) heldBall(her);
+        line([chest[0] - .9, chest[1] - .2, gx + 4.6 * Math.cos(neck), gy + 4.6 * Math.sin(neck)], lit([70, 50, 38]), .62);
+        drawGuitar(gx, gy, neck);
+        if (onNeck > .8) oval(her[9], her[10] + .3, .95, 1.2, lit(mix(hers.skin, [52, 48, 48], hers.cold)));
       });
       if (c.temp < 5) breath(t + 2100, her[0] + 6, her[1] - 18, hers.cold);
     });
 
-    return { him: inside > .5 ? null : screenPoint(himX - 6 * himSit, 26 - 8 * himSit, 0), her: screenPoint(herX - 7 * play, 26 - 7 * play, herDepth),
+    if (dog.ball.where !== 'hand' && dog.ball.where !== 'mouth') at(dog.ball.x, dog.ball.depth, function () { drawBall(0, -dog.ball.h - .95, dog.ball.h); });
+    at(dog.x, dog.depth, function () { ground(7); ctx.scale(dog.side * .88, .88); drawDog(dog.pose, c, t, Math.sign(dog.side) * view.sunSide); });
+
+    return { him: inside > .5 ? null : screenPoint(himX - 6 * himSit, 26 - 8 * himSit, 0), her: screenPoint(herX + 6 * herSit, 26 - 8 * herSit, herDepth),
+      dog: screenPoint(dog.x, 9 + dog.lift, dog.depth),
       box: [[-122, -6], [-122, 58], [125, 66], [125, -6]].map(function (p) { return screenPoint(p[0], p[1], 0); }) };
   }
   function drawMug(q, c, t) {
@@ -660,6 +701,208 @@ window.createLandscape = function (ctx, reduceMotion) {
     ctx.fillStyle = lit([196, 190, 176]); ctx.fillRect(x - .9, y - 1.6, 2, 2.6);
     if (c.temp < 16) for (var i = 0; i < 2; i++) { var k = (t * .0004 + i / 2) % 1; puff(x + .8 * Math.sin(k * 6 + i), y - 2.4 - 5 * k, 1 + 1.6 * k, [230, 234, 240], .4 * Math.sin(Math.PI * k)); }
   }
+  // Hands that move with the words, in phrases rather than a steady beat
+  function chatter(q, k, t, seed) {
+    if (k < .01) return q;
+    var phrase = .5 + .5 * Math.sin(t * .0021 + seed * 2), stress = Math.sin(t * .0067 + seed) + .5 * Math.sin(t * .0113);
+    var x = q[0] + Math.sin(q[2]) * TORSO, y = q[1] - Math.cos(q[2]) * TORSO, e = k * (.35 + .65 * phrase);
+    q = q.slice();
+    q[9] = lerp(q[9], x + 9 + 1.1 * stress, e); q[10] = lerp(q[10], y + 6.4 - 1.7 * stress - 2.4 * phrase, e);
+    q[2] += .035 * k * Math.sin(t * .0021 + seed); q[13] = lerp(q[13], -.03 + .05 * stress * phrase, k);
+    return q;
+  }
+  function speech(k, t) { return k * Math.max(0, .55 + .45 * Math.sin(t * .021)) * Math.max(0, Math.sin(t * .0083) + .55 * Math.sin(t * .0137 + 1) + .3); }
+  // An overarm throw: k runs from 0 to 1 and the ball leaves the hand at RELEASE
+  var RELEASE = .54;
+  function toss(q, k) {
+    if (!k) return q;
+    var x = q[0] + Math.sin(q[2]) * TORSO, y = q[1] - Math.cos(q[2]) * TORSO, back = smooth(0, .38, k), over = smooth(.42, .6, k), rest = smooth(.68, 1, k);
+    var hx = lerp(lerp(q[11], x - 6.6, back), x + 11.4, over), hy = lerp(lerp(q[12], y - 7.4, back), y - 5 + 9 * smooth(.56, .7, k), over) - 5 * Math.sin(Math.PI * over);
+    q = q.slice(); q[2] += (-.12 * back + .3 * over) * (1 - rest); q[11] = lerp(hx, q[11], rest); q[12] = lerp(hy, q[12], rest); q[13] = lerp(q[13], -.12, back * (1 - rest));
+    return q;
+  }
+  function heldBall(q) { if (dog.throwing < RELEASE) drawBall(q[11] + 1, q[12] - .5, 9); }
+
+  // ---------------------------------------------------------------
+  // The dog: a short-haired village dog, about 50 cm at the shoulder. Same units as the people.
+  // ---------------------------------------------------------------
+  // shoulder x, y | hip x, y | far fore paw, near fore paw, far hind paw, near hind paw (x, y each) | hocks flat | neck | head | tail | jaw
+  var D_STAND = [5.6, -10.4, -5.8, -10.7, 5, -.7, 6.6, -.7, -7.6, -.7, -5.8, -.7, 0, .86, -.1, 2, .1];
+  var D_SIT = [4.6, -11.4, -4.2, -4.9, 5.2, -.7, 6.6, -.7, .8, -.7, 1.8, -.7, 1, 1.12, -.08, .5, .3];
+  var D_LIE = [5.4, -4.6, -5.6, -4.4, 12.4, -.8, 13.2, -.8, -.8, -.7, .2, -.7, 1, .72, -.05, .25, .05];
+  var D_SLEEP = [5.4, -4.2, -5.6, -4.2, 11.6, -.8, 13, -.8, -.8, -.7, .2, -.7, 1, -.12, .16, .1, 0];
+  var D_BOW = [6.6, -5, -5, -11.2, 12.6, -.7, 13.8, -.7, -7, -.7, -5, -.7, 0, .74, -.1, 2.3, .55];
+  var D_REAR = [4.4, -15, -5.4, -9.4, 9.8, -11, 11.4, -9.4, -6.4, -.7, -4.6, -.7, .12, 1.05, -.18, 2.2, .7];
+  var D_GRAB = [6, -8.6, -5.8, -10.8, 6.4, -.7, 9.4, -.7, -7.6, -.7, -5.4, -.7, 0, -.42, .2, 2.1, .5];
+  function trotting(distance, gallop) {
+    var cycle = distance / (gallop ? 47 : 21), duty = gallop ? .3 : .5, travel = (gallop ? 47 : 21) * duty, lift = gallop ? 3.6 : 2.3, p = D_STAND.slice();
+    function paw(home, phase) {
+      phase -= Math.floor(phase);
+      if (phase < duty) return [home + travel * (.5 - phase / duty), -.7];
+      var k = (phase - duty) / (1 - duty), e = k * k * (3 - 2 * k);
+      return [home + travel * (e - .5), -.7 - lift * Math.sin(Math.PI * k)];
+    }
+    var paws = gallop ? [paw(6, cycle + .52), paw(6, cycle + .4), paw(-6, cycle + .1), paw(-6, cycle)] : [paw(5.6, cycle + .5), paw(5.6, cycle), paw(-6.4, cycle), paw(-6.4, cycle + .5)];
+    paws.forEach(function (w, i) { p[4 + 2 * i] = w[0]; p[5 + 2 * i] = w[1]; });
+    var a = cycle * TAU;
+    if (gallop) {
+      var gather = Math.cos(a - .5);                      // the back rounds and stretches with every bound
+      p[0] += .9 * -gather; p[2] += 1.1 * gather; p[1] -= 1 + 1.3 * Math.sin(a + 2.2); p[3] -= .8 + 1.3 * Math.sin(a - .4);
+      p[13] = .5 - .12 * gather; p[14] = .1 + .1 * gather; p[15] = 2.9 + .16 * gather; p[16] = .5;
+    } else { p[1] += .35 * Math.cos(2 * a); p[3] += .3 * Math.cos(2 * a + .5); p[13] = .76 + .03 * Math.cos(2 * a); p[15] = 1.9 + .12 * Math.sin(a); p[16] = .32; }
+    return p;
+  }
+
+  var dog = { x: 30, depth: 9, v: 0, dir: 1, gone: 0, mode: 'sit', age: 0, stay: 3000, goal: null, pose: D_SIT, from: D_SIT, lift: 0, wag: .3, pat: 0, play: 0,
+    thrower: '', throwing: 0, rounds: 0, joy: 0, side: 1, ball: { where: 'hand', x: 0, h: 0, vx: 0, vh: 0, depth: 0 } };
+  function dogMode(mode, stay) { dog.mode = mode; dog.age = 0; dog.stay = stay || 0; dog.from = dog.pose; }
+  function dogGoes(x, depth, then, run) { dog.goal = { x: x, depth: depth, then: then, run: run }; dogMode('go'); }
+  function reachable(x, sideways) { while (Math.abs(x) > 40 && !view.onScreen(screenPoint(x + 14 * sideways, 0, 9), -8)) x -= 8 * sideways; return x; }
+  function playDog(dt, t, pals, hello) {
+    var ball = dog.ball, sec = dt / 1000, home = pals.day ? 27 : pals.fire ? 100 : -16, front = pals.fire ? 16 : 9;     // he keeps clear of the fire
+    if (reduceMotion.matches) {
+      dog.x = home; dog.dir = turned.dog = dog.side = 1; dog.throwing = dog.pat = dog.play = dog.lift = 0; ball.where = 'hand'; dog.goal = null; dog.mode = 'sit'; dog.stay = 0;
+      dog.pose = hello ? D_BOW : D_SIT; dog.wag = 0; return;
+    }
+    // Greeted: everything else can wait
+    if (hello && !dog.joy) dog.from = dog.pose;
+    if (hello) dog.joy += dt; else if (dog.joy) { dog.joy = 0; dog.from = dog.pose; dog.age = 0; }
+    dog.lift = 0;
+    var want, wag = .3;
+    if (dog.joy) {
+      var j = (dog.joy - 1) % 3900, hop = Math.abs(Math.sin(j / 1500 * Math.PI * 2));
+      dog.v = 0; dog.throwing = dog.throwing && dog.throwing < RELEASE ? 0 : dog.throwing;
+      if (j < 1500) { want = blend(D_STAND, D_REAR, hop); dog.lift = 2.6 * Math.pow(hop, 2); }
+      else if (j < 2500) { want = D_BOW.slice(); want[3] += .5 * Math.sin(j * .024); want[13] += .08 * Math.sin(j * .02); want[16] = .25 + .6 * Math.max(0, Math.sin(j * .017)); }
+      else if (j < 3200) { want = trotting((j - 2500) * .05); if (dog.spun !== Math.floor((j - 2500) / 350)) { dog.spun = Math.floor((j - 2500) / 350); dog.dir *= -1; } }
+      else { want = blend(D_STAND, D_REAR, .55 * Math.abs(Math.sin((j - 3200) / 700 * Math.PI * 2))).slice(); want[16] = .8; }
+      if (j < 2500 || j >= 3200) dog.spun = -1;
+      dog.pose = blend(dog.from, want, smooth(0, 170, dog.joy)); wag = 1;
+    } else {
+      dog.age += dt;
+      var m = dog.mode, done = dog.age > dog.stay, gait = 0;
+      if (m === 'go' || m === 'chase') {
+        var to = m === 'chase' ? ball.x - dog.dir * 10.4 : dog.goal.x, gap = to - dog.x, run = m === 'chase' || dog.goal.run;
+        if (Math.abs(gap) > 3) dog.dir = Math.sign(gap);
+        var top = run ? 118 : 50, slow = Math.min(top, 16 + Math.abs(gap) * (run ? 3.4 : 2.6));
+        dog.v += Math.max(-420 * sec, Math.min((run ? 230 : 130) * sec, slow - dog.v));
+        var stepX = Math.min(Math.abs(gap), dog.v * sec) * Math.sign(gap); dog.x += stepX; dog.gone += Math.abs(stepX) / .88;
+        dog.depth += Math.max(-9 * sec, Math.min(9 * sec, (m === 'chase' || pals.fire ? front : dog.goal.depth) - dog.depth));
+        gait = 1; want = trotting(dog.gone, dog.v > 74); wag = run ? .5 : .4;
+        if (dog.v > 74 !== dog.fast) { dog.fast = dog.v > 74; dog.from = dog.pose; dog.age = 0; }
+        if (m === 'chase') { if (Math.abs(gap) < 1.5 && ball.h < 3) dogMode('grab', 420); }
+        else if (Math.abs(gap) < .6) { dog.v = 0; if (dog.goal.then === 'pat') dog.dir = -1; else if (dog.goal.then === 'ready') dog.dir = dog.goal.look; dogMode(dog.goal.then, { sit: 5200, ready: 900, pat: 6500, lie: 9000, sniff: 2600, give: 450 }[dog.goal.then]); }
+      } else if (m === 'grab') {
+        want = D_GRAB; ball.vx *= .8; wag = .8;
+        if (dog.age > 210) ball.where = 'mouth';
+        if (done) dogGoes(dog.thrower === 'her' ? pals.her - 21 : pals.him + 20, 6, 'give');
+      } else if (m === 'give') {
+        want = D_STAND; wag = .9;
+        if (done) { ball.where = 'hand'; if (--dog.rounds > 0 && (pals.day || pals.night)) dogMode('ready', 1000); else { dog.thrower = ''; dogMode('sit', 3500); } }
+      } else if (m === 'ready') {
+        want = D_BOW.slice(); want[13] += .1 * Math.sin(t * .004); wag = 1;
+        if (!(pals.day || pals.night)) { dog.thrower = ''; dog.throwing = 0; dogMode('sit', 2500); }
+        else if (done && (!pals.busy || dog.throwing)) {
+          // The throw
+          dog.throwing = Math.min(1, dog.throwing + dt / 1050);
+          if (dog.throwing >= RELEASE && ball.where === 'hand') {
+            var her = dog.thrower === 'her', side = her ? -1 : 1, start = her ? pals.her : pals.him, h0 = pals.night ? 41 : 30;
+            ball.x = start + side * 3; ball.h = h0; ball.depth = 0; ball.where = 'air';
+            var land = reachable(her ? -52 - 34 * Math.random() : 132 + 18 * Math.random(), side), air = (her ? .55 : .95) + Math.abs(land - ball.x) / 330;     // his has to clear her head
+            ball.vx = (land - ball.x) / air; ball.vh = 121 * air - h0 / air;
+          }
+          if (ball.where === 'air' && dog.throwing > RELEASE + .1) { dog.dir = Math.sign(ball.vx); dogMode('chase'); }
+        }
+      } else {
+        want = m === 'lie' ? (dog.age > 3500 ? D_SLEEP : D_LIE) : m === 'sniff' ? D_GRAB.slice() : D_SIT.slice();
+        if (m === 'sniff') { want[13] += .12 * Math.sin(t * .003); want[14] += .1 * Math.sin(t * .011); want[16] = 0; }
+        if (m === 'sit' || m === 'pat') { want[14] += .16 * now(t, 7000, 2200, 1000) - .12 * now(t, 11000, 3000, 6000); want[13] -= .05 * Math.sin(t * .0019); want[16] = .22 + .1 * Math.sin(t * .02); }
+        if (m === 'pat') { want[13] = 1.24; want[14] = -.3 + .05 * Math.sin(t * .006); want[16] = 0; }
+        wag = m === 'pat' ? .8 : m === 'lie' ? .5 * now(t, 9000, 1600, 3000) : m === 'sniff' ? .5 : .35;
+        if (m === 'lie' && !pals.day && !pals.night) done = done && dog.age > 1500;
+        if (done) {
+          var dice = Math.random();
+          if ((pals.day || pals.night) && !pals.busy && dice < .5) {
+            dog.thrower = pals.night || pals.shade || Math.random() < .5 ? 'her' : 'him';   // his throw would hit the parasol
+            dog.rounds = 1 + Math.floor(Math.random() * 3); ball.where = 'hand';
+            dogGoes(dog.thrower === 'her' ? pals.her - 21 : pals.him + 20, 7, 'ready'); dog.goal.look = dog.thrower === 'her' ? 1 : -1;
+          } else if (pals.day && !pals.fire && dice < .68) dogGoes(pals.him + 15, 2, 'pat');
+          else if (dice < .82) dogGoes(reachable(between(-70, 128), 1), 5 + 5 * Math.random(), 'sniff');
+          else dogGoes(home, 9, dice < .92 ? 'lie' : 'sit');
+        }
+      }
+      dog.pose = blend(dog.from, want, smooth(0, gait ? 200 : m === 'lie' ? 700 : 300, dog.age));
+    }
+    if (dog.throwing && dog.mode !== 'ready') dog.throwing = dog.throwing >= 1 ? 0 : Math.min(1, dog.throwing + dt / 1050);
+    // The ball falls, bounces and rolls to a stop
+    if (ball.where === 'air') {
+      ball.vh -= 242 * sec; ball.h += ball.vh * sec; ball.x += ball.vx * sec; ball.depth = Math.min(front, ball.depth + 9 * sec);
+      if (ball.h <= 0) { ball.h = 0; ball.vh = ball.vh < -24 ? -.52 * ball.vh : 0; ball.vx *= ball.vh ? .66 : Math.exp(-2.4 * sec); }
+    }
+    dog.wag += (wag - dog.wag) * Math.min(1, dt / 220);
+    dog.pat += ((dog.mode === 'pat' && !dog.joy && dog.age > 500 && dog.age < dog.stay - 500 && !pals.busy ? 1 : 0) - dog.pat) * Math.min(1, dt / 260);
+    dog.play += ((dog.joy || dog.throwing || dog.mode === 'chase' ? 1 : 0) - dog.play) * Math.min(1, dt / 400);
+    dog.swing = (dog.swing || 0) + dt * (.006 + .016 * dog.wag);
+    dog.side = face('dog', dog.dir, dt * 1.5);
+  }
+  function drawBall(x, y, h) {
+    if (h < 6) oval(x, 0, 1.3, .4, 'rgba(12,18,24,.28)');
+    oval(x, y, .95, .95, lit([196, 206, 84])); ctx.strokeStyle = lit([236, 238, 214], .9); ctx.lineWidth = .2; ctx.beginPath(); ctx.arc(x - 1, y, .95, -.9, .9); ctx.stroke();
+  }
+  function drawDog(q, c, t, sun) {
+    var tan = [186, 136, 86], pale = [226, 204, 170], dark = [92, 64, 44], sx = q[0], sy = q[1], hx = q[2], hy = q[3];
+    ctx.save(); ctx.translate(0, -dog.lift);
+    function paw(x, y, shade) { shape('M' + (x - .9) + ' ' + (y + .7) + 'L' + (x - .8) + ' ' + (y - .5) + 'Q' + (x + 1) + ' ' + (y - .7) + ' ' + (x + 1.7) + ' ' + (y + .2) + 'L' + (x + 1.7) + ' ' + (y + .7) + 'Z', lit(dim(pale, shade))); }
+    function fore(i, shade) {
+      var x = q[i], y = q[i + 1], e = joint(sx + .3, sy + 1.4, x, y - .4, 4.7, 6, -1), col = dim(tan, shade); e[1] = Math.min(e[1], -1.3);
+      limb(e[0], e[1], 1.15, x, y - .2, .72, lit(col)); limb(lerp(e[0], x, .6), lerp(e[1], y, .6), .88, x, y - .1, .75, lit(dim(pale, shade)));
+      limb(sx + .3, sy + 1, 2.1, e[0], e[1], 1.2, lit(col)); paw(x, y, shade);
+    }
+    function hind(i, shade) {
+      var x = q[i], y = q[i + 1], up = 1 - q[12], back = Math.max(0, (hx - x) * .12), ax = x - lerp(4, 1.3 + back, up), ay = y - lerp(.5, 4.1, up), col = dim(tan, shade);
+      var k = joint(hx, hy + .4, ax, ay, 4.9, 4.7, 1);
+      limb(ax, ay, .82, x, y - .1, .74, lit(dim(pale, shade))); limb(k[0], k[1], 1.5, ax, ay, .84, lit(col)); limb(hx, hy + .3, 2.9, k[0], k[1], 1.6, lit(col)); paw(x, y, shade);
+    }
+    fore(4, .72); hind(8, .72);
+    // Tail: carried in a curl over the back, and never quite still
+    var a = Math.atan2(sy - hy, sx - hx), wag = dog.wag * Math.sin(dog.swing), px = hx - 2.2 * Math.cos(a) + 2 * Math.sin(a), py = hy - 2.2 * Math.sin(a) - 2 * Math.cos(a), turn = Math.PI + a + (q[15] - .3) * .55 + .5 * wag;
+    for (var i = 0; i < 6; i++) {
+      var nx = px + 1.75 * Math.cos(turn), ny = Math.min(-.8, py + 1.75 * Math.sin(turn)), last = i > 3;
+      limb(px, py, 1.12 - .11 * i, nx, ny, 1.02 - .11 * i, lit(last ? mix(tan, pale, .6) : dim(tan, .92))); px = nx; py = ny; turn += (.16 + .17 * q[15]) * (1 + .3 * wag);
+    }
+    // Trunk: deep chest, tucked waist
+    var long = Math.hypot(sx - hx, sy - hy) / 11.4;
+    ctx.save(); ctx.translate((sx + hx) / 2, (sy + hy) / 2); ctx.rotate(a); ctx.scale(long, 1 + .014 * Math.sin(t * (dog.v > 60 || dog.joy ? .014 : .0032)));
+    var g = ctx.createLinearGradient(0, -3.8, 0, 4.2);
+    g.addColorStop(0, lit(dim(tan, 1.02 + .1 * Math.abs(sun)))); g.addColorStop(.6, lit(dim(tan, .9))); g.addColorStop(1, lit(dim(pale, .84)));
+    shape('M8 -3.3Q5 -4 2 -3.1Q-2 -2.5 -5.4 -3.2Q-8.4 -3 -8.7 -.2Q-8.6 2.2 -6.6 2.6Q-3.6 1.5 -1 2.2Q2.4 4 5.2 3.8Q8.6 3 8.8 -.4Z', g);
+    line([4.6, -2.4, 3.9, .6, 4.7, 3], lit(dim(tan, .76), .5), .3); line([-4.4, -1.6, -3.4, .8, -4.6, 2], lit(dim(tan, .76), .45), .3);
+    faded(smooth(6, 0, c.temp), function () {
+      shape('M6.6 -3.8Q1 -3.7 -5.6 -3.5L-6 1Q-1 2 6.4 3Q7.6 0 6.6 -3.8Z', lit([112, 58, 50])); line([-5.8, .5, 0, 1.4, 6.5, 2.4], lit([168, 120, 96]), .45); line([.6, -3.6, .5, 1.6], lit([84, 42, 38]), .5);
+    });
+    ctx.restore();
+    fore(6, 1); hind(10, 1);
+    // Neck, collar and head
+    var up = q[13], bx = sx + 1.6, by = sy - 1.6, headX = bx + 5.6 * Math.cos(up), headY = by - 5.6 * Math.sin(up);
+    limb(bx - .5, by + .6, 3.1, headX - .4, headY + .4, 1.9, lit(tan)); limb(bx + 1.3, by + 1.4, 1.5, headX + .3, headY + 1.2, 1.1, lit(dim(pale, .9), .8));
+    var mx = lerp(bx, headX, .55), my = lerp(by, headY, .55); line([mx - 2.3 * Math.sin(up), my - 2.3 * Math.cos(up), mx + 2.3 * Math.sin(up), my + 2.6 * Math.cos(up)], lit([150, 48, 42]), .85);
+    ctx.save(); ctx.translate(headX, headY); ctx.rotate(q[14]);
+    var perk = dog.joy ? .12 * Math.sin(t * .02) : .16 * now(t, 5300, 500, 900), jaw = q[16];
+    ctx.save(); ctx.rotate(-.1 - perk); shape('M-1.5 -1.5Q-2.2 -3.8 -1.5 -5.1Q.2 -4.1 .7 -1.9Z', lit(dim(tan, .72))); ctx.restore();
+    ctx.save(); ctx.translate(1.1, .9); ctx.rotate(.5 * jaw); shape('M-.6 -.2L3.9 -.3Q4.3 .2 3.6 .55L.4 1Z', lit(dim(pale, .86)));
+    if (jaw > .2 && dog.ball.where !== 'mouth') shape('M1.2 -.3Q3 -.5 3.8 .05Q4.3 .8 3.9 1.2Q3.4 1.1 3.2 .45L1.2 .1Z', lit([186, 104, 102]));
+    ctx.restore();
+    if (dog.ball.where === 'mouth') drawBall(4.6, 1.2, 9);
+    var skull = ctx.createLinearGradient(-2, -2, 4, 2); skull.addColorStop(0, lit(tan)); skull.addColorStop(.62, lit(dim(tan, 1.04))); skull.addColorStop(1, lit(mix(tan, pale, .6)));
+    shape('M-2.2 .9Q-2.5 -1.7 -.6 -2.4Q1 -2.7 2 -1.6L2.7 -.95Q4.4 -.8 5.4 -.5Q5.9 -.1 5.6 .5Q5 .95 3.2 1.05Q1.8 1.5 .6 1.9Q-1.4 2 -2.2 .9Z', skull);
+    shape('M3 -.92Q4.6 -.8 5.5 -.45Q5.8 0 5.5 .5Q4.4 .95 3.4 .95Q4 .1 3 -.92Z', lit(dark, .3));
+    oval(5.4, -.22, .52, .42, lit([38, 32, 32])); line([5.1, .72, 3.2, .92, 1.9, .8], lit(dark), .2);
+    if (dog.mode === 'lie' && dog.age > 4000 && !dog.joy || blink(t, 900)) line([1.3, -.72, 2.05, -.55], lit(dark), .24);
+    else { oval(1.7, -.72, .38, .36, lit([44, 30, 24])); oval(1.8, -.82, .08, .08, lit([214, 206, 194])); }
+    ctx.save(); ctx.rotate(-perk); shape('M-1.9 -1.2Q-2.3 -3.9 -1.2 -5.4Q.5 -4.2 .6 -1.7Q-.6 -1 -1.9 -1.2Z', lit(dim(tan, .92))); shape('M-1.3 -1.6Q-1.6 -3.6 -1 -4.5Q0 -3.6 .1 -1.8Z', lit(mix(dim(tan, .8), [170, 110, 96], .5))); ctx.restore();
+    ctx.restore(); ctx.restore();
+  }
+
   // Raise the near hand beside the head and wave from the elbow
   function wave(q, k, t) {
     if (k < .01) return q;
