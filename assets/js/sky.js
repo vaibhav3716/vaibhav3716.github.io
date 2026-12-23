@@ -496,7 +496,20 @@
     return P.k/view.k*Math.max(.6,Math.min(1.7,Math.sqrt(start/denom)));
   }
   function campScale() { return Math.min(1.45, Math.max(.8, W / 1280), window.innerHeight / 370); }
-  function campX() { return W < 1180 ? W * .5 : Math.max(136 * campScale(), W * .118); }
+  // On wide screens the camp starts at the same left edge as the header.
+  function campX() {
+    if (W < 1180) return W * .5;
+    return Math.max(136 * campScale(), W * .118, (W - 1376) / 2 + 122 * campScale());
+  }
+  // The Sun's bearing from the line of sight to the camp, for its shadows. The lens takes in far more than
+  // the eye does, so a Sun drawn in front of the camp can truly be beside it. Measure the angle on the
+  // picture instead, so shadows run away from the Sun as drawn. Turning the view leaves them alone.
+  function sunFromCamp(F) {
+    var sun = rev(azOf(eph.sun, F) - view.az + view.pan + 180) - 180;
+    var campTan = (W*(.5-view.cx)+campX()-W/2)/view.k/2, sunTan = Math.tan(Math.max(-75, Math.min(75, sun/2))*D2R);
+    var drawn = Math.atan((sunTan-campTan)*2*view.k/(W*.55))*R2D, actual = sun-2*Math.atan(campTan)*R2D;
+    return angLerp(drawn, actual, clamp01((Math.abs(sun)-115)/35))*D2R;      // a Sun behind the viewer
+  }
   function campBearing() {
     return 2*Math.atan((campX()-W/2)/(W*.68));
   }
@@ -740,16 +753,20 @@
     var sr = Math.max(9, P.k * 0.017);
     if (sunP && sunAlt > -1.5) {
       var sgr = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], sr * 4);
-      sgr.addColorStop(0, 'rgba(255,245,225,1)'); sgr.addColorStop(0.25, 'rgba(255,220,160,.95)'); sgr.addColorStop(1, 'rgba(255,190,120,0)');
+      // White when high, golden through the thicker air near the horizon
+      var gold = 1 - clamp01((sunAlt - 4) / 22);
+      sgr.addColorStop(0, 'rgba(255,250,240,1)'); sgr.addColorStop(.24, rgb(mixC([255,247,226],[255,220,160],gold)));
+      sgr.addColorStop(.4, 'rgba(255,' + Math.round(lerp(238,204,gold)) + ',' + Math.round(lerp(206,136,gold)) + ',.42)'); sgr.addColorStop(1, 'rgba(255,214,150,0)');
       ctx.fillStyle = sgr; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr * 4, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = '#FFF6E4'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#FFFBF2'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr, 0, 6.2832); ctx.fill();
     }
+    openScrim(sunAlt > -1.5 && sunP);
 
     drawMeteors(t, night, F);
     ctx.restore();
     drawGround(hz, sunAlt, t, F);
-    if (exploring && sunAlt < -.833 && !travelling()) drawPole(F, t);
-    drawAltitude(F);
+    drawHovered(F);
+    drawPathPoint();
     drawCompass(F, hz);
 
 
@@ -761,7 +778,6 @@
       planetPts.forEach(function (pp) { if (pp.a > 0.4 && pp.u > 0.05) label(pp.p, pp.name, '', pp.a); });
       if (la > 0.02) {
         NOTES.forEach(function (n) {
-          if (exploring && n.text === 'Polaris') return;
           if (dot(n.v, F.U) < 0.08) return;
           var np = project(n.v); if (!onScreen(np)) return;
           label(np, n.text, n.sub, 0.92 * la);
@@ -783,6 +799,12 @@
     }
   }
 
+  // The shade behind the introduction opens around the Sun, which would otherwise look grey.
+  var scrim = document.querySelector('.hero-scrim'), sunAt = '';
+  function openScrim(p) {
+    var at = p && !exploring ? Math.round(p[0]) + 'px ' + Math.round(p[1]) + 'px' : '-900px -900px';
+    if (scrim && at !== sunAt) { sunAt = at; scrim.style.setProperty('--sun-at', at); }
+  }
   function glowAt(v, colour, a, size, squash) {
     if (dot(v, P.F.U) < 0.03) return;
     var p = project(v); if (!onScreen(p, 60)) return;
@@ -828,7 +850,7 @@
     { id: 'summer', colour: '#ff8a33', line: 'solid', dash: [] },
     { id: 'winter', colour: '#83e2ff', line: 'solid', dash: [] }
   ];
-  var pinned = null, preview = null, focused = null;
+  var pinned = null, preview = null, focused = null, keepTip = false;
   var revealStart = null;
   var pathKey = '', hoverPoint = null, pinPoint = null, tipLayout = null;
   function highlight() { return preview || focused || pinned; }
@@ -850,7 +872,8 @@
     preview = track;
     describePaths();
   }
-  function selectPath(track, point) {
+  function selectPath(track, point, keep) {
+    keepTip = !!keep;
     pinned = pinned === track && !point ? null : track;
     pinPoint = point;
     if (pinned) hideCard();
@@ -869,9 +892,9 @@
         if (button.matches(':focus-visible')) { focused = track; describePaths(); }
       });
       button.addEventListener('blur', function () { focused = null; describePaths(); });
-      button.addEventListener('click', function () {
+      button.addEventListener('click', function (e) {
         focused = null;
-        selectPath(track);
+        selectPath(track, null, e.pointerType !== 'mouse' || e.detail === 0);
         if (pinned && !exploring) setExploring(true);
         else if (pinned) showSky();
       });
@@ -1071,8 +1094,9 @@
   });
 
   // Measure from the horizon along the selected bearing.
-  function drawAltitude(F) {
-    var track = highlight();
+  function drawPathPoint() {
+    // A mouse sees the reading while it hovers. A tap or key press keeps it open.
+    var track = preview || focused || (keepTip ? pinned : null);
     if (!track || !solarGuide || solarGuide.hidden || travelling() || !pathKey) return;
     var q = (preview ? hoverPoint : focused ? null : pinPoint) || [W / 2, H * (narrow() ? .55 : .43)];
     var nearest = Infinity, point;
@@ -1082,39 +1106,9 @@
       if (distance < nearest) { nearest = distance; point = p; }
     });
     if (point) {
-      var base = horizonDir(F, point.az), foot = projectRaw(base);
       ctx.save();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = '#fff';
-      ctx.shadowColor = '#061632';
-      ctx.shadowBlur = 4 * dpr;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      for (var a = 0; a < point.alt; a += 1) {
-        var sample = projectRaw(add(mul(base,cosd(a)),mul(F.U,sind(a))));
-        if (sample) ctx.lineTo(sample[0],sample[1]);
-      }
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = track.colour;
+      ctx.fillStyle = track.colour; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(point.x, point.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (onScreen(foot)) {
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(foot[0], foot[1], 3, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '14px system-ui';
-        ctx.textAlign = 'center';
-        var tx = Math.max(32, Math.min(W - 32, foot[0]));
-        var ty = Math.min(H - 12, foot[1] + 23);
-        ctx.fillStyle = track.colour;
-        ctx.font = '600 15px system-ui';
-        ctx.strokeStyle = '#0a1427';
-        ctx.lineWidth = 3;
-        var reading = point.alt.toFixed(1) + '°';
-        ctx.strokeText(reading, tx, ty);
-        ctx.fillText(reading, tx, ty);
-        labelBoxes.push([tx - 32, ty - 17, 64, 23]);
-      }
       ctx.restore();
     }
     positionTip(track, point);
@@ -1212,10 +1206,39 @@
     var x=p[0],y=p[1],s=campScale()*landscapeLens(2);
     var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
     if(button.style.transform!==pos)button.style.transform=pos;
-    var shift=Math.max(108-x,Math.min(0,W-108-x));
+    var shift=Math.max(138-x,Math.min(0,W-138-x));
     var bubbleX = Math.round(shift)+'px', rise = Math.round(23+s*18)+'px';
     if(button.style.getPropertyValue('--bubble-x')!==bubbleX)button.style.setProperty('--bubble-x',bubbleX);
     if(button.style.getPropertyValue('--rise')!==rise)button.style.setProperty('--rise',rise);
+  }
+  // Everything the camp's lines need to know about the sky on screen
+  var LANDMARKS = { 'Sirius': [101.29,-16.72], 'Procyon': [114.83,5.22], '40 Eridani': [63.82,-7.65], 'Algol': [47.04,40.96],
+    'Betelgeuse': [88.79,7.41], 'Orion': [84.05,-1.2], 'Andromeda': [10.68,41.27], 'Vega': [279.23,38.78], 'Antares': [247.35,-26.43],
+    'Galactic centre': [266.42,-29.01], 'Pleiades': [56.75,24.12], 'Aldebaran': [68.98,16.51], 'Capella': [79.17,46], 'Canopus': [95.99,-52.7],
+    'Southern Cross': [187.5,-60], 'Alpha Centauri': [219.9,-60.83], 'Arcturus': [213.92,19.18], 'Cygnus X-1': [299.59,35.2] };
+  function campState() {
+    var t = Date.now(), lat = targetLatitude(), lon = rev(place.lon + 180) - 180, F = frameAt(lat, currentGmst());
+    var dec = sunDeclination(), polar = polarDay(lat, dec), sunAlt = altOf(eph.sun, F), isDay = sunUpAt(lat, lon);
+    var times = isDay && !polar ? sunTimes(lat, lon, t) : null, left = times && times.set ? times.set - t : 0;
+    return {
+      day: isDay, dark: sunAlt < -12, sunAlt: sunAlt, noon: 90 - Math.abs(lat - dec), lat: lat,
+      chosen: latitude !== null, spot: latitude !== null ? latitudeText(latitude) : place.mumbai ? 'Mumbai' : Math.abs(lat).toFixed(0) + '° ' + (lat < 0 ? 'S' : 'N'),
+      opposite: !!place.opposite && latitude === null, hour: new Date(t + observerClock(t).hours * 3600000).getUTCHours(),
+      polar: polar, polarEnd: polar && fmtDate(polarEnd(lat, polar, t)), minutesLeft: left / 60000, timeLeft: left ? fmtLeft(left) : '',
+      sunLongitude: eph.sunLongitude, season: land.seasonName(lat, eph.sunLongitude), temp: land.climate(lat, eph.sunLongitude).temp,
+      snow: land.climate(lat, eph.sunLongitude).snow, moonUp: altOf(moonFor(F), F) > 3, moonLit: eph.moonLit,
+      up: function (name) {
+        var planet = eph.planets.find(function (p) { return p.name === name; }), v = planet ? planet.v : catalogueVec(LANDMARKS[name][0], LANDMARKS[name][1]);
+        if (altOf(v, F) < 10 || sunAlt > (planet ? -4 : -10)) return '';
+        return 'in the ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(azOf(v, F) / 45) % 8];
+      }
+    };
+  }
+  var said = document.getElementById('camp-said');
+  function speak(button) {
+    var text = window.CampTalk[button === camper ? 'him' : 'her'](campState());
+    button.querySelector('span').textContent = text;
+    return text;
   }
   [camper,player].forEach(function(button){
     var timer;
@@ -1223,6 +1246,7 @@
     button.addEventListener('pointerenter',function(e){
       if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
         other.classList.remove('speaking','pointing');
+        if (!button.matches('.speaking')) speak(button);
         button.classList.add('pointing');
       }
     });
@@ -1232,9 +1256,11 @@
     button.addEventListener('click',function(){
       other.classList.remove('speaking','pointing');
       clearTimeout(timer);
+      var text = said.textContent = speak(button);
       button.classList.add('speaking');
-      timer=setTimeout(function(){button.classList.remove('speaking');},3000);
+      timer=setTimeout(function(){button.classList.remove('speaking');},2500+text.length*55);
     });
+    button.addEventListener('focus',function(){ if (button.matches(':focus-visible')) said.textContent = speak(button); });
   });
   function greeted(button) { return +button.matches('.pointing,:focus-visible,.speaking'); }
   // The snow and the ground stay dark enough behind the introduction for its text to be read.
@@ -1256,7 +1282,7 @@
       ctx.fill('evenodd');
     } else ctx.fillRect(0,hz.y,W,H-hz.y);
     var camp=landscapePoint(campBearing());
-    var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:(azOf(eph.sun,F)-view.az)*D2R, haze:skyColours(sunAlt)[2], ground:top, climate:climate,
+    var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:sunFromCamp(F), haze:skyColours(sunAlt)[2], ground:top, climate:climate,
       point:landscapePoint, onScreen:onScreen, lens:landscapeLens, radius:P.radius, cx:P.cx, center:P.center,
       camp:camp, scale:camp ? campScale()*landscapeLens(camp[2]) : 1, greet:{ him:greeted(camper), her:greeted(player) } });
     placeFriend(camper,people && people.him);
@@ -1315,7 +1341,6 @@
     if (!sunBox) return;
     var polar = polarDay(ll.lat, sunDeclination());
     sunBox.hidden = !up && !exploring;
-    player.querySelector('span').textContent = up ? 'Here comes the sun' : 'What a beautiful starry sky!';
     if (sunBox.hidden) return;
     var st = polar ? null : sunTimes(ll.lat, ll.lon, t), end = polar && fmtDate(polarEnd(ll.lat, polar, t));
     function fmt(ms) { return ms ? fmtTime(ms, observerClock(ms).hours) : '—'; }
@@ -1355,7 +1380,12 @@
       var polar = polarDay(latitude, sunDeclination());
       also = polar ? ' · ' + (polar === 'night' ? 'Polar night' : 'Midnight Sun') + ' until ' + fmtDate(polarEnd(latitude, polar, t)) : land.seasonName(latitude, eph.sunLongitude).replace(/^./, ' · $&');
     }
-    liveText.textContent = mode + ' · ' + spot + ' · ' + fmtTime(t, clock.hours) + clock.label + also;
+    liveText.textContent = mode + ' · ' + spot + ' · ' + fmtTime(t, clock.hours) + clock.label + (exploring ? also : '');
+    if (also && !exploring) {
+      var extra = document.createElement('span');
+      extra.textContent = also.replace(' · ', '');
+      liveText.append(' ', extra);
+    }
   }
 
   // ---------------------------------------------------------------
@@ -1480,9 +1510,10 @@
     if (facts) rows.push(['Distance', facts[1]]);
     return { title: st.name || st.desig || 'Star', kind: facts ? facts[0] : colour, rows: rows, wiki: st.wiki };
   }
+  var AREA = 0.2;       // a constellation covers an area, so it has no single altitude
   function candidates(F) {
     var list = [];
-    function push(v, info, pr) { if (dot(v, F.U) < 0) return; var p = project(v); if (onScreen(p)) list.push({ p: p, info: info, pr: pr }); }
+    function push(v, info, pr) { if (dot(v, F.U) < 0) return; var p = project(v); if (onScreen(p)) list.push({ v: v, p: p, info: info, pr: pr }); }
     var sunAlt = altOf(eph.sun, F);
     push(eph.sun, function () { return { title: 'The Sun', kind: 'Our star', rows: [['Distance', (eph.sunDist * 8.317).toFixed(1) + ' light-minutes']], wiki: WIKI['The Sun'] }; }, 3);
     var mv = moonFor(F);
@@ -1498,7 +1529,7 @@
     NOTES.forEach(function (n) { push(n.v, function () { return { title: n.text, kind: n.kind, rows: [['Distance', n.dist]], wiki: WIKI[n.text] || n.text }; }, 1.5); });
     if (CAT && sunAlt < -6) CAT.stars.forEach(function (st) { if (st.mag < 4.2) push(st.v, function () { return describeStar(st); }, 1 - st.mag * 0.1); });
     // Constellations, by their names in the sky (stars and planets near a name still win)
-    if (CAT && sunAlt < -6) CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, 0.2); });
+    if (CAT && sunAlt < -6) CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, AREA); });
     return list;
   }
   function pick(x, y) {
@@ -1518,7 +1549,8 @@
     card.querySelector('.sky-card-kind').textContent = info.kind || '';
     var dl = card.querySelector('dl');
     dl.innerHTML = '';
-    info.rows.forEach(function (r) {
+    var rows = hit.pr === AREA ? info.rows : info.rows.concat([['Altitude now', Math.max(0, altOf(hit.v, P.F)).toFixed(1) + '°']]);
+    rows.forEach(function (r) {
       var row = document.createElement('div');
       var dt = document.createElement('dt'); dt.textContent = r[0];
       var dd = document.createElement('dd'); dd.textContent = r[1];
@@ -1641,7 +1673,7 @@
     });
   }
 
-  var drag = null;
+  var drag = null, hovered = null;
   function canvasXY(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   canvas.addEventListener('pointerdown', function (e) {
     if (!exploring || steering || drag) return;
@@ -1650,7 +1682,11 @@
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag) {
-      if (exploring && e.target === canvas && e.pointerType === 'mouse') { var q = canvasXY(e); canvas.style.cursor = preview || pick(q[0], q[1]) ? 'pointer' : 'grab'; }
+      if (exploring && e.target === canvas && e.pointerType === 'mouse') {
+        var q = canvasXY(e), hit = pick(q[0], q[1]);
+        canvas.style.cursor = preview || hit ? 'pointer' : 'grab';
+        hovered = hit && hit.pr !== AREA ? { v: hit.v, name: hit.info().title.replace(/^The /, ''), at: q } : null;
+      } else hovered = null;
       return;
     }
     if (e.pointerId !== drag.id) return;
@@ -1690,7 +1726,7 @@
     } else {
       hideCard();
       var path = pathAt(e);
-      selectPath(path, q);
+      selectPath(path, q, e.pointerType !== 'mouse');
     }
   });
   var zoomIn = document.getElementById('sky-in'), zoomOut = document.getElementById('sky-out');
@@ -1752,6 +1788,7 @@
     }
   }
   function setExploring(on) {
+    hideNotice();
     stopStick();
     drag = null;
     coast = null;
@@ -1859,6 +1896,26 @@
     updateCaption();
   }
 
+  // Where the Sun never sets or never rises, the day and night button has no other side to go to. Say why.
+  var notice = document.getElementById('sky-notice'), noticeTimer;
+  function hideNotice() { clearTimeout(noticeTimer); notice.classList.remove('show'); }
+  function polarNotice(theme) {
+    var state = exploring && latitude !== null && polarDay(latitude, sunDeclination());
+    if (!state) { hideNotice(); return; }
+    var dark = state === 'night', asked = (theme === 'dark') === dark, end = fmtDate(polarEnd(latitude, state, Date.now()));
+    notice.querySelector('strong').textContent = dark ? 'It is always night here at this time of year' : 'It is always day here at this time of year';
+    notice.querySelector('span').textContent = 'At ' + latitudeText(latitude) + (dark ? ' the Sun stays below the horizon until ' : ' the Sun does not set until ') + end +
+      ', because this end of Earth is tilted ' + (dark ? 'away from it.' : 'towards it.') +
+      (asked ? '' : ' To see ' + (dark ? 'daylight' : 'the night') + ' now, move the slider towards the ' + (latitude > 0 ? 'South' : 'North') + ' Pole.');
+    notice.classList.add('show');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(hideNotice, 9000);
+  }
+  if (notice) {
+    document.getElementById('latitude').addEventListener('input', hideNotice);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideNotice(); });
+  }
+
   window.Sky = {
     lookIn: function () {
       if (!running || reduceMotion.matches || exploring || tween) return;
@@ -1877,6 +1934,7 @@
       if (!exploring) { setZoom(0); restoreLatitude(); }
       place = placeFor(theme);
       if (exploring && latitude === null) syncLatitude();
+      if (animate) polarNotice(theme);
       // While exploring, keep the exact camera and zoom unless the Sun would be out of view.
       var destination = exploring ? Object.assign({}, tween ? tween.v1 : view) : viewFor();
       if (exploring && sunUpAt(targetLatitude(), place.lon)) {
@@ -1915,35 +1973,18 @@
     pathKey = ''; hideCard(); updateCaption();
     if (!running) draw(performance.now());
   });
-  function drawPole(F,t) {
-    var polaris=catalogueVec(37.95,89.26), lat=Math.asin(F.U[2])*R2D;
-    var south=lat<0, v=south?[0,0,-1]:polaris;
-    if (dot(v,F.U)<-1e-6) return;
-    // The celestial pole stands as high above the horizon as the observer's latitude.
-    if (latitude!==null && Math.abs(lat)>1) {
-      var foot=horizonDir(F,south?180:0);
-      ctx.save();ctx.strokeStyle='rgba(255,219,142,.6)';ctx.lineWidth=1.3;ctx.setLineDash([3,5]);ctx.beginPath();
-      for(var h=0;h<=Math.abs(lat);h+=1){
-        var q=project(add(mul(foot,cosd(h)),mul(F.U,sind(h))));
-        if(q)ctx.lineTo(q[0],q[1]);
-      }
-      ctx.stroke();ctx.restore();
-    }
-    var p=project(v); if (!onScreen(p)) return;
-    var x=p[0], y=p[1], r=reduceMotion.matches?10:10+1.7*Math.sin(t*.004);
-    var name=south?'South celestial pole':'Polaris';
-    var reading=name+' · '+Math.max(0,altOf(v,F)).toFixed(1)+'°';
-    ctx.save();ctx.font='600 13px system-ui';ctx.lineWidth=1.4;
-    var w=ctx.measureText(reading).width;
-    var tx=Math.max(w/2+6,Math.min(W-w/2-6,x)),ty=y<P.floor*.52?y+29:y-20;
-    // Keep clear of the slider and the other controls
-    if (barBoxes.some(function(b){ return x+w/2>b[0] && x-w/2<b[0]+b[2] && Math.max(y+12,ty+5)>b[1] && Math.min(y-12,ty-15)<b[1]+b[3]; })) { ctx.restore(); return; }
-    ctx.strokeStyle='#ffdb8e';ctx.fillStyle='#ffe4a9';
-    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
-    if (!south) { ctx.fillStyle='#fff4ce';ctx.beginPath();ctx.arc(x,y,2.8,0,Math.PI*2);ctx.fill(); }
-    ctx.lineWidth=3;ctx.strokeStyle='#09172c';ctx.textAlign='center';
-    ctx.strokeText(reading,tx,ty);ctx.fillText(reading,tx,ty);ctx.restore();
-    labelBoxes.push([tx-w/2,ty-15,w,20],[x-12,y-12,24,24]);
+  // The altitude of the star, planet or Moon under the mouse
+  function drawHovered(F) {
+    if (!hovered) return;
+    var p = project(hovered.v);
+    if (!exploring || preview || travelling() || (drag && drag.moved) || !onScreen(p) || Math.hypot(p[0] - hovered.at[0], p[1] - hovered.at[1]) > 34) return;
+    var reading = hovered.name + ' · altitude ' + Math.max(0, altOf(hovered.v, F)).toFixed(1) + '°';
+    ctx.save(); ctx.font = '500 13px system-ui'; ctx.textAlign = 'center';
+    var w = ctx.measureText(reading).width, x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, p[0])), y = p[1] < 130 ? p[1] + 32 : p[1] - 20;
+    ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#09172c'; ctx.strokeText(reading, x, y);
+    ctx.fillStyle = '#eef2fa'; ctx.fillText(reading, x, y); ctx.restore();
+    // Take the place of the ordinary label
+    labelBoxes.push([x - w / 2 - 4, y - 15, w + 8, 21], [p[0] - 14, p[1] - 14, 60, 34]);
   }
 
   var textBoxes = [], barBoxes = [];

@@ -60,11 +60,16 @@ The latitude slider tilts the sky for another latitude and leaves the camera fac
 sky always follows the real Sun there, whatever the theme: near the North Pole in December it is dark with stars all day, near
 the South Pole the Sun never sets, and the caption and daylight box give the date that ends. Switching the theme at a chosen
 latitude goes to the side of Earth where it is day or night, if there is one.
+At a latitude where the Sun never rises or never sets, the day and night button shows a short notice with the date that ends.
+The altitude of a star, planet, the Moon or a Sun path appears while the mouse is over it (on a touch screen, tap it).
 The page always opens on Mumbai.
 `landscape.js` draws the land and the camp. Everything stands on the horizon's own curve, so it pans, tilts and zooms with it,
 and zooming in near the horizon keeps the camp in view. The season is an estimate from the latitude and the Sun's ecliptic
 longitude (`climate()`): it sets the grass, snow, leaves, kinds of tree, clothing, and whether there is a parasol or a fire.
 It is a smooth average for land near sea level, not a weather report. To preview another date, change the device's clock.
+Shadows run away from the Sun as drawn and are as long as the object's height divided by the tangent of the Sun's altitude.
+`campfire.js` holds what the two people say when they are hovered or tapped: about 50 lines each. Every line has a condition, so a
+fact is shown only when it is true of the sky on screen. To add one, append `[condition, text]` to a group.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,
