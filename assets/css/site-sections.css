@@ -914,7 +914,8 @@
 }
 .friend:is(.pointing,.speaking,:focus-visible) span { opacity: 1; transform: translate(calc(-50% + var(--bubble-x)),0); }
 @media (prefers-reduced-motion:no-preference) {
-  .friend span { transition: opacity .18s ease-out, transform .22s ease-out; }
+  /* Only appearing is animated, so two bubbles never overlap */
+  .friend:is(.pointing,.speaking,:focus-visible) span { transition: opacity .18s ease-out, transform .22s ease-out; }
 }
 @media (max-width:819px) {
   #home.exploring .latitude-panel { top: 112px; width: min(22rem,calc(100% - 40px)); }
@@ -1036,4 +1037,9 @@
 .landing-page #home .sky-caption {
   border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   text-shadow: 0 1px 4px #07132c, 0 0 10px #07132c;
+}
+/* A pointer from the bubble down to whoever is speaking */
+.friend span::after {
+  content: ""; position: absolute; top: 100%; left: clamp(14px, calc(50% - var(--bubble-x)), 100% - 14px);
+  transform: translateX(-50%); border: 6px solid transparent; border-top: 8px solid rgba(12, 20, 36, .9); border-bottom: 0;
 }

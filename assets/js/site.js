@@ -27,7 +27,7 @@
   function switchTheme(next, fromEl) {
     var homeToggle = fromEl && fromEl === themeBtn && window.HomeSky;
     if (homeToggle) window.HomeSky.cancelIntro();
-    if (window.Sky) window.Sky.set(next, true);
+    if (window.Sky) window.Sky.set(next, true, !!fromEl && fromEl === themeBtn);
     if (homeToggle || !document.startViewTransition || reduceMotion.matches || document.hidden) { applyTheme(next); return; }
     var vt = document.startViewTransition(function () { applyTheme(next); });
     var r = fromEl && fromEl.getBoundingClientRect();
