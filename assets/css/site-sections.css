@@ -707,3 +707,97 @@
   .landing-page .hero-roles .dot { margin-inline-end: .25rem; }
   .landing-page .hero h1 { font-size: clamp(2.35rem, 11.4vw, 3.6rem); }
 }
+
+/* The three swatches match the colours and stroke patterns in the sky. */
+.sky-caption:has(.solar-guide:not([hidden])) {
+  width: 100%;
+  text-align: left;
+  color: #eef5ff;
+  background: rgba(7, 19, 40, .73);
+  padding: .8rem 1rem;
+  container-type: inline-size;
+}
+.sky-caption:has(.solar-guide:not([hidden])) .sky-cap-hint { display: none; }
+.landing-page .sky-caption:has(.solar-guide:not([hidden])) .sky-sun { justify-content: start; }
+.solar-guide {
+  margin-top: .55rem;
+  border-top: 1px solid #ffffff30;
+  padding-top: .55rem;
+  font-size: .94rem;
+  line-height: 1.35;
+  text-align: left;
+}
+.solar-heading { display: flex; justify-content: space-between; gap: .3rem; flex-wrap: wrap; }
+.solar-heading strong { font-weight: 500; color: #fff; }
+.solar-heading span { color: #ffe1a1; }
+.solar-tracks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  margin-block: .42rem;
+}
+.solar-tracks button {
+  color: white;
+  background: #f0f6ff0b;
+  border: 1px solid #e7f4ff40;
+  font: inherit;
+  font-size: .9rem;
+  border-radius: 2rem;
+  min-height: 44px;
+  padding: .22rem;
+  cursor: pointer;
+  display: grid;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  column-gap: .32rem;
+  grid-template-columns: auto auto;
+  transition: background-color .14s, border-color .14s;
+}
+.solar-tracks button::before { content: ""; width: 1rem; border-top: 2px var(--line) var(--track); }
+.solar-tracks b { font-weight: 500; color: var(--track); grid-column: 1 / -1; }
+.solar-tracks button:is(.lit, :focus-visible) {
+  background: #edf7ff20;
+  border-color: var(--track);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--track) 22%, transparent);
+}
+#solar-summary { margin: 0; min-height: 2.7em; text-wrap: pretty; }
+.solar-guide a { color: #ceeaff; display: inline-block; padding-top: .35rem; text-underline-offset: .18em; }
+@container (max-width: 20rem) {
+  .solar-tracks { gap: .2rem; }
+  .solar-tracks button { font-size: .81rem; column-gap: .2rem; }
+  .solar-tracks button::before { width: .65rem; }
+  .solar-guide { font-size: .86rem; }
+  #solar-summary { min-height: 4.05em; }
+}
+@media (max-width: 719.98px) {
+  .landing-page .sky-caption:has(.solar-guide:not([hidden])) {
+    width: calc(100% - 2rem);
+    justify-self: center;
+    padding: .7rem;
+  }
+}
+/* Give the visible arcs room above the legend, including on short displays. */
+.landing-page .hero.exploring:has(.solar-guide:not([hidden])) .hero-inner {
+  position: absolute;
+  visibility: hidden;
+}
+.landing-page .hero.exploring:has(.solar-guide:not([hidden])) .sky-bar { grid-row: 2; }
+@media (max-height: 660px) {
+  .landing-page .hero.exploring:has(.solar-guide:not([hidden])) { min-height: 42rem; }
+}
+#solar-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  max-width: calc(100% - 16px);
+  padding: .4rem .85rem;
+  border-radius: 2rem;
+  background: rgba(6, 15, 34, .9);
+  color: white;
+  font-size: .95rem;
+  line-height: 1.3;
+  box-shadow: 0 3px 18px #07112733;
+}

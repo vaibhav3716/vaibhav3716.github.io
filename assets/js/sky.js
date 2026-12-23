@@ -362,13 +362,24 @@
     var F = frameAt(th, currentGmst());
     var sunAlt = altOf(eph.sun, F);
     if (sunAlt > -2) {
-      // Day: face the Sun, low enough to keep the horizon and its path in view
-      // Keep the camera low so the horizon stays flat; a high Sun just sits higher in the frame
-      var alt0 = Math.max(2, Math.min(20, sunAlt - 45));
-      var t = (alt0 - 2) / 18;
-      return narrow()
-        ? { az: azOf(eph.sun, F), alt: alt0, cx: 0.62, cy: lerp(0.93, 0.86, t), kW: 0.75, kH: 0.26 }
-        : { az: azOf(eph.sun, F) - 12, alt: alt0, cx: 0.72, cy: lerp(0.8, 0.76, t), kW: 0.24, kH: 0.42 };
+      // Look between the sunrise (or sunset) direction and the meridian.
+      // Centring on the celestial equator keeps both solstices in the frame.
+      var meridian = atan2d(F.U[1], F.U[0]);
+      var morning = rev(atan2d(eph.sun[1], eph.sun[0]) - meridian) < 180;
+      var centre = vec(meridian + (morning ? 42 : -42), 0);
+      var daylight = { az: azOf(centre, F), alt: Math.max(5, Math.min(45, altOf(centre, F))),
+        cx: .5, cy: exploring ? .46 : .59, kW: Math.min(.52, .42 * H / W), kH: 0 };
+      // Keep the Sun clear of the centred biography where space permits.
+      if (!exploring && W && H) {
+        setupProjection(F, daylight);
+        var sun = project(eph.sun);
+        if (sun) {
+          var x = sun[0] / W;
+          daylight.cx += Math.max(-.18, Math.min(.18, (x < .5 ? .15 : .85) - x));
+          daylight.cy += Math.max(-.12, Math.min(.12, .45 - sun[1] / H));
+        }
+      }
+      return daylight;
     }
     // Night: face the richest part of the sky right now
     var best = 0, bestScore = -1;
@@ -394,14 +405,15 @@
   // Projection (stereographic, as planetarium software uses)
   // ---------------------------------------------------------------
   var P = { c: null, r: null, u: null, cx: 0, cy: 0, k: 1, F: null };
-  function setupProjection(F) {
-    var az = view.az * D2R, al = view.alt * D2R;
+  function setupProjection(F, camera) {
+    camera = camera || view;
+    var az = camera.az * D2R, al = camera.alt * D2R;
     var h = add(mul(F.E, Math.sin(az)), mul(F.N, Math.cos(az)));
     var c = add(mul(h, Math.cos(al)), mul(F.U, Math.sin(al)));
     var r = norm(cross(c, F.U));
     P.F = F; P.c = c; P.r = r; P.u = cross(r, c);
-    P.cx = W * view.cx; P.cy = H * view.cy;
-    P.k = Math.max(W * view.kW, H * view.kH);
+    P.cx = W * camera.cx; P.cy = H * camera.cy;
+    P.k = Math.max(W * camera.kW, H * camera.kH);
   }
   function project(v) {
     var dc = dot(v, P.c);
@@ -689,10 +701,6 @@
     // Labels: desktop only; the phone layout keeps the sky as a backdrop
     if (!narrow() || exploring) {
       var la = clamp01((night - 0.35) / 0.5);
-      if (sunP && dayA > 0.5 && sunAlt > 0) {
-        var pl = project(sunPathPoint(1.2));
-        if (pl) label(pl, "The Sun's path across the sky today", '', dayA, 'rgba(255,244,228,');
-      }
       if (moonAlt > 2 && onScreen(moonP)) label(moonP, 'Moon', Math.round(eph.moonLit * 100) + '% lit', Math.max(0.8, la));
       planetPts.forEach(function (pp) { if (pp.a > 0.4 && pp.u > 0.05) label(pp.p, pp.name, '', pp.a); });
       if (la > 0.02) {
@@ -753,26 +761,208 @@
     ctx.restore();
   }
 
-  function sunPathPoint(hoursFromNow) {
-    // The Sun carried along by Earth's rotation: a turn about the celestial pole
-    var s = eph.sun, a = -hoursFromNow * 15 * D2R, c = Math.cos(a), sn = Math.sin(a);
-    return [s[0] * c - s[1] * sn, s[0] * sn + s[1] * c, s[2]];
+  // Lesson 1.2, pp. 3–4. Hour angle is measured westward from
+  // the observer's meridian. Use the latitude of the sky in view.
+  var solarTip = document.getElementById('solar-tip');
+  var solarGuide = document.querySelector('.solar-guide');
+  var solarSummary = document.getElementById('solar-summary');
+  var tracks = [
+    { id: 'today', colour: '#ffe1a1', line: 'dashed', dash: [7, 6] },
+    { id: 'summer', colour: '#ffb193', line: 'solid', dash: [] },
+    { id: 'winter', colour: '#a3ecff', line: 'dotted', dash: [1, 6] }
+  ];
+  var pinned = null, preview = null, focused = null;
+  var pathKey = '', solarIntro = '';
+  function highlight() { return preview || focused || pinned; }
+  function describePaths() {
+    if (!solarGuide || solarGuide.hidden) return;
+    var active = highlight();
+    tracks.forEach(function (track) {
+      track.button.classList.toggle('lit', active === track);
+      track.button.setAttribute('aria-pressed', String(pinned === track));
+    });
+    var text = active ? active.summary : solarIntro;
+    if (solarSummary.textContent !== text) solarSummary.textContent = text;
   }
-  function drawSunPath(F, a) {
-    ctx.save();
-    ctx.setLineDash([6, 7]); ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(255,236,200,' + 0.75 * a + ')';
-    ctx.beginPath();
-    var started = false;
-    for (var h = -12; h <= 12; h += 0.1) {
-      var v = sunPathPoint(h);
-      var p = dot(v, F.U) > -0.01 ? project(v) : null;
-      if (!p) { started = false; continue; }
-      if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]);
+  function previewPath(track) {
+    if (track === preview) return;
+    preview = track;
+    describePaths();
+  }
+  function selectPath(track) {
+    pinned = pinned === track ? null : track;
+    describePaths();
+  }
+  if (solarGuide) {
+    tracks.forEach(function (track) {
+      var button = track.button = solarGuide.querySelector('[data-track="' + track.id + '"]');
+      button.style.setProperty('--track', track.colour);
+      button.style.setProperty('--line', track.line);
+      button.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'mouse') previewPath(track);
+      });
+      button.addEventListener('pointerleave', function () { previewPath(null); });
+      button.addEventListener('focus', function () {
+        if (button.matches(':focus-visible')) { focused = track; describePaths(); }
+      });
+      button.addEventListener('blur', function () { focused = null; describePaths(); });
+      button.addEventListener('click', function () {
+        selectPath(track);
+        if (pinned && !exploring) setExploring(true);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { pinned = focused = preview = null; clearTip(); describePaths(); }
+    });
+  }
+
+  function noonDeclination(ms, lon) {
+    // Iterate to the nearest upper transit, which can differ from 12:00.
+    var jd = julian(ms);
+    for (var i = 0; i < 2; i++) {
+      var s = ephemeris(jd).sun;
+      var hourAngle = rev(gmstDeg(jd) + lon - atan2d(s[1], s[0]) + 180) - 180;
+      jd -= hourAngle / 360;
     }
-    ctx.stroke();
+    return Math.asin(ephemeris(jd).sun[2]) * R2D;
+  }
+  function updatePaths(day, ll, t, F) {
+    if (!solarGuide) return;
+    solarGuide.hidden = !day || chosenTheme !== 'light';
+    if (solarGuide.hidden) {
+      solarTip.hidden = true;
+      pinned = preview = focused = null;
+      pathKey = '';
+      if (!exploring) canvas.style.cursor = '';
+      return;
+    }
+    var north = ll.lat >= 0;
+    var dec = noonDeclination(t, ll.lon);
+    var tilt = north ? 23.44 : -23.44;
+    var now = altOf(eph.sun, F);
+    document.getElementById('solar-now').textContent = 'Sun now ' + now.toFixed(1) + '°';
+    tracks.forEach(function (track, i) {
+      var d = [dec, tilt, -tilt][i];
+      var noon = 90 - Math.abs(ll.lat - d);
+      var value = noon.toFixed(1) + '°';
+      var month = d > 0 ? 'June' : 'December';
+      var name = i === 0 ? 'Today' : (i === 1 ? 'Summer' : 'Winter') + ' solstice (' + month + ')';
+      track.dec = d;
+      track.label = name + ' · ' + value + ' at noon';
+      track.button.querySelector('b').textContent = value;
+      track.button.setAttribute('aria-label', name + ', ' + value + ' at solar noon');
+      var side = d > ll.lat ? 'north' : 'south';
+      var position = Math.abs(d - ll.lat) < .05 ? 'directly overhead' : 'due ' + side;
+      track.summary = i === 0
+        ? 'At solar noon the Sun crosses your meridian ' + position + '. Its height depends on latitude and solar declination.'
+        : month + ' solstice · The Sun is 23.44° ' + (d > 0 ? 'north' : 'south') + ' of the celestial equator. ' +
+          (noon < 0 ? 'It stays below the horizon.' : Math.abs(ll.lat) < .05 ? 'Day and night are nearly equal here.' :
+            i === 1 ? 'This is the longest day here.' : 'This is the shortest day here.');
+    });
+    solarIntro = 'Earth’s 23.44° tilt shifts the Sun’s path through the year. Hover or tap a path to compare.';
+    if (Math.abs(Math.abs(dec) - 23.44) < .22) {
+      solarIntro = 'Today’s path nearly overlaps the ' + (dec * tilt > 0 ? 'summer' : 'winter') +
+        ' solstice. Select a path to highlight it.';
+    }
+    describePaths();
+  }
+
+  // Sample each arc once per camera change. The same geometry drives
+  // drawing and hit testing, including when the sky is panned.
+  function tracePaths(F) {
+    var liveDec = Math.asin(eph.sun[2]) * R2D;
+    var key = [W, H, view.az, view.alt, P.cx, P.cy, P.k, F.U[2].toFixed(6), liveDec, tracks[1].dec].join('/');
+    if (pathKey === key) return;
+    pathKey = key;
+    var meridian = atan2d(F.U[1], F.U[0]);
+    tracks.forEach(function (track, i) {
+      var arc = track.arc = new Path2D(), started = false;
+      var declination = i === 0 ? liveDec : track.dec;
+      for (var angle = -180; angle <= 180; angle += 1) {
+        var v = vec(meridian - angle, declination);
+        var p = dot(v, F.U) >= 0 ? project(v) : null;
+        if (!p) { started = false; continue; }
+        if (started) arc.lineTo(p[0], p[1]);
+        else arc.moveTo(p[0], p[1]);
+        started = true;
+      }
+    });
+  }
+  function drawSunPath(F, alpha) {
+    if (!solarGuide || solarGuide.hidden || travelling()) return;
+    tracePaths(F);
+    var active = highlight();
+    ctx.save();
+    ctx.lineCap = 'round';
+    function stroke(track) {
+      var lit = active === track;
+      ctx.setLineDash(track.dash);
+      ctx.lineWidth = lit ? 3 : track.id === 'today' ? 2 : 1.7;
+      ctx.globalAlpha = alpha * (lit ? 1 : active ? .35 : .84);
+      ctx.strokeStyle = 'rgba(16, 36, 75, .58)';
+      ctx.lineWidth += 2;
+      ctx.stroke(track.arc);
+      ctx.lineWidth -= 2;
+      ctx.strokeStyle = track.colour;
+      if (lit) {
+        ctx.shadowColor = track.colour;
+        ctx.shadowBlur = 12 * dpr;
+        ctx.stroke(track.arc);
+      }
+      ctx.stroke(track.arc);
+    }
+    // Leave today's dashes visible even when two paths coincide.
+    for (var i = tracks.length - 1; i >= 0; i--) if (tracks[i] !== active) stroke(tracks[i]);
+    if (active) stroke(active);
     ctx.restore();
   }
+  function pathAt(e) {
+    if (!solarGuide || solarGuide.hidden || !pathKey || travelling()) return null;
+    var q = canvasXY(e), hit = null;
+    ctx.save();
+    ctx.resetTransform();
+    ctx.setLineDash([]);
+    for (var w = 5; !hit && w <= (e.pointerType === 'touch' ? 33 : 17); w += 4) {
+      ctx.lineWidth = w;
+      hit = tracks.find(function (track) { return ctx.isPointInStroke(track.arc, q[0], q[1]); });
+    }
+    ctx.restore();
+    return hit || null;
+  }
+  // The biography overlays part of the canvas. Allow hover there too,
+  // but keep links, controls and text selection usable.
+  var skySurface = canvas.closest('.hero');
+  skySurface.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse' || !solarGuide || solarGuide.hidden) return;
+    var onSky = e.target === canvas || (e.target.closest('.hero-text') && !e.target.closest('a,button'));
+    if (!onSky || drag) {
+      if (!e.target.closest('[data-track]')) previewPath(null);
+      solarTip.hidden = true;
+      return;
+    }
+    previewPath(pathAt(e));
+    if (!exploring) canvas.style.cursor = preview ? 'pointer' : '';
+    solarTip.hidden = !preview;
+    if (preview) {
+      if (solarTip.textContent !== preview.label) solarTip.textContent = preview.label;
+      var point = canvasXY(e);
+      var left = Math.max(8, Math.min(point[0] + 14, W - solarTip.offsetWidth - 8));
+      var top = e.clientY > 150 ? point[1] - solarTip.offsetHeight - 12 : point[1] + 18;
+      solarTip.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+    }
+  });
+  function clearTip() {
+    if (!solarTip) return;
+    solarTip.hidden = true;
+    previewPath(null);
+  }
+  skySurface.addEventListener('pointerleave', clearTip);
+  window.addEventListener('scroll', clearTip, { passive: true });
+  canvas.addEventListener('click', function (e) {
+    if (exploring) return;
+    var track = pathAt(e);
+    if (track) selectPath(track);
+  });
 
   function skyline(a) {
     var r = a * D2R;
@@ -911,7 +1101,7 @@
         (theta < 90 ? (origin.mumbai ? ' IST' : '') : ' local solar time') + '. ' + left + ' of daylight left.';
     }
   }
-  function useSunBox() { return !!sunBox && (!narrow() || exploring); }
+  function useSunBox() { return !!sunBox && !narrow() && !exploring; }
 
   // Put the box beside the Sun: to the right, left, below or above it, wherever it stays on screen
   // and clear of the intro text and the buttons. Hidden if there is no such place.
@@ -951,7 +1141,7 @@
   function listJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function updateCaption() {
     if (!liveText) return;
-    if (travelling()) { liveText.textContent = tween.label || 'Travelling to the other side of Earth…'; sunInfo = null; if (sunLine) sunLine.hidden = true; placeSunBox(null); return; }
+    if (travelling()) { updatePaths(false); liveText.textContent = tween.label || 'Travelling to the other side of Earth…'; sunInfo = null; if (sunLine) sunLine.hidden = true; placeSunBox(null); return; }
     var t = Date.now(), gmst = currentGmst(), F = frameAt(theta, gmst);
     var isDay = altOf(eph.sun, F) > -0.5;
     var up = [];
@@ -960,6 +1150,7 @@
     var also = up.length ? ' Also up: ' + listJoin(up) + '.' : '';
     var ll = observerLatLon(F, gmst);
     var where = Math.abs(ll.lat).toFixed(0) + '° ' + (ll.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(ll.lon).toFixed(0) + '° ' + (ll.lon >= 0 ? 'E' : 'W');
+    updatePaths(isDay, ll, t, F);
     updateSunInfo(isDay, ll, t);
     if (artBtn) artBtn.hidden = isDay;
     if (theta < 90) {
@@ -1155,7 +1346,7 @@
     if (tween) {
       theta = tween.to;
       tween = null;
-      view = exploreFrame();
+      if (chosenTheme !== 'light') view = exploreFrame();
       updateCaption();
     }
     hideCard();
@@ -1218,7 +1409,7 @@
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag) {
-      if (exploring && e.target === canvas && e.pointerType === 'mouse') { var q = canvasXY(e); canvas.style.cursor = pick(q[0], q[1]) ? 'pointer' : 'grab'; }
+      if (exploring && e.target === canvas && e.pointerType === 'mouse') { var q = canvasXY(e); canvas.style.cursor = preview || pick(q[0], q[1]) ? 'pointer' : 'grab'; }
       return;
     }
     if (e.pointerId !== drag.id) return;
@@ -1246,18 +1437,23 @@
     if (hit) {
       showCard(hit);
       canvas.dispatchEvent(new Event('sky-object-activate', { bubbles: true }));
-    } else hideCard();
+    } else {
+      hideCard();
+      var path = pathAt(e);
+      if (path) selectPath(path);
+    }
   });
   if (resetBtn) resetBtn.addEventListener('click', function () {
     stopStick();
     manualUntil = 0; resetBtn.hidden = true; hideCard();
     var v = viewFor(theta);
-    if (exploring) { var f = exploreFrame(); f.az = v.az; f.alt = Math.min(v.alt, 40); tweenView(f, 900); } else goTo(theta, true);
+    if (exploring) { var f = exploreFrame(); f.az = v.az; f.alt = Math.min(v.alt, 45); tweenView(f, 650); } else goTo(theta, true);
   });
 
   // The sky only responds to dragging and clicking after "Explore the sky"
   // While exploring, centre the view and narrow it a little so the horizon curves evenly
   function exploreFrame() {
+    if (chosenTheme === 'light') return viewFor(theta);
     return narrow()
       ? { az: view.az, alt: Math.min(view.alt, 40), cx: 0.5, cy: 0.6, kW: 0.85, kH: 0.42 }
       : { az: view.az, alt: Math.min(view.alt, 40), cx: 0.5, cy: 0.58, kW: 0.34, kH: 0.55 };
@@ -1270,11 +1466,17 @@
     stopStick();
     drag = null;
     exploring = on;
-    if (on) { tweenView(exploreFrame(), 900); updateCaption(); }
     if (hero) {
       hero.classList.toggle('exploring', on);
       hero.querySelector('.hero-inner').inert = on;
       resize();
+    }
+    if (on) {
+      if (chosenTheme === 'light' && hero.getBoundingClientRect().top < -10) {
+        hero.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+      }
+      tweenView(exploreFrame(), 650);
+      updateCaption();
     }
     canvas.style.cursor = on ? 'grab' : '';
     if (exploreBtn) {
@@ -1300,7 +1502,7 @@
     origin = o;
     manualUntil = 0; if (resetBtn) resetBtn.hidden = true; hideCard();
     var target = thetaFor(chosenTheme), v1 = viewFor(target);
-    if (exploring) { var ef = exploreFrame(); v1 = { az: v1.az, alt: Math.min(v1.alt, 40), cx: ef.cx, cy: ef.cy, kW: ef.kW, kH: ef.kH }; }
+    if (exploring && chosenTheme !== 'light') { var ef = exploreFrame(); v1 = { az: v1.az, alt: Math.min(v1.alt, 40), cx: ef.cx, cy: ef.cy, kW: ef.kW, kH: ef.kH }; }
     flyFrom(from, target, v1, label);
   }
   function flyFrom(A, target, v1, label) {
@@ -1371,7 +1573,12 @@
   window.addEventListener('resize', function () {
     stopStick();
     clearTimeout(rt);
-    rt = setTimeout(function () { resize(); if (!tween && !exploring) view = viewFor(theta); draw(performance.now()); }, 150);
+    rt = setTimeout(function () {
+      resize();
+      if (!tween && !exploring) view = viewFor(theta);
+      if (exploring && chosenTheme === 'light') view.kW = Math.min(.52, .42 * H / W);
+      draw(performance.now());
+    }, 150);
   });
   document.addEventListener('visibilitychange', function () { update(); if (!document.hidden) recheck(); });
   if ('IntersectionObserver' in window) {
