@@ -257,7 +257,7 @@ window.createLandscape = function (ctx, reduceMotion) {
     line([-41, -9, -55, 1], lit([120, 112, 96]), .35); line([41, -9, 55, 1], lit([120, 112, 96]), .35);
     line([-26, -20, -50, 2.4], lit([120, 112, 96]), .3);
     var g = ctx.createLinearGradient(-42, 0, 42, 0);
-    g.addColorStop(0, lit(mix(shadow, canvas, clamp01(.5 - side * .6)))); g.addColorStop(.5, lit(mix(shadow, canvas, .8)));
+    g.addColorStop(0, lit(mix(shadow, canvas, clamp01(.5 - side * .6)))); g.addColorStop(.5, lit(mix(shadow, canvas, .8 - .35 * Math.cos(view.sunBearing) * light * clamp01(view.sunAlt / 3))));
     g.addColorStop(1, lit(mix(shadow, canvas, clamp01(.5 + side * .6))));
     shape(outline, g);
     // Seams run down from the peak, then the wall hangs from the eaves
@@ -372,7 +372,7 @@ window.createLandscape = function (ctx, reduceMotion) {
     }
     var far = foot(cycle + .5), near = foot(cycle), swing = Math.cos(cycle * TAU);
     pose[1] = -22.05 - .38 * Math.cos(cycle * 2 * TAU + Math.PI);
-    pose[2] = .06; pose[13] = -.02;
+    pose[2] = .06 + .018 * Math.cos(cycle * 2 * TAU + .6); pose[13] = -.02 - .02 * Math.cos(cycle * 2 * TAU + .6);
     pose[3] = far[0]; pose[4] = far[1]; pose[5] = far[2]; pose[6] = near[0]; pose[7] = near[1]; pose[8] = near[2];
     pose[9] = 1.4 + 5 * swing; pose[10] = -20.5 - 1.3 * Math.max(0, swing);
     pose[11] = 1.4 - 5 * swing; pose[12] = -20.5 - 1.3 * Math.max(0, -swing);
@@ -395,54 +395,116 @@ window.createLandscape = function (ctx, reduceMotion) {
     var top = mix(mix(her ? [172, 156, 132] : [86, 100, 112], her ? [158, 104, 84] : [186, 182, 168], warm), her ? [104, 58, 54] : [58, 72, 80], cold);
     var legs = mix(mix(her ? [70, 84, 104] : [92, 88, 80], her ? [96, 112, 130] : [142, 130, 106], warm), her ? [44, 50, 62] : [46, 50, 56], cold);
     return { her: her, top: top, legs: legs, shoe: mix([92, 72, 54], [46, 38, 34], cold), skin: her ? [170, 124, 98] : [152, 108, 84],
-      hair: her ? [44, 32, 28] : [36, 31, 30], bare: smooth(20, 23, temp), cold: cold, bulk: smooth(14, -4, temp), hot: smooth(22, 25, temp) * light };
+      hair: her ? [44, 32, 28] : [36, 31, 30], bare: smooth(20, 23, temp), cold: cold, bulk: smooth(14, -4, temp), hot: smooth(22.8, 23.1, temp) * light };
+  }
+  // A limb segment as rounded cloth: brighter on the side the light comes from
+  function sleeve(ax, ay, ra, bx, by, rb, c, sun) {
+    var d = Math.max(.01, Math.hypot(bx - ax, by - ay)), nx = (by - ay) / d, ny = -(bx - ax) / d, r = Math.max(ra, rb);
+    var toward = Math.max(-1, Math.min(1, nx * sun - ny * .75)), mx = (ax + bx) / 2, my = (ay + by) / 2;
+    var g = ctx.createLinearGradient(mx - nx * r, my - ny * r, mx + nx * r, my + ny * r);
+    g.addColorStop(0, lit(dim(c, .9 - .16 * toward))); g.addColorStop(.55, lit(c)); g.addColorStop(1, lit(dim(c, .9 + .16 * toward)));
+    limb(ax, ay, ra, bx, by, rb, g);
+  }
+  function hand(x, y, angle, size, c) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(size, size);
+    shape('M-.5 -.78Q.7 -1 1.5 -.7Q2.5 -.5 2.65 .05Q2.6 .6 1.7 .75Q.5 1 -.5 .74Z', lit(c));
+    shape('M.1 -.6Q.9 -1.35 1.6 -1.2Q1.85 -.95 1.3 -.65Z', lit(dim(c, .9)));
+    line([1.2, .1, 2.45, .12], lit(dim(c, .72)), .16);
+    ctx.restore();
   }
   function figure(q, o, held) {
-    var bulk = o.bulk, hipX = q[0], hipY = q[1], lean = q[2];
+    var bulk = o.bulk, hipX = q[0], hipY = q[1], lean = q[2], sun = q.facing * view.sunSide;
     var shoulderX = hipX + Math.sin(lean) * TORSO, shoulderY = hipY - Math.cos(lean) * TORSO;
     function leg(i, shade) {
-      var x = q[i], y = q[i + 1], pitch = q[i + 2], cloth = lit(dim(o.legs, shade)), shoe = lit(dim(o.shoe, shade));
+      var x = q[i], y = q[i + 1], pitch = q[i + 2], cloth = dim(o.legs, shade), shoe = dim(o.shoe, shade);
       var k = joint(hipX, hipY + .4, x, y, THIGH, SHIN, 1);
       ctx.save(); ctx.translate(x, y); ctx.rotate(pitch);
-      shape('M-1.7 -1.2L1.3 -1.2Q2.2 -.2 4.3 .3Q5.2 .8 5 1.6L-1.9 1.6Q-2.3 0 -1.7 -1.2Z', shoe); ctx.restore();
-      limb(hipX, hipY + .4, 2.55 + .35 * bulk, k[0], k[1], 1.85 + .3 * bulk, cloth); limb(k[0], k[1], 1.8 + .3 * bulk, x, y - .3, 1.2 + .4 * bulk, cloth);
-      faded(o.cold, function () { limb(lerp(k[0], x, .56), lerp(k[1], y, .56), 1.95, x, y - .1, 1.75, shoe); });
+      shape('M-1.75 -1.9L1.25 -1.9Q1.5 -.7 2.7 -.3Q4.7 .1 5 1.1L-1.9 1.1Q-2.2 -.4 -1.75 -1.9Z', lit(shoe));
+      shape('M-1.95 1L5.05 1L5 1.6L.6 1.6L.4 1.35L-.2 1.6L-1.9 1.6Z', lit(dim(shoe, .62))); ctx.restore();
+      sleeve(k[0], k[1], 1.85 + .3 * bulk, x - .1, y - .9, 1.5 + .3 * bulk, cloth, sun);
+      sleeve(hipX, hipY + .4, 2.6 + .35 * bulk, k[0], k[1], 1.9 + .3 * bulk, cloth, sun);
+      // Creases behind the knee and where the trouser meets the shoe
+      var bend = Math.abs((k[0] - hipX) * (y - k[1]) - (k[1] - hipY) * (x - k[0])) / (THIGH * SHIN), fold = lit(dim(cloth, .7), .3 + .5 * bend);
+      line([k[0] - 1.5, k[1] + .5, k[0] + .3, k[1] - .2], fold, .26); line([k[0] - 1.35, k[1] + 1.4, k[0] + .1, k[1] + 1], fold, .22);
+      line([x - 1.35, y - 2, x + .5, y - 1.5], fold, .24);
+      faded(o.cold, function () { limb(lerp(k[0], x, .58), lerp(k[1], y, .58), 1.95, x - .1, y - .6, 1.75, lit(shoe)); line([lerp(k[0], x, .55) - 1.8, lerp(k[1], y, .55), lerp(k[0], x, .55) + 1.8, lerp(k[1], y, .55)], lit(dim(shoe, 1.5)), .5); });
     }
     function arm(i, shade) {
-      var sx = shoulderX - .2, sy = shoulderY + 1.5, hx = q[i], hy = q[i + 1], reach = Math.hypot(hx - sx, hy - sy), most = UPPER + FORE - .1;
+      var sx = shoulderX - .3, sy = shoulderY + 1.7, hx = q[i], hy = q[i + 1], reach = Math.hypot(hx - sx, hy - sy), most = UPPER + FORE - .1;
       if (reach > most) { hx = sx + (hx - sx) * most / reach; hy = sy + (hy - sy) * most / reach; }
-      var e = joint(sx, sy, hx, hy, UPPER, FORE, -1), sleeve = lit(dim(o.top, shade)), skin = lit(dim(mix(o.skin, [52, 48, 48], o.cold), shade));
-      var bareArm = lit(dim(mix(o.top, o.skin, o.bare), shade));
-      limb(e[0], e[1], 1.2 + .5 * bulk, hx, hy, .85 + .55 * bulk, bareArm);
-      oval(hx + (hx - e[0]) * .1, hy + (hy - e[1]) * .1, 1.15 + .2 * bulk, 1 + .2 * bulk, skin);
-      limb(sx, sy, 1.75 + .55 * bulk, lerp(sx, e[0], 1 - .3 * o.bare), lerp(sy, e[1], 1 - .3 * o.bare), 1.4 + .5 * bulk, sleeve);
+      var e = joint(sx, sy, hx, hy, UPPER, FORE, -1), cloth = dim(o.top, shade), skin = dim(mix(o.skin, [52, 48, 48], o.cold), shade);
+      var wrist = [lerp(e[0], hx, .86), lerp(e[1], hy, .86)], roll = 1 - .62 * o.bare, cuff = [lerp(e[0], wrist[0], roll), lerp(e[1], wrist[1], roll)];
+      hand(wrist[0], wrist[1], Math.atan2(hy - e[1], hx - e[0]) + .12, .84 + .2 * bulk, skin);
+      sleeve(e[0], e[1], 1.15, wrist[0], wrist[1], .72, skin, sun);
+      sleeve(e[0], e[1], 1.35 + .5 * bulk, cuff[0], cuff[1], lerp(1.02, 1.28, o.bare) + .5 * bulk, cloth, sun);
+      sleeve(sx, sy, 1.95 + .5 * bulk, e[0], e[1], 1.4 + .5 * bulk, cloth, sun);
+      var dx = cuff[0] - e[0], dy = cuff[1] - e[1], d = Math.max(.1, Math.hypot(dx, dy)), r = lerp(.72, .95, o.bare) + .5 * bulk;
+      line([cuff[0] + dy / d * r, cuff[1] - dx / d * r, cuff[0] - dy / d * r, cuff[1] + dx / d * r], lit(dim(cloth, 1.06)), .6);
+      line([e[0] - .9, e[1] - .5, e[0] + .5, e[1] - .1], lit(dim(cloth, .7), .5), .24);
     }
-    arm(9, .74); leg(3, .76); leg(6, 1);
-    // Trunk
-    ctx.save(); ctx.translate(hipX, hipY); ctx.rotate(lean); ctx.scale(1 + .3 * bulk, 1);
-    var g = ctx.createLinearGradient(-3.4, 0, 3.4, 0), facing = q.facing * view.sunSide;
-    g.addColorStop(0, lit(dim(o.top, .84 - .12 * facing))); g.addColorStop(1, lit(dim(o.top, .96 + .1 * facing)));
-    shape('M-2.5 1.6C-3 -2 -2.6 -4.4 -3 -8Q-3.1 -12 -1.5 -13.2Q.2 -13.9 1.6 -12.8C3.2 -11 3.3 -8 2.7 -4.6Q2.5 -1.6 2.7 1.6Q0 2.6 -2.5 1.6Z', g);
+    arm(9, .74); leg(3, .74); leg(6, 1);
+    // Trunk: chest, waist, collar, and folds where the body bends
+    ctx.save(); ctx.translate(hipX, hipY); ctx.rotate(lean); ctx.scale(1 + .3 * bulk + (q.breath || 0), 1);
+    var g = ctx.createLinearGradient(-3.4, 0, 3.4, 0);
+    g.addColorStop(0, lit(dim(o.top, .84 - .16 * sun))); g.addColorStop(.6, lit(dim(o.top, .97))); g.addColorStop(1, lit(dim(o.top, .96 + .14 * sun)));
     var hem = o.cold * smooth(-15, -19, hipY);
-    if (hem > .02) shape('M-2.6 0L-2.9 6Q0 7 2.9 5.8L2.7 0Z', lit(dim(o.top, .9), hem));
+    if (hem > .02) shape('M-2.6 0L-3 6.4Q0 7.4 3 6.2L2.7 0Z', lit(dim(o.top, .88), hem));
+    shape(o.her ? 'M-2.4 1.9C-2.7 -1 -2 -3.6 -2.7 -7.6Q-3 -11.4 -1.5 -12.7Q.1 -13.5 1.3 -12.6C2.3 -11.4 3.4 -9.6 3 -8.2C2.4 -6 1.9 -4.4 2.1 -2.4Q2.3 0 2.6 1.9Q0 2.8 -2.4 1.9Z'
+      : 'M-2.6 1.9C-3 -1.6 -2.7 -4.4 -3.2 -8Q-3.4 -11.8 -1.8 -12.9Q.1 -13.7 1.6 -12.7C3.2 -11 3.4 -8.4 2.9 -5Q2.6 -1.8 2.8 1.9Q0 2.8 -2.6 1.9Z', g);
+    var crease = lit(dim(o.top, .68), .55), slump = clamp01((-hipY - 14) / -4 + 1);
+    line([-1.9, -2.6, .3, -1.7], crease, .24); line([-2.2, -4.4, -.7, -3.7], crease, .2); line([2, -3.6, .7, -2.5], crease, .22);
+    if (slump) line([2.2, -1.1, .2, -.2], lit(dim(o.top, .66), .6 * slump), .28);
+    line([-2.5, 1.3, 0, 2, 2.6, 1.3], lit(dim(o.top, .72), .7), .3);
+    if (!o.her) line([2.05, -11.6, 2.75, -7.6, 2.35, -3], lit(dim(o.top, .74), .6), .24);
     ctx.restore();
-    // Head
-    ctx.save(); ctx.translate(shoulderX + Math.sin(lean) * .6 + .2, shoulderY - .4); ctx.rotate(lean * .55 + q[13] * .5);
-    limb(0, .4, 1.35, .3, -2.4, 1.2, lit(dim(o.skin, .86)));
-    faded(o.cold, function () { oval(-1.6, .2, 2.4, 1.6, lit([150, 136, 116]), .3); limb(-.9, -.7, 1.35, 1.5, -.4, 1.35, lit(o.her ? [176, 160, 134] : [118, 66, 52])); });
-    ctx.translate(.5, -5); ctx.rotate(q[13] * .7 + lean * -.25);
-    if (o.her) shape('M-1 -3.4Q-3.4 -2.6 -3 .4Q-3 3.6 -3.8 7Q-2.4 9.4 -1.2 7.2Q-.4 4 -.2 1Z', lit(dim(o.hair, .9)));
-    shape('M-1.7 2.4L-2.1 .2C-2.7 -2.3 -1.1 -3.4 .4 -3.3C1.8 -3.2 2.4 -2.2 2.25 -1.1L2.35 -.5L2.95 .4L2.4 .65L2.5 1.2L2.25 1.5L2.2 2.1C1.9 2.9 1.1 2.9 .4 2.6Q-.8 3 -1.7 2.4Z', lit(o.skin));
-    if (o.her) shape('M2 -2Q1.8 -3.9 0 -3.8Q-2.7 -3.6 -2.7 -.6Q-2.6 1.6 -1.2 2.6Q-.2 .8 -.1 -.6Q1 -1 2 -2Z', lit(o.hair));
-    else {
-      shape('M2.2 -1.6Q2.2 -3.8 .2 -3.8Q-2.6 -3.7 -2.6 -.8Q-2.5 .6 -1.9 1.5L-1 1.2L-.7 -.5Q-.1 -1.5 .8 -1.7Z', lit(o.hair));
-      shape('M-.7 .3Q-.4 1.4 1 1.35L2.4 1.5Q2.5 3.1 1.1 3Q-.9 2.9 -1.2 1.4Z', lit(mix(o.skin, o.hair, .8)));
+    // Neck, collar and head
+    ctx.save(); ctx.translate(shoulderX + Math.sin(lean) * .5 + .15, shoulderY - .1); ctx.rotate(lean * .55 + q[13] * .5);
+    limb(-.35, .4, o.her ? 1.25 : 1.6, .25, -2.2, o.her ? 1.05 : 1.35, lit(dim(o.skin, .8)));
+    shape('M-1.9 -.9Q-.4 .1 1.5 -.7L2.1 1.2Q.6 .7 -.4 1.2Q-1.6 .9 -2.1 .4Z', lit(dim(o.top, o.her ? 1.08 : 1.12)));
+    faded(o.cold, function () {
+      oval(-1.6, .4, 2.5, 1.6, lit([150, 136, 116]), .3);
+      var wool = o.her ? [176, 160, 134] : [118, 66, 52];
+      limb(-1, -.7, 1.45, 1.5, -.3, 1.35, lit(wool)); line([-1.8, -.6, 0, -.1, 2.2, -.2], lit(dim(wool, .74), .7), .28);
+      shape('M1 .2L2.6 .1L2.9 4.4L1.5 4.5Z', lit(dim(wool, .92)));
+    });
+    ctx.translate(.35, -4.4); ctx.rotate(q[13] * .7 + lean * -.25); ctx.scale(.94, .94);
+    var hair = lit(o.hair), shine = lit(mix(o.hair, [150, 122, 98], .3), .4), sway = q.sway || 0;
+    if (o.her) {
+      ctx.fillStyle = lit(dim(o.hair, .86)); ctx.beginPath(); ctx.moveTo(-1, -3.3); ctx.quadraticCurveTo(-3.5, -2.4, -3.1, .8);
+      ctx.bezierCurveTo(-3.1, 3.2, -4 + sway * .4, 5.4, -3.6 + sway, 8.2); ctx.quadraticCurveTo(-2.4 + sway, 9.6, -1.5 + sway, 8);
+      ctx.bezierCurveTo(-.9 + sway * .5, 5.6, -.5, 3.6, -.3, .6); ctx.closePath(); ctx.fill();
+      line([-2.7, 1, -2.9 + sway * .3, 4.4, -2.7 + sway, 7.6], shine, .2); line([-1.8, 2, -1.9 + sway * .3, 5, -2 + sway, 8], shine, .18);
+    }
+    var face = ctx.createLinearGradient(-2, 0, 3, 0);
+    face.addColorStop(0, lit(dim(o.skin, .88 - .1 * sun))); face.addColorStop(1, lit(dim(o.skin, 1.03 + .08 * sun)));
+    shape(o.her ? 'M-1.5 2.2C-2.7 1.2 -2.9 -1.4 -1.9 -2.5C-.9 -3.5 1.1 -3.5 1.85 -2.4C2.2 -1.9 2.22 -1.4 2.1 -.95L2.12 -.7Q2.4 -.1 2.85 .3Q2.86 .56 2.42 .64L2.32 .84Q2.66 1 2.6 1.2L2.4 1.3Q2.62 1.42 2.5 1.62L2.3 1.8Q2.4 2.2 2.02 2.56C1.5 2.8 .9 2.5 .1 1.95Q-.6 2.4 -1.5 2.2Z'
+      : 'M-1.5 2.4C-2.7 1.2 -2.9 -1.4 -1.9 -2.5C-.9 -3.5 1.1 -3.5 1.9 -2.4C2.25 -1.9 2.34 -1.4 2.3 -1L2.2 -.7Q2.55 -.1 3.02 .36Q3.02 .64 2.55 .7L2.44 .88Q2.7 1.04 2.62 1.22L2.44 1.33Q2.64 1.46 2.54 1.68L2.38 1.88Q2.6 2.4 2.24 2.84C1.7 3.14 1 2.8 .1 2.3Q-.6 2.7 -1.5 2.4Z', face);
+    // Eye, brow and ear
+    var closed = q.blink || 0;
+    if (closed < .5) { oval(1.66, -.5, .36, .2, lit([226, 220, 210])); oval(1.8, -.5, .17, .2, lit([46, 34, 28])); }
+    line([1.26, -.62 + .12 * closed, 1.7, -.76 + .3 * closed, 2.02, -.56 + .1 * closed], lit(dim(o.skin, .4)), .17);
+    line([1.1, -1.12, 1.6, -1.36, 2.12, -1.2], lit(mix(o.skin, o.hair, .82)), o.her ? .2 : .32);
+    line([2.02, 1.32, 2.5, 1.3], lit(dim(o.her ? [176, 98, 84] : o.skin, .78)), .24);
+    oval(-.5, .06, .46, .74, lit(dim(o.skin, .92))); line([-.6, -.34, -.24, -.1, -.5, .42], lit(dim(o.skin, .66)), .15);
+    if (o.her) {
+      shape('M1.95 -2.1Q1.3 -3.95 -.4 -3.86Q-2.95 -3.6 -3.05 -.6Q-3.05 1.6 -1.6 3Q-.7 2.2 -.92 .9Q-1.2 -.3 -.3 -.86Q1.2 -1.1 1.95 -2.1Z', hair);
+      line([1.2, -2.5, -.6, -2.3, -1.9, -.6, -1.9, 1.4], shine, .2); line([.6, -3.2, -1.2, -2.8, -2.4, -1], shine, .18);
+    } else {
+      shape('M2.02 -1.85Q2.3 -3 1.5 -3.5Q.4 -4.1 -.9 -3.8Q-2.9 -3.2 -2.9 -.8Q-2.8 .8 -1.9 1.8L-1.2 1.2Q-1.3 -.2 -.6 -.8L-.1 -.5L.1 .3L.4 -.9Q.9 -1.7 2.02 -1.85Z', hair);
+      line([1.4, -2.7, .2, -3.1, -1.2, -2.7], shine, .2); line([-.2, -2.2, -1.5, -1.8, -2.2, -.4], shine, .18);
+      // A trimmed beard follows the jaw
+      shape('M-.1 .2Q.1 1 1 1.12L2.1 .86L2.54 .84Q2.72 1.05 2.5 1.16L1.9 1.24L1.9 1.44L2.5 1.44Q2.7 2.4 2.26 2.95C1.7 3.26 .9 2.95 .1 2.45Q-.5 1.6 -.5 .7Z', lit(mix(o.skin, o.hair, .78)));
     }
     faded(o.cold, function () {
-      shape('M2.3 -1.6Q2.3 -4.3 -.1 -4.3Q-2.9 -4.2 -2.75 -.8Z', lit(o.her ? [186, 172, 148] : [66, 74, 72]));
-      line([-2.35, -1.15, 1.95, -1.75], lit(o.her ? [168, 153, 128] : [54, 61, 60]), 1.15);
+      var wool = o.her ? [186, 172, 148] : [66, 74, 72];
+      shape('M2.35 -1.6Q2.4 -4.4 -.2 -4.4Q-3.2 -4.3 -3.05 -.6Z', lit(wool));
+      [-1.9, -1, 0, .9, 1.7].forEach(function (x) { line([x * .8 - .2, -4 + Math.abs(x) * .3, x, -1.7], lit(dim(wool, .8), .6), .17); });
+      line([-2.65, -.85, 1.98, -1.7], lit(dim(wool, .86)), 1.2);
     });
-    if (o.her) faded(o.hot, function () { shape('M-5 -1Q-.4 -3.4 5 -2.5Q2.6 -2.9 2 -3.4Q1.6 -5.2 -.2 -5.1Q-2.4 -4.9 -2.6 -2.7Q-4 -2 -5 -1Z', lit([190, 168, 126])); });
+    if (o.her) faded(o.hot, function () {
+      shape('M-5.2 -1.1Q-.4 -3.3 5 -2.3Q2.8 -2.9 2.1 -3.3Q1.7 -5.3 -.2 -5.2Q-2.6 -5 -2.9 -2.6Q-4.2 -2 -5.2 -1.1Z', lit([190, 168, 126]));
+      line([-2.85, -2.5, -.3, -3.4, 2.1, -3.2], lit([92, 72, 56]), .6);
+    });
     ctx.restore();
     if (held) held();
     arm(11, 1);
@@ -453,6 +515,7 @@ window.createLandscape = function (ctx, reduceMotion) {
     if (k < 1) puff(x + 5.5 * k, y - 1.6 * k, 1.4 + 3.6 * k, [226, 232, 242], (.2 + .2 * light) * cold * Math.sin(Math.PI * Math.sqrt(k)));
   }
   // An occasional action: rises and falls over `length` once in every `period`
+  function blink(t, offset) { return (t + offset) % 4700 < 130 ? 1 : 0; }
   function now(t, period, length, offset) {
     var k = ((t + offset) % period) / length;
     return k > 1 ? 0 : smooth(0, .22, k) * (1 - smooth(.76, 1, k));
@@ -496,20 +559,38 @@ window.createLandscape = function (ctx, reduceMotion) {
     var herDepth = 9 * Math.sin(Math.PI * stroke), pole = smooth(14.4, 14.5, c.temp), open = part(.75, .84) * smooth(14.6, 17, c.temp), fire = smooth(14, 11.5, c.temp);
     var feels = c.temp - 4.5 * (1 - light), his = outfit(false, feels), hers = outfit(true, feels);
 
-    // Shadows point away from the Sun as seen from this camera and shorten as it climbs.
-    // Towards the viewer is down the screen, foreshortened by the low viewpoint.
-    var sun = clamp01(view.sunAlt / 3), length = Math.min(1.7, 1 / Math.tan(Math.max(3, view.sunAlt) * D2R));
-    var sx = -Math.sin(view.sunBearing) * length, sy = Math.max(-.1, Math.min(.24, Math.cos(view.sunBearing) * length * .2));
+    // Shadows on flat ground. The Sun's bearing is measured from the line of sight to the camp, so a
+    // shadow runs directly away from it, and it is as long as the object's height divided by tan(altitude).
+    var sun = clamp01(view.sunAlt / 3), length = 1 / Math.tan(Math.max(9, view.sunAlt) * D2R);
+    var awayX = -Math.sin(view.sunBearing), awayZ = Math.cos(view.sunBearing);
     var ink = mix([14, 20, 26], [70, 92, 130], c.snow * .6);
-    function cast(points) {
-      ctx.fillStyle = css(ink, .3 * sun); ctx.beginPath();
-      points.forEach(function (p) { ctx.lineTo(p[0] + p[1] * sx, p[1] * sy + 1); }); ctx.closePath(); ctx.fill();
+    // The camp is drawn almost side-on, so depth is foreshortened to .15. Away from the viewer it closes on the horizon.
+    function onGround(x, depth, dx, dz) {
+      var room = 12 + depth, down = dz * .15;
+      return screenPoint(x + dx * (1 + dz / 900), 0, depth + .8 + (down < 0 ? room / (1 - down / room) - room : down));
     }
-    function ground(w) { oval(0, 1, w, w * .13, css(ink, .2 + .14 * light)); }
+    // Outline of a rounded object, given as [height, radius] rings: join the shadows of neighbouring rings
+    function cast(x, depth, rings) {
+      if (!sun) return;
+      for (var i = 1; i < rings.length; i++) for (var j = 0; j <= 20; j++) {
+        var ring = rings[j <= 10 ? i : i - 1], along = ring[0] * length, a = Math.atan2(awayZ, awayX) + (j <= 10 ? -Math.PI / 2 + Math.PI * j / 10 : Math.PI / 2 + Math.PI * (j - 11) / 9);
+        var p = onGround(x, depth, awayX * along + Math.cos(a) * ring[1], awayZ * along + Math.sin(a) * ring[1]);
+        if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+      }
+    }
+    function ground(w) { oval(0, 1, w, w * .13, css(ink, .2 - .06 * sun)); }
+    var STANDING = [[0, 2.4], [12, 2.6], [21, 3.2], [33, 3.4], [36, 1.8], [41, 1.9]], SITTING = [[0, 3], [11, 6.5], [15, 5], [26, 3.2], [33, 1.9]], CHAIR = [[0, 6], [11, 7], [23, 5.5]];
+    ctx.fillStyle = css(ink, .34 * sun); ctx.beginPath();
+    cast(-42, 0, [[0, 42], [9, 41], [24, 20], [54, .5]]);
+    [-110, 57, 96].forEach(function (x) { cast(x, 0, CHAIR); });
+    if (pole) { cast(77, 0, [[0, .6], [60, .6]]); cast(77, 0, [[48, 3 + 43 * open], [61, 2]]); }
+    if (inside < .5) cast(himX, 0, himSit > .5 ? SITTING : STANDING);
+    cast(herX, herDepth, herSit > .5 ? SITTING : STANDING);
+    ctx.fill();
 
-    at(-42, 0, function () { ground(48); if (sun) cast([[-42, 0], [-41, 9], [0, 54], [41, 9], [42, 0]]); });
-    [-110, 57, 96].forEach(function (x) { at(x, 0, function () { ground(9); if (sun) cast([[-8, 0], [-11, 23], [7, 11], [7, 0]]); }); });
-    faded(pole, function () { at(77, 0, function () { ground(3); if (sun) { cast([[-.7, 0], [-.7, 60], [.7, 60], [.7, 0]]); oval(50 * sx, 50 * sy + 1, 45 * open, 6.5 * open, css(ink, .26 * sun)); } }); });
+    at(-42, 0, function () { ground(48); });
+    [-110, 57, 96].forEach(function (x) { at(x, 0, function () { ground(9); }); });
+    faded(pole, function () { at(77, 0, function () { ground(3); }); });
     drawTufts(c);
     at(-42, 0, function () { drawTent(c); });
     [-110, 57, 96].forEach(function (x) { at(x, 0, drawChair); });
@@ -527,6 +608,11 @@ window.createLandscape = function (ctx, reduceMotion) {
       if (himSit) {
         var sip = now(t, 15000, 3600, 9000) * himSit, seat = SIT.slice();
         seat[2] += .008 * calm; seat[11] = lerp(-.2, -6.6, sip); seat[12] = lerp(-16.2, -28.2, sip); seat[13] = -.12 * sip + .12 * now(t, 19000, 6000, 1000);
+        // He listens: a nod with the music, a look at the player, a shift in the chair, a word now and then
+        var chat = now(t, 27000, 5200, 2000) * (1 - sip) * himSit, shift = now(t, 41000, 9000, 20000);
+        seat[13] += (.035 * Math.sin(t * .0056) - .07 * chat) * (1 - sip); seat[2] += .07 * shift; seat[0] += .5 * shift;
+        seat[9] = lerp(seat[9], 5.4 + .8 * Math.sin(t * .004), chat); seat[10] = lerp(seat[10], -20.5 - 1.1 * Math.sin(t * .0051 + 1), chat);
+        seat[8] = -.16 * Math.max(0, Math.sin(t * .0056)) * (1 - chat);
         him = rise(seat, him, 1 - himSit);
       }
     }
@@ -536,9 +622,8 @@ window.createLandscape = function (ctx, reduceMotion) {
     him = wave(him, waving.him * (1 - himWalk) * (1 - work) * (1 - pack + himSit), t);
     if (inside < .99) faded(1 - inside, function () {
       at(himX, 0, function () {
-        if (sun && !himSit) cast([[-2, 0], [-2.6, 32], [0, 40], [2.6, 32], [2, 0]]);
         ground(6);
-        ctx.scale(himFace, 1); him.facing = Math.sign(himFace);
+        ctx.scale(himFace, 1); him.facing = Math.sign(himFace); him.breath = .012 * calm; him.blink = blink(t, 0);
         figure(him, his, himSit > .5 && waving.him < .5 ? function () { drawMug(him, c, t); } : carrying && pack === 1 ? function () { drawScope(3.6, -28, 1, 1); } : null);
         if (c.temp < 5) breath(t, him[0] + 6 + 14 * Math.sin(him[2]), him[1] - 18, his.cold);
       });
@@ -550,16 +635,16 @@ window.createLandscape = function (ctx, reduceMotion) {
     var beat = t * .0056, play = clamp01(herSit), strum = Math.sin(beat) + .35 * Math.sin(beat * 2 + 1), her = PLAY.slice();
     var chord = 1.7 * (smooth(.4, .6, .5 + .5 * Math.sin(t * .0009)) - .5), glance = now(t, 21000, 5000, 13000);
     her[2] += .012 * Math.sin(beat * .5); her[12] += 1.05 * strum; her[11] += .35 * strum; her[9] += chord; her[10] -= chord * .22;
-    her[13] += .03 * Math.sin(beat * .5 + .6) - .24 * glance;
+    her[13] += .03 * Math.sin(beat * .5 + .6) - .24 * glance; her[8] = -.2 * Math.max(0, Math.sin(beat));
     var upright = blend(STAND, walking(stroke * 206), herWalk).slice();
     upright[11] = 1.8 + (upright[11] - 1.2) * .4; upright[12] = -20.8;              // the guitar steadies that arm
     her = play ? rise(her, upright, 1 - play) : upright;
     var gx = lerp(her[11] + .4, -4.2, play), gy = lerp(her[12] + 9.4, -17.2, play), turn = lerp(-1.5, -.24, play);
     her = wave(her, waving.her * play * (progress === target ? 1 : 0), t);
     at(herX, herDepth, function () {
-      if (sun && play < .5) cast([[-2, 0], [-2.6, 32], [0, 40], [2.6, 32], [2, 0]]);
       ground(6);
-      ctx.scale(herFace, 1); her.facing = Math.sign(herFace);
+      ctx.scale(herFace, 1); her.facing = Math.sign(herFace); her.breath = .012 * Math.sin(t * .0018 + 1); her.blink = blink(t, 1700);
+      her.sway = .25 * Math.sin(t * .0011) + .5 * herWalk * Math.sin(stroke * 206 / 27 * 2 * TAU) - .5 * herWalk;
       figure(her, hers, function () {
         drawGuitar(gx, gy, turn);
         if (play > .5) oval(her[9], her[10] + .3, .95, 1.2, lit(mix(hers.skin, [52, 48, 48], hers.cold)));
@@ -601,7 +686,7 @@ window.createLandscape = function (ctx, reduceMotion) {
     // Which camp belongs under this sky: the day one or the night one
     settle: function (day, at) { target = day ? 1 : 0; if (at) progress = target; },
     moving: function () { return progress !== target; },
-    // frame: { W, H, t, sunAlt, sunBearing, haze, ground, climate, point, onScreen, lens, radius, cx, center, camp, scale, greet }
+    // frame: { W, H, t, sunAlt, sunBearing (from the line of sight to the camp), haze, ground, climate, point, onScreen, lens, radius, cx, center, camp, scale, greet }
     draw: function (frame) {
       view = frame;
       light = clamp01((view.sunAlt + 8) / 14);

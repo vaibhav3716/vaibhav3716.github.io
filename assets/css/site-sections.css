@@ -907,7 +907,7 @@
   border-radius: 50%; background: transparent; cursor: pointer; z-index: 3;
 }
 .friend span {
-  position: absolute; left: 50%; bottom: var(--rise); width: max-content; max-width: 190px;
+  position: absolute; left: 50%; bottom: var(--rise); width: max-content; max-width: min(256px, 80vw); text-align: left; text-wrap: pretty;
   transform: translate(calc(-50% + var(--bubble-x)),5px); opacity: 0; pointer-events: none;
   background: rgba(12,20,36,.9); color: #eef2fa; border-radius: .5rem; padding: 6px 11px;
   font: 500 14px/1.35 var(--serif); box-shadow: 0 4px 18px #09152740;
@@ -947,4 +947,93 @@
 @media (max-height:600px) and (max-width:599px) {
   #home.exploring .sun-box .sun-box-zone, #home.exploring .sun-box-bar { display:none; }
   #home.exploring .latitude-panel { top: 84px; }
+}
+
+/* Home page: the sky controls and caption stay inside the first screen on laptops and desktops.
+   They sit at the same edges as in the explorer, in the free space beside the introduction. */
+@media (min-width: 720px) and (orientation: landscape) and (min-height: 501px), (min-width: 1320px) {
+  .landing-page #home:not(.exploring) {
+    grid-template-rows: 1fr;
+    padding-bottom: 1.25rem;
+  }
+  #home:not(.exploring) .hero-inner { grid-area: 1 / 1; }
+  #home:not(.exploring) .sky-bar {
+    grid-area: 1 / 1;
+    position: sticky;
+    align-self: end;
+    bottom: 1.25rem;
+    width: auto;
+    max-width: none;
+    margin-inline: var(--frame);
+    justify-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    pointer-events: none;
+  }
+  #home:not(.exploring) .sky-bar > * { pointer-events: auto; }
+  #home:not(.exploring) .sky-caption {
+    max-width: 16.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-size: .84rem;
+    line-height: 1.4;
+    text-wrap: balance;
+    text-shadow: 0 1px 4px #07132c, 0 0 10px #07132c;
+  }
+  #home:not(.exploring) .sky-cap-hint { margin-top: .3rem; opacity: .85; }
+}
+/* Narrower windows have no room beside the text, so they go under the header. */
+@media (min-width: 720px) and (max-width: 1179.98px) and (orientation: landscape) and (min-height: 501px) {
+  #home:not(.exploring) .sky-bar {
+    position: absolute;
+    grid-area: auto;
+    inset: calc(var(--header-top) + var(--header-h) + .75rem) 0 auto auto;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  #home:not(.exploring) .sky-caption { max-width: 11.5rem; }
+  #home:not(.exploring) .sky-cap-hint { display: none; }
+}
+
+/* Shown when the day and night button is used where the Sun never rises or never sets */
+.sky-notice {
+  position: absolute; z-index: 6; top: 96px; left: 50%;
+  width: min(27rem, calc(100% - 2.5rem)); padding: .8rem 1.1rem;
+  border: 1px solid #ffdb8e66; border-radius: 1.1rem; background: rgba(8, 19, 39, .93); color: #eef2fa;
+  font-size: .9rem; line-height: 1.4; text-align: center; text-wrap: balance; box-shadow: 0 7px 28px #03112840;
+  transform: translate(-50%, -6px); opacity: 0; visibility: hidden; pointer-events: none;
+}
+.sky-notice.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.sky-notice strong { display: block; margin-bottom: .2rem; color: #ffe2a9; font-weight: 600; }
+.sky-notice span { display: block; }
+@media (max-width: 819px) { .sky-notice { top: 196px; } }
+@media (max-height: 500px) { .sky-notice { top: 76px; font-size: .82rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sky-notice { transition: opacity .25s ease, transform .25s ease-out, visibility .25s; }
+}
+
+/* The daylight box, camp, controls and caption share the header's left and right edges. */
+.landing-page #home { --frame: max(var(--gutter), (100% - var(--max)) / 2); }
+#home:not(.exploring) .sun-box { left: var(--frame); }
+/* By day the shade behind the text is wide and even, with an opening around the Sun. */
+@media (min-width: 1180px) {
+  :root[data-theme="light"] .landing-page .hero-scrim {
+    background: radial-gradient(ellipse 72% 84% at 50% 46%, rgba(10, 20, 42, .5), rgba(10, 20, 42, .43) 30%, rgba(10, 20, 42, .27) 58%, rgba(10, 20, 42, .1) 82%, transparent 100%),
+      linear-gradient(0deg, rgba(7, 11, 23, .82), transparent 34%);
+  }
+}
+@media (min-width: 720px) {
+  :root[data-theme="light"] .landing-page .hero-scrim {
+    -webkit-mask-image: radial-gradient(circle 24rem at var(--sun-at, -900px -900px), transparent 12%, rgba(0, 0, 0, .55) 48%, #000 100%);
+    mask-image: radial-gradient(circle 24rem at var(--sun-at, -900px -900px), transparent 12%, rgba(0, 0, 0, .55) 48%, #000 100%);
+  }
+}
+/* The caption is plain text on the sky at every size. */
+.landing-page #home .sky-caption {
+  border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  text-shadow: 0 1px 4px #07132c, 0 0 10px #07132c;
 }

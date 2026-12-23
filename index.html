@@ -46,7 +46,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223polar">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223camp">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -106,8 +106,10 @@
   <main id="main">
     <section class="hero" id="home" aria-labelledby="hero-name">
       <canvas class="sky" aria-hidden="true"></canvas>
-      <button type="button" class="friend" id="camper" aria-label="Greet the camper"><span>Hello!</span></button>
-      <button type="button" class="friend" id="guitarist" aria-label="Greet the guitarist"><span>What a beautiful starry sky!</span></button>
+      <button type="button" class="friend" id="camper" aria-label="Greet the camper"><span></span></button>
+      <button type="button" class="friend" id="guitarist" aria-label="Greet the guitarist"><span></span></button>
+      <p class="visually-hidden" id="camp-said" aria-live="polite"></p>
+      <div class="sky-notice" id="sky-notice" role="status"><strong></strong><span></span></div>
       <div class="latitude-panel">
         <label for="latitude"><span>North Pole</span><output id="latitude-value" for="latitude"></output><span>South Pole</span></label>
         <input type="range" min="-90" max="90" step=".5" value="-19" id="latitude" aria-label="Observer latitude from North Pole through Equator to South Pole">
@@ -356,8 +358,9 @@
 
   <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 
-  <script src="assets/js/landscape.js?v=20261223seasons" defer></script>
-  <script src="assets/js/sky.js?v=20261223seasons" defer></script>
+  <script src="assets/js/campfire.js?v=20261223camp" defer></script>
+  <script src="assets/js/landscape.js?v=20261223camp" defer></script>
+  <script src="assets/js/sky.js?v=20261223camp" defer></script>
   <script src="assets/js/orbits.js?v=20261109a" defer></script>
   <script src="assets/js/site.js?v=20261223mumbai" defer></script>
   <script src="assets/js/click-audio.js?v=20261211controls" defer></script>
