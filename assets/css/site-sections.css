@@ -831,7 +831,7 @@
 #solar-tip span { display: block; }
 #solar-tip p { color: #dce7f8; margin: .42rem 0 0; font-size: inherit; line-height: inherit; }
 @media (max-width: 719.98px) {
-  #solar-tip { width: min(14rem, 68%); padding: .62rem .8rem; font-size: .84rem; line-height: 1.2; }
+  #solar-tip { width: min(14rem, 64%); padding: .62rem .8rem; font-size: .84rem; line-height: 1.2; }
 }
 @media (max-width: 719.98px) {
   [data-theme="dark"] .landing-page .hero:not(.exploring) .hero-inner { padding-bottom: 5.5rem; }
