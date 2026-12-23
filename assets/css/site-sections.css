@@ -833,3 +833,7 @@
 @media (max-width: 719.98px) {
   #solar-tip { width: min(14rem, 68%); padding: .62rem .8rem; font-size: .84rem; line-height: 1.2; }
 }
+@media (max-width: 719.98px) {
+  [data-theme="dark"] .landing-page .hero:not(.exploring) .hero-inner { padding-bottom: 5.5rem; }
+  #solar-tip .solar-duration { font-size: .95em; }
+}

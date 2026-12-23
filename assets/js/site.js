@@ -490,6 +490,18 @@
   if (hereBtn) {
     var usingHere = false;
     var hereLabel = hereBtn.querySelector('span');
+    function applyPlace(coords) {
+      window.Sky.useLocation(coords.latitude, coords.longitude);
+      usingHere = true;
+      hereLabel.textContent = 'Back to Mumbai';
+      hereBtn.setAttribute('aria-pressed', 'true');
+    }
+    function syncPlace() {
+      var coords = window.DayNight && window.DayNight.sharedPlace && window.DayNight.sharedPlace();
+      if (coords && window.Sky && !usingHere && !hereBtn.hasAttribute('aria-busy')) applyPlace(coords);
+    }
+    document.addEventListener('sky-location-ready', syncPlace);
+    syncPlace();
     if (!('geolocation' in navigator)) hereBtn.hidden = true;
     hereBtn.addEventListener('click', function () {
       if (!window.Sky) return;
@@ -503,12 +515,8 @@
       hereLabel.textContent = 'Finding you…';
       navigator.geolocation.getCurrentPosition(function (pos) {
         hereBtn.removeAttribute('aria-busy');
-        // Rounded to about 10 km: plenty for the sky, and it never leaves the page
-        var lat = Math.round(pos.coords.latitude * 10) / 10, lon = Math.round(pos.coords.longitude * 10) / 10;
-        // First the theme turns to day or night where the visitor is, then the sky turns to their own
-        if (window.DayNight) window.DayNight.follow(lat, lon, hereBtn);
-        window.Sky.useLocation(lat, lon); usingHere = true;
-        hereLabel.textContent = 'Back to Mumbai'; hereBtn.setAttribute('aria-pressed', 'true');
+        if (window.DayNight) window.DayNight.follow(pos.coords.latitude, pos.coords.longitude, hereBtn);
+        applyPlace(pos.coords);
       }, function () {
         hereBtn.removeAttribute('aria-busy');
         hereBtn.classList.add('location-error');

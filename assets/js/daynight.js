@@ -37,6 +37,7 @@
   };
   var D2R = Math.PI / 180;
   var root = document.documentElement;
+  var shared = null, manualPlace = false;
   var place = null, chosen = null, listeners = [];
 
   function zonePlace() {
@@ -98,13 +99,17 @@
     navigator.permissions.query({ name: 'geolocation' }).then(function (s) {
       if (s.state !== 'granted') return;
       navigator.geolocation.getCurrentPosition(function (pos) {
-        window.DayNight.setPlace(pos.coords.latitude, pos.coords.longitude);
+        if (manualPlace) return;
+        shared = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+        window.DayNight.setPlace(shared.latitude, shared.longitude);
+        document.dispatchEvent(new Event('sky-location-ready'));
       }, function () {}, { maximumAge: 3600000, timeout: 15000 });
     }).catch(function () {});
   }
 
   window.DayNight = {
     paint: paint,
+    sharedPlace: function () { return shared; },
     // The visitor picked a theme with the switch: keep it until the tab is closed
     choose: function (theme) {
       chosen = theme;
@@ -115,6 +120,7 @@
     // even over a theme they picked with the switch
     // (source: the button pressed, so the theme can spread out from it)
     follow: function (lat, lon, source) {
+      manualPlace = true;
       place = { lat: lat, lon: lon }; chosen = null;
       try { sessionStorage.removeItem('theme'); } catch (e) {}
       check(source);

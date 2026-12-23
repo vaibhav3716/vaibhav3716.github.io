@@ -129,12 +129,12 @@
   // ---------------------------------------------------------------
   function frameAt(theta, gmst) {
     var p0 = vec(gmst + origin.lon, origin.lat);
-    var n0 = norm(sub([0, 0, 1], mul(p0, p0[2])));
-    var s0 = mul(n0, -1);
-    var ct = Math.cos(theta * D2R), st = Math.sin(theta * D2R);
-    var U = add(mul(p0, ct), mul(s0, st));
-    var t = add(mul(p0, -st), mul(s0, ct));
-    return { U: U, N: mul(t, -1), E: cross(p0, s0) };
+    // Unwind the half-turn acquired while crossing the pole.
+    var east = vec(gmst + origin.lon + 90, 0);
+    var north = cross(p0, east);
+    var U = sub(mul(p0, cosd(theta)), mul(north, sind(theta)));
+    var E = rotateAbout(east, U, theta * D2R);
+    return { U: U, N: cross(U, E), E: E };
   }
   // A flight between any two places (the visitor's own sky, or back to Mumbai): the observer moves
   // along the great circle between them with the horizon frame carried along, so the sky turns as
@@ -341,28 +341,42 @@
   var eph = null, ephAt = 0;
   var chosenTheme = null;
 
-  function refreshEphemeris(force) {
-    var t = Date.now();
-    if (force || !eph || t - ephAt > 20000) { eph = ephemeris(julian(t)); ephAt = t; }
+  var previewTime = null;
+  function skyTime() { return previewTime === null ? Date.now() : previewTime; }
+  function observerClock(t) {
+    if (origin.mumbai) return { hours: 5.5, label: ' IST' };
+    var hours = -new Date(t).getTimezoneOffset() / 60;
+    // No reverse geocoding. Fall back to local mean time if the device
+    // zone lies more than two hours from the observer's meridian.
+    if (Math.abs(rev(hours * 15 - origin.lon + 180) - 180) > 30)
+      return { hours: origin.lon / 15, label: ' local mean solar time' };
+    return { hours: hours, label: '' };
   }
-  function currentGmst() { return gmstDeg(julian(Date.now())); }
+  function refreshEphemeris(force) {
+    var t = skyTime();
+    if (force || !eph || Math.abs(t - ephAt) > 20000) { eph = ephemeris(julian(t)); ephAt = t; }
+  }
+  function currentGmst() { return gmstDeg(julian(skyTime())); }
   function moonFor(F) { return norm(sub(mul(eph.moonGeo, eph.moonDist), F.U)); }
 
-  function homeIsNight() {
-    refreshEphemeris();
-    return altOf(eph.sun, frameAt(0, currentGmst())) < -0.5;
-  }
   function thetaFor(theme) {
-    var night = homeIsNight();
-    return theme === 'dark' ? (night ? 0 : 180) : (night ? 180 : 0);
+    var now = Date.now();
+    var night = altOf(ephemeris(julian(now)).sun, frameAt(0, gmstDeg(julian(now)))) < -.833;
+    previewTime = null;
+    if (night && theme === 'light') {
+      var zone = observerClock(now).hours;
+      var midday = (Math.floor(now / 86400000 + zone / 24) + .5 - zone / 24) * 86400000;
+      previewTime = (transitJD(midday, origin.lon) - 2440587.5) * 86400000;
+    }
+    refreshEphemeris(true);
+    return theme === 'dark' && !night ? 180 : 0;
   }
 
   function narrow() { return W < 720; }
   function viewFor(th) {
     refreshEphemeris();
     var F = frameAt(th, currentGmst());
-    var sunAlt = altOf(eph.sun, F);
-    if (sunAlt > -2) {
+    if (chosenTheme === 'light') {
       // Look between the sunrise (or sunset) direction and the meridian.
       // Centring on the celestial equator keeps both solstices in the frame.
       var meridian = atan2d(F.U[1], F.U[0]);
@@ -397,9 +411,17 @@
       NOTES.forEach(function (n) { consider(n.v, 0.5); });
       if (score > bestScore) { bestScore = score; best = az; }
     }
-    return narrow()
-      ? { az: best, alt: 16, cx: 0.5, cy: 0.86, kW: 0.95, kH: 0.40 }
-      : { az: best, alt: 38, cx: 0.64, cy: 0.52, kW: 0.27, kH: 0.45 };
+    return nightView(best, best, narrow() ? 16 : 38);
+  }
+
+  function nightView(az, homeAz, alt) {
+    var compact = narrow() || H > W;
+    var kW = compact ? .85 : exploring ? .34 : .27;
+    var kH = compact ? .40 : .45;
+    var horizon = narrow() && !exploring ? H - 135 : H * (compact ? .72 : .77);
+    var k = Math.max(W * kW, H * kH);
+    return { az: az, homeAz: homeAz, alt: alt, cx: compact || exploring ? .5 : .64,
+      cy: (horizon - 2 * k * Math.tan(alt * D2R / 2)) / H, kW: kW, kH: kH };
   }
 
   // ---------------------------------------------------------------
@@ -684,7 +706,7 @@
     if (moonAlt > -1 && onScreen(moonP, 30)) drawMoon(moonP, moonV, sunAlt);
 
     // The Sun and its path across the sky today
-    var dayA = clamp01((sunAlt + 6) / 8) * (1 - night);
+    var dayA = chosenTheme === 'light' ? 1 : 0;
     if (dayA > 0.02) drawSunPath(F, dayA);
     var sr = Math.max(9, P.k * 0.017);
     if (sunP && sunAlt > -1.5) {
@@ -695,8 +717,9 @@
     }
 
     drawMeteors(t, night);
-    drawGround(F, hz, gy, sunAlt, twilight, sunP, moonP, moonAlt);
+    drawGround(F, hz, gy, sunAlt, twilight, sunP, moonP, moonAlt, t);
     drawAltitude(F);
+    drawCompass(F, hz);
     placeSunBox(sunP && sunAlt > 0 && onScreen(sunP) ? sunP : null, sr);
 
 
@@ -774,6 +797,7 @@
     { id: 'winter', colour: '#83e2ff', line: 'solid', dash: [] }
   ];
   var pinned = null, preview = null, focused = null;
+  var revealStart = null;
   var pathKey = '', hoverPoint = null, pinPoint = null, tipLayout = null;
   function highlight() { return preview || focused || pinned; }
   function describePaths() {
@@ -785,7 +809,7 @@
     });
     solarTip.hidden = true;
     tipLayout = null;
-    var text = active ? active.name + '. ' + active.noon + '. ' + active.summary : '';
+    var text = active ? active.name + '. ' + active.noon + '. ' + active.duration + '. ' + active.summary : '';
     if (solarSummary.textContent !== text) solarSummary.textContent = text;
   }
   function previewPath(track, point) {
@@ -825,7 +849,7 @@
     });
   }
 
-  function noonDeclination(ms, lon) {
+  function transitJD(ms, lon) {
     // Iterate to the nearest upper transit, which can differ from 12:00.
     var jd = julian(ms);
     for (var i = 0; i < 2; i++) {
@@ -833,10 +857,14 @@
       var hourAngle = rev(gmstDeg(jd) + lon - atan2d(s[1], s[0]) + 180) - 180;
       jd -= hourAngle / 360;
     }
-    return Math.asin(ephemeris(jd).sun[2]) * R2D;
+    return jd;
+  }
+  function noonDeclination(ms, lon) {
+    return Math.asin(ephemeris(transitJD(ms, lon)).sun[2]) * R2D;
   }
   function updatePaths(day, ll, t, F) {
     if (!solarGuide) return;
+    if (solarGuide.hidden) revealStart = null;
     solarGuide.hidden = !day || chosenTheme !== 'light';
     if (solarGuide.hidden) {
       solarTip.hidden = true;
@@ -853,7 +881,7 @@
     var merged = Math.abs(Math.abs(dec) - 23.44) < .22 ? (dec * tilt > 0 ? 1 : 2) : 0;
     var eventToday = false;
     if (merged) {
-      var zone = theta >= 90 ? ll.lon / 15 : origin.mumbai ? 5.5 : -new Date(t).getTimezoneOffset() / 60;
+      var zone = observerClock(t).hours;
       var start = Math.floor(t / 86400000 + zone / 24) - zone / 24 + 2440587.5;
       var target = dec > 0 ? 90 : 270;
       eventToday = ephemeris(start).sunLongitude <= target && ephemeris(start + 1).sunLongitude > target;
@@ -863,7 +891,7 @@
     }
     tracks[0].button.hidden = !!merged;
     pathKey = '';
-    document.getElementById('solar-now').textContent = 'Sun now ' + altOf(eph.sun, F).toFixed(1) +
+    document.getElementById('solar-now').textContent = 'Sun now ' + (previewTime === null ? altOf(eph.sun, F) : window.DayNight.sunAltitude(ll.lat, ll.lon, Date.now())).toFixed(1) +
       '° · ' + (90 - Math.abs(ll.lat - dec)).toFixed(1) + '° at solar noon';
     tracks.forEach(function (track, i) {
       var d = track.dec = [dec, tilt, -tilt][i];
@@ -874,6 +902,8 @@
       if (merged && i === merged) label = 'Today · ' + (eventToday ? season : 'near ' + season.toLowerCase()) + ' solstice';
       track.name = i && i !== merged ? season + ' solstice' : label;
       track.below = noon < 0;
+      var minutes = Math.round(dayArc(ll.lat, d) * 8);
+      track.duration = Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min above the horizon';
       track.noon = noon.toFixed(1) + '° at solar noon';
       track.button.textContent = label;
       track.button.setAttribute('aria-label', track.name + ', ' + track.noon);
@@ -888,11 +918,22 @@
     describePaths();
   }
 
+  // Hour angle at the geometric horizon, including polar day and night.
+  function dayArc(lat, dec) {
+    var cosH = -sind(lat) * sind(dec) / (cosd(lat) * cosd(dec));
+    return Math.acos(Math.min(1, Math.max(-1, cosH))) * R2D;
+  }
+
   // Sample each arc once per camera change. The same geometry drives
   // drawing and hit testing, including when the sky is panned.
   function tracePaths(F) {
+    // Reveal both ends from the horizon once per arrival, after the intro.
+    var now = performance.now();
+    var opening = document.documentElement.classList.contains('sky-entrance');
+    if (!opening && revealStart === null) revealStart = now;
+    var progress = reduceMotion.matches ? 1 : opening ? 0 : ease(clamp01((now - revealStart) / 760));
     var liveDec = Math.asin(eph.sun[2]) * R2D;
-    var key = [W, H, view.az, view.alt, P.cx, P.cy, P.k, F.U[2].toFixed(6), liveDec, tracks[1].dec].join('/');
+    var key = [progress, W, H, view.az, view.alt, P.cx, P.cy, P.k, F.U[2].toFixed(6), liveDec, tracks[1].dec].join('/');
     if (pathKey === key) return;
     pathKey = key;
     var meridian = atan2d(F.U[1], F.U[0]);
@@ -901,9 +942,14 @@
       track.points = [];
       if (track.button.hidden) return;
       var declination = i === 0 ? liveDec : track.dec;
-      for (var angle = -180; angle <= 180; angle += .5) {
+      var limit = dayArc(Math.asin(F.U[2]) * R2D, declination);
+      if (!limit || !progress) return;
+      var steps = Math.ceil(2 * limit);
+      for (var j = -steps; j <= steps; j++) {
+        var angle = limit * j / steps;
+        if (Math.abs(j) < (1 - progress) * steps) { started = false; continue; }
         var v = vec(meridian - angle, declination);
-        var p = dot(v, F.U) >= 0 ? project(v) : null;
+        var p = project(v);
         if (!p) { started = false; continue; }
         if (onScreen(p)) track.points.push({ x: p[0], y: p[1], alt: altOf(v, F), az: azOf(v, F) });
         if (started) arc.lineTo(p[0], p[1]);
@@ -1016,7 +1062,16 @@
         ctx.beginPath(); ctx.arc(foot[0], foot[1], 3, 0, Math.PI * 2); ctx.fill();
         ctx.font = '14px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText('0°', Math.max(14, Math.min(W - 14, foot[0])), foot[1] + 19);
+        var tx = Math.max(32, Math.min(W - 32, foot[0]));
+        var ty = Math.min(H - 12, foot[1] + 23);
+        ctx.fillStyle = track.colour;
+        ctx.font = '600 15px system-ui';
+        ctx.strokeStyle = '#0a1427';
+        ctx.lineWidth = 3;
+        var reading = point.alt.toFixed(1) + '°';
+        ctx.strokeText(reading, tx, ty);
+        ctx.fillText(reading, tx, ty);
+        labelBoxes.push([tx - 32, ty - 17, 64, 23]);
       }
       ctx.restore();
     }
@@ -1030,6 +1085,7 @@
       solarTip.querySelector('strong').textContent = track.name;
       solarTip.querySelector('.solar-noon').textContent = track.noon;
       solarTip.querySelector('p').textContent = track.summary;
+      solarTip.querySelector('.solar-duration').textContent = track.duration;
       solarTip.hidden = false;
       tipLayout = { reading: solarTip.querySelector('.solar-height'),
         minTop: Math.max(90, 90 - canvas.getBoundingClientRect().top) };
@@ -1102,9 +1158,111 @@
       ctx.restore();
     });
   }
-  function drawGround(F, hz, gy, sunAlt, twilight, sunP, moonP, moonAlt) {
-    var flat = clamp01((theta - 60) / 60);         // hills at the origin, a flat horizon at its antipode
-    var sea = origin.mumbai ? flat : 0;            // Mumbai's antipode is open Pacific Ocean
+  function drawCompass(F, hz) {
+    if (travelling()) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 15px system-ui';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#081229';
+    var shown = 0;
+    ['N', 'E', 'S', 'W'].forEach(function (name, i) {
+      var p = projectRaw(horizonDir(F, i * 90));
+      if (!onScreen(p)) return;
+      var n = skyward(hz, p), x = p[0] - n[0] * 23, y = p[1] - n[1] * 23;
+      if (x < 12 || x > W - 12 || y < 88 || y > H - 12 || !claim(x - 14, y - 12, 28, 24)) return;
+      ctx.fillStyle = i ? '#e2edff' : '#ffb27c';
+      ctx.strokeText(name, x, y); ctx.fillText(name, x, y);
+      shown++;
+    });
+    if (exploring || !shown) {
+      var heading = Math.round(rev(view.az)) % 360;
+      var name = ['N','NE','E','SE','S','SW','W','NW'][Math.round(heading / 45) % 8];
+      var y = narrow() ? 178 : 110;
+      var text = name + '  ' + heading + '°';
+      if (claim(W / 2 - 45, y - 12, 90, 24)) {
+        ctx.fillStyle = '#f2f6ff';
+        ctx.strokeText(text, W / 2, y); ctx.fillText(text, W / 2, y);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Original vector silhouettes in local horizon coordinates.
+  var silhouettes = new Map();
+  function paintShape(d, fill, edge, width) {
+    if (!silhouettes.has(d)) silhouettes.set(d, new Path2D(d));
+    var path = silhouettes.get(d);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+    if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width || 1; ctx.stroke(path); }
+  }
+  function lamp(x, y, r, light) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,219,140,' + light + ')');
+    g.addColorStop(.3, 'rgba(255,157,62,' + light * .46 + ')');
+    g.addColorStop(1, 'rgba(255,126,48,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function observerSilhouette() {
+    var ink = '#090e20', rim = '#a7bfd5';
+    paintShape('M9 -19L8 -11L3 -1H9L14 -12L18 -1H23L18 -18Z', ink, '#536580');
+    paintShape('M7 -17Q6 -26 12 -31L17 -32L21 -27L18 -16Z', '#25314b', rim);
+    paintShape('M13 -28L19 -23L25 -31L27 -30L22 -20L18 -19L12 -23', '#344461', rim);
+    paintShape('M16 -36L21 -38L24 -34L23 -31L18 -30Z', '#da9964');
+    paintShape('M14 -32Q11 -41 18 -41Q21 -41 23 -38L24 -36L15 -31Z', '#b95435', '#ffd399', .8);
+    paintShape('M25 -32L33 -36M36 -37L26 0M36 -37L48 0M36 -37V-3', null, rim, 1.7);
+    paintShape('M28 -36L52 -53L57 -46L31 -31Z', '#a6c2da', ink);
+    paintShape('M47 -50L52 -54L58 -46L53 -42Z', ink, rim);
+  }
+  function drawNightScene(F, hz, sea, t) {
+    if (travelling() || chosenTheme !== 'dark' || view.homeAz == null) return;
+    var scale = Math.min(1.35, Math.max(.78, W / 1050)) * Math.sqrt(zoom);
+    var offset = Math.min(54, (view.cx - .21) * W / Math.max(1, P.k / zoom) * 47);
+    var a = view.homeAz - offset;
+    var p = projectRaw(horizonDir(F, a));
+    if (!onScreen(p, 100)) return;
+    var n = skyward(hz, p);
+    var phase = reduceMotion.matches ? 0 : t * .001;
+    ctx.save();
+    ctx.translate(p[0], p[1]);
+    ctx.rotate(Math.atan2(n[0], -n[1]));
+    ctx.scale(scale, scale);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    if (sea > .5) {
+      ctx.translate(0, 9 + Math.sin(phase * 1.5) * 1.4);
+      for (var i = 0; i < 11; i++) {
+        ctx.fillStyle = 'rgba(255,181,102,' + (.5 - i * .042) + ')';
+        ctx.fillRect(-32 + Math.sin(phase + i * 4) * 6, 15 + i * 3, 1.4 + 14 - i, 1.4);
+      }
+      ctx.rotate(.021 * Math.sin(phase));
+      paintShape('M-66 -2Q1 2 68 -7L54 9Q24 16 -51 11Z', '#081121', '#95bbdb');
+      paintShape('M-59 4Q9 10 62 0', null, '#c16b4b', 2);
+      paintShape('M-47 -1V-21H-17L-9 -1ZM-35 -22V-51M-44 -41H-26M-35 -48L-62 -4', '#182a41', '#91adc7', 1.2);
+      paintShape('M-43 -17H-34V-9H-43ZM-31 -17H-20L-18 -9H-31ZM-36 -51L-20 -48L-36 -44Z', '#ffc884');
+      paintShape('M-52 -22H-13M-64 12Q-26 16 5 13M13 14L64 11', null, '#9bbdd6', 1.6);
+      lamp(-31,-13,27,.5);
+      ctx.translate(0,-4);
+    } else {
+      ctx.translate(0, -skyline(a) / scale);
+      paintShape('M-90 13Q-9 -14 86 9L84 23H-91Z', '#060914');
+      lamp(-18,-11,76,.65);
+      paintShape('M-68 1L-45 -35L-20 -37L4 0Z', '#9e4d2c', '#ffbc6c');
+      paintShape('M-44 0L-20 -37L4 0Z', '#ffad4c', '#ffe2a1');
+      paintShape('M-33 0L-20 -32L-12 0Z', '#63321f');
+      paintShape('M-79 1L-45 -35L-20 -37L8 0M-45 -35L-55 1', null, '#ffc47e', .9);
+      paintShape('M-4 -1V-19H2V-15M-2 -5H6L5 -13H-1Z', '#ffe594', '#171a2a', 1.4);
+      lamp(2,-9,26,.84 + .06 * Math.sin(phase * 5));
+    }
+    observerSilhouette();
+    ctx.restore();
+    labelBoxes.push([p[0] - 82 * scale, p[1] - 80 * scale, 164 * scale, 105 * scale]);
+  }
+
+  function drawGround(F, hz, gy, sunAlt, twilight, sunP, moonP, moonAlt, t) {
+    // The opposite view from India faces the Pacific.
+    var pacific = origin.lat >= 6 && origin.lat <= 37 && origin.lon >= 68 && origin.lon <= 98;
+    var sea = pacific ? clamp01((theta - 60) / 60) : 0;
     var day = clamp01((sunAlt + 8) / 14);
     var top = mixC(mixC([5, 6, 11], [34, 38, 58], day), mixC([6, 14, 30], [30, 74, 116], day), sea);
     var bot = mixC(mixC([1, 1, 3], [18, 20, 32], day), mixC([3, 8, 18], [14, 40, 70], day), sea);
@@ -1130,7 +1288,7 @@
     }
 
     // A low skyline of hills sitting on the horizon, carried along as the view turns
-    var hill = 1 - flat;
+    var hill = 1 - sea;
     var runs = [], run = [];
     for (var a = view.az - 180; a <= view.az + 180; a += 0.75) {
       var p = projectRaw(horizonDir(F, a));
@@ -1177,6 +1335,7 @@
         }
       }
     }
+    drawNightScene(F, hz, sea, t);
   }
 
   // ---------------------------------------------------------------
@@ -1213,10 +1372,18 @@
     var st = isDay && !travelling() ? sunTimes(ll.lat, ll.lon, t) : null;
     sunInfo = st && st.set ? st : null;
     if (!sunInfo) { if (sunLine) sunLine.hidden = true; placeSunBox(null); return; }
-    var fmt = theta < 90
-      ? (origin.mumbai ? function (ms) { return fmtTime(ms, 5.5); } : function (ms) { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); })
-      : function (ms) { return fmtTime(ms, ll.lon / 15); };
-    var zone = theta < 90 ? (origin.mumbai ? 'Mumbai, IST' : 'Your local time') : 'Local solar time, ' + (origin.mumbai ? 'South Pacific' : 'opposite side of Earth');
+    var clock = observerClock(t);
+    function fmt(ms) { return fmtTime(ms, observerClock(ms).hours); }
+    var zone = origin.mumbai ? 'Mumbai, IST' : clock.label.trim() || 'Your local time';
+    if (previewTime !== null) {
+      sunInfo = null;
+      placeSunBox(null);
+      if (sunLine) {
+        sunLine.hidden = false;
+        sunLine.lastChild.textContent = (st.rise ? 'Sunrise ' + fmt(st.rise) + ' · ' : '') + 'Sunset ' + fmt(st.set);
+      }
+      return;
+    }
     var left = fmtLeft(sunInfo.set - t);
     if (sunBox) {
       sunBoxSize = null;
@@ -1232,7 +1399,7 @@
     if (sunLine) {
       sunLine.hidden = useSunBox();
       sunLine.lastChild.textContent = (sunInfo.rise ? 'Sunrise ' + fmt(sunInfo.rise) + ', sunset ' : 'Sunset ') + fmt(sunInfo.set) +
-        (theta < 90 ? (origin.mumbai ? ' IST' : '') : ' local solar time') + '. ' + left + ' of daylight left.';
+        clock.label + '. ' + left + ' of daylight left.';
     }
   }
   function useSunBox() { return !!sunBox && !narrow() && !exploring; }
@@ -1276,21 +1443,25 @@
   function updateCaption() {
     if (!liveText) return;
     if (travelling()) { updatePaths(false); liveText.textContent = tween.label || 'Travelling to the other side of Earth…'; sunInfo = null; if (sunLine) sunLine.hidden = true; placeSunBox(null); return; }
-    var t = Date.now(), gmst = currentGmst(), F = frameAt(theta, gmst);
-    var isDay = altOf(eph.sun, F) > -0.5;
+    var t = skyTime(), gmst = currentGmst(), F = frameAt(theta, gmst);
+    var isDay = chosenTheme === 'light';
     var up = [];
     if (altOf(moonFor(F), F) > 0) up.push('the Moon');
     eph.planets.forEach(function (p) { if (dot(p.v, F.U) > 0.05 && (isDay ? p.mag < -3.5 : p.mag < 1.8)) up.push(p.name); });
     var also = up.length ? ' Also up: ' + listJoin(up) + '.' : '';
     var ll = observerLatLon(F, gmst);
+    var clock = observerClock(t);
     var where = Math.abs(ll.lat).toFixed(0) + '° ' + (ll.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(ll.lon).toFixed(0) + '° ' + (ll.lon >= 0 ? 'E' : 'W');
     updatePaths(isDay, ll, t, F);
-    updateSunInfo(isDay, ll, t);
+    updateSunInfo(isDay && altOf(eph.sun, F) > -.833, ll, t);
     if (artBtn) artBtn.hidden = isDay;
-    if (theta < 90) {
+    if (previewTime !== null) {
+      liveText.textContent = 'Solar noon preview · ' + (origin.mumbai ? 'Mumbai' : where) + ' · ' +
+        fmtTime(t, clock.hours) + clock.label + (altOf(eph.sun, F) < 0 ? ' · Sun below the horizon all day' : '');
+    } else if (theta < 90) {
       liveText.textContent = origin.mumbai
         ? 'Live: the sky over Mumbai right now, ' + fmtTime(t, 5.5) + ' IST.' + also
-        : 'Live: the sky above you right now (' + where + '), ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' + also;
+        : 'Live: the sky above you right now (' + where + '), ' + fmtTime(t, clock.hours) + clock.label + '.' + also;
     } else {
       liveText.textContent = 'Live: ' + (isDay ? 'daytime' : 'night') + ' right now on the opposite side of Earth, ' + where +
         (origin.mumbai ? ' in the South Pacific' : '') + ' (local solar time ' + fmtTime(t, ll.lon / 15) + ').' + also;
@@ -1316,6 +1487,7 @@
       theta = lerp(tween.from, tween.to, e);
       tween.e = e;
       view = {
+        homeAz: tween.v1.homeAz,
         az: angLerp(tween.v0.az, tween.v1.az, e), alt: lerp(tween.v0.alt, tween.v1.alt, e),
         cx: lerp(tween.v0.cx, tween.v1.cx, e), cy: lerp(tween.v0.cy, tween.v1.cy, e),
         kW: lerp(tween.v0.kW, tween.v1.kW, e), kH: lerp(tween.v0.kH, tween.v1.kH, e)
@@ -1345,7 +1517,9 @@
   }
   function recheck() {
     refreshEphemeris(true);
+    var previous = previewTime;
     var target = thetaFor(chosenTheme);
+    if (previous !== previewTime) { goTo(target, true); return; }
     // Only sunrise or sunset changes the scene; otherwise the view stays where it is
     if (target !== theta && Date.now() >= manualUntil) { goTo(target, true); return; }
     updateCaption();
@@ -1612,16 +1786,14 @@
     selectPath(null);
     manualUntil = 0; resetBtn.hidden = true; hideCard();
     var v = viewFor(theta);
-    if (exploring) { var f = exploreFrame(); f.az = v.az; f.alt = Math.min(v.alt, 45); tweenView(f, 650); } else goTo(theta, true);
+    if (exploring) { var f = exploreFrame(); f.az = v.az; f.homeAz = v.homeAz; f.alt = Math.min(v.alt, 45); tweenView(f, 650); } else goTo(theta, true);
   });
 
   // The sky only responds to dragging and clicking after "Explore the sky"
   // While exploring, centre the view and narrow it a little so the horizon curves evenly
   function exploreFrame() {
     if (chosenTheme === 'light') return viewFor(theta);
-    return narrow()
-      ? { az: view.az, alt: Math.min(view.alt, 40), cx: 0.5, cy: 0.6, kW: 0.85, kH: 0.42 }
-      : { az: view.az, alt: Math.min(view.alt, 40), cx: 0.5, cy: 0.58, kW: 0.34, kH: 0.55 };
+    return nightView(view.az, view.homeAz, Math.min(view.alt, 40));
   }
   function tweenView(v1, dur) {
     if (reduceMotion.matches || !running) { view = v1; draw(performance.now()); return; }
@@ -1670,10 +1842,12 @@
     refreshEphemeris();
     var from = currentFrame(currentGmst());
     origin = o;
+    pinned = focused = preview = null;
+    solarTip.hidden = true;
+    pathKey = '';
     setZoom(0);
     manualUntil = 0; if (resetBtn) resetBtn.hidden = true; hideCard();
     var target = thetaFor(chosenTheme), v1 = viewFor(target);
-    if (exploring && chosenTheme !== 'light') { var ef = exploreFrame(); v1 = { az: v1.az, alt: Math.min(v1.alt, 40), cx: ef.cx, cy: ef.cy, kW: ef.kW, kH: ef.kH }; }
     flyFrom(from, target, v1, label);
   }
   function flyFrom(A, target, v1, label) {
@@ -1697,11 +1871,15 @@
     },
     set: function (theme, animate) {
       stopStick();
+      var previous = previewTime, from = currentFrame(currentGmst());
       chosenTheme = theme;
-      goTo(thetaFor(theme), animate);
+      var target = thetaFor(theme);
+      if (animate && previous !== previewTime && target === theta) {
+        flyFrom(from, target, viewFor(target), theme === 'light' ? 'Moving to local solar noon…' : 'Returning to the live sky…');
+      } else goTo(target, animate);
     },
     useLocation: function (lat, lon) { flyTo({ lat: lat, lon: lon, mumbai: false }, 'Travelling to the sky above you…'); },
-    useMumbai: function () { flyTo(MUMBAI, 'Travelling back to Mumbai…'); }
+    useMumbai: function () { window.DayNight.follow(MUMBAI.lat, MUMBAI.lon); flyTo(MUMBAI, 'Travelling back to Mumbai…'); }
   };
 
   var textBoxes = [], barBoxes = [];
@@ -1748,6 +1926,11 @@
     rt = setTimeout(function () {
       resize();
       if (!tween && !exploring) view = viewFor(theta);
+      if (exploring && !tween && chosenTheme === 'dark') {
+        var framing = nightView(view.az, view.homeAz, narrow() ? 16 : 38);
+        if (manualUntil) framing.alt = view.alt;
+        view = framing;
+      }
       if (exploring && chosenTheme === 'light') view.kW = Math.min(.52, .42 * H / W);
       draw(performance.now());
     }, 150);
