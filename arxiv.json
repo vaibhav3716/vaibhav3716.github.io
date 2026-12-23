@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-22T07:51:41Z",
-  "newest": "2612.34694",
+  "updated": "2026-12-23T07:43:48Z",
+  "newest": "2612.37751",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.34694",
-      "headline": "Galactic-center counterpart of galaxy-cluster ∼70 GeV WIMP annihilation lines",
-      "summary": "Self- and cross-annihilation lines consistent with 69.7⁺⁰.4₋₁.0 and 74.5⁺¹.1₋₀.6 GeV weakly interacting massive particles (WIMPs) were reported as three γγ,γZ,γh triads in distant Fermi-LAT galaxy clusters (4.0σ trial-corrected), forming a nonad containing…",
-      "topic": "Black holes",
-      "title": "Galactic-center counterpart of galaxy-cluster ∼70 GeV WIMP annihilation lines",
-      "authors": "U. Keshet",
-      "category": "astro-ph.HE",
-      "published": "2026-12-21",
-      "url": "https://arxiv.org/abs/2612.34694"
+      "id": "2612.37751",
+      "headline": "Two Space Telescopes, Three Detection Methods, and a Pair of Transiting Brown Dwarfs on Eccentric 100-Day Orbits",
+      "summary": "Transiting brown dwarfs on wide orbits offer opportunities to study substellar evolution without much interference from stellar irradiation and tidal dissipation.",
+      "topic": "Planets",
+      "title": "Two Space Telescopes, Three Detection Methods, and a Pair of Transiting Brown Dwarfs on Eccentric 100-Day Orbits",
+      "authors": "J. I. Espinoza-Retamal, C. Lammers, J. N. Winn",
+      "category": "astro-ph.EP",
+      "published": "2026-12-22",
+      "url": "https://arxiv.org/abs/2612.37751"
     },
     {
-      "id": "2612.34610",
-      "headline": "Nonlinear Evolution of Cosmological Collider Signals in the Parity-Odd Matter Trispectrum",
-      "summary": "Parity violation in the primordial Universe opens a unique window into new physics during inflation. For scalar perturbations, the 4-point correlation function, or the trispectrum, is the lowest-order correlation function capable of probing parity violation.",
-      "topic": "Cosmology",
-      "title": "Nonlinear Evolution of Cosmological Collider Signals in the Parity-Odd Matter Trispectrum",
-      "authors": "P. Fritsch et al.",
-      "category": "astro-ph.CO",
-      "published": "2026-12-21",
-      "url": "https://arxiv.org/abs/2612.34610"
-    },
-    {
-      "id": "2612.34601",
-      "headline": "Sub-parsec Opposite Line-of-sight Magnetic Fields in Starless Cloud B227",
-      "summary": "Dense molecular clouds have to overcome magnetic support to form stars. Direct measurements of field strength remain rare.",
+      "id": "2612.37742",
+      "headline": "The Asymmetric Nuclear AGN Outflows in the Hyper-Luminous Obscured Quasar WISE J224607.6-052634.9",
+      "summary": "WISE J224607.6-052634.9 (W2246-0526) is one of the most luminous obscured quasars known and therefore an ideal laboratory for probing active galactic nucleus (AGN) feedback.",
       "topic": "Galaxies",
-      "title": "Sub-parsec Opposite Line-of-sight Magnetic Fields in Starless Cloud B227",
-      "authors": "C. Li et al.",
+      "title": "The Asymmetric Nuclear AGN Outflows in the Hyper-Luminous Obscured Quasar WISE J224607.6-052634.9",
+      "authors": "M. Liao et al.",
       "category": "astro-ph.GA",
-      "published": "2026-12-21",
-      "url": "https://arxiv.org/abs/2612.34601"
+      "published": "2026-12-22",
+      "url": "https://arxiv.org/abs/2612.37742"
+    },
+    {
+      "id": "2612.37701",
+      "headline": "Two-Loop Power Spectrum, One-Loop Bispectrum, and One-Loop Trispectrum of Galaxies in Redshift Space",
+      "summary": "We present a joint computation of the two-loop power spectrum, one-loop bispectrum and one-loop trispectrum of galaxies in redshift space, within effective field theory.",
+      "topic": "Cosmology",
+      "title": "Two-Loop Power Spectrum, One-Loop Bispectrum, and One-Loop Trispectrum of Galaxies in Redshift Space",
+      "authors": "M. M. Ivanov, O. H. E. Philcox",
+      "category": "astro-ph.CO",
+      "published": "2026-12-22",
+      "url": "https://arxiv.org/abs/2612.37701"
     }
   ]
 }
