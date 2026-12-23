@@ -1273,11 +1273,15 @@
       else if (!sky) {
         // A nudge is not a journey
         if (spokenLatitude !== null && Math.abs(latitude - spokenLatitude) < 4) return;
+        var from = spokenLatitude === null ? place.lat : spokenLatitude;
+        state.moved = Math.abs(latitude - from); state.north = latitude > from; state.crossed = latitude * from < 0;
         spokenLatitude = latitude; list.push(now);
       }
       while (list.length && now - list[0] > 60000) list.shift();
       state.flips = list.length; state.theme = chosenTheme;
       if ((kind === 'day' || kind === 'night') && state.flips > 2) kind = 'often';
+      if (kind === 'latitude' && state.flips > 5) kind = 'wander';
+      state.away = camper.hidden ? 'him' : player.hidden ? 'her' : '';
       var line = window.CampTalk.react(kind, state);
       button = line && (line.who === 'him' ? camper : player);
       if (button && !button.hidden) sayAloud(button, line.text);
