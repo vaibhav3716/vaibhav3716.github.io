@@ -419,21 +419,26 @@
   }
   function setupProjection(F, camera) {
     camera = camera || view;
-    // Tilt the celestial sphere from eye level to the zenith. The tangent
-    // point travels independently of the screen-fixed landscape.
+    // Manual pitch keeps the focal length. Only the globe control fits
+    // the entire hemisphere. Landscape yaw changes solely on user input.
     var h = horizonDir(F, camera.az), pitch = camera.alt * D2R;
     P.F = F; P.r = norm(cross(h, F.U));
     P.c = add(mul(h, Math.cos(pitch)), mul(F.U, Math.sin(pitch)));
     P.u = cross(P.r, P.c);
     P.day = chosenTheme === 'light';
     P.floor = groundLevel();
-    var f = camera.alt / 90;
-    var top = W < 820 && P.day && H>500 ? 195 : 118;
+    var f = camera.dome || 0;
+    var top = W < 820 && H>500 ? 195 : 118;
     var gap = H < 510 ? 22 : Math.round(66 * campScale());
     var radius = Math.max(44, Math.min(W * .418, (P.floor - top - gap) / 2));
-    P.k = zoom * lerp(Math.max(W * camera.kW, H * camera.kH), radius / 2, f);
     P.cx = lerp(W * camera.cx, W / 2, f);
-    P.cy = P.floor - 2 * P.k * Math.tan(pitch / 2) + f * (radius * (zoom - 1) - gap);
+    // In a free tilt even a narrow day view can reach the zenith.
+    var freeScale=Math.max(W*camera.kW,H*camera.kH);
+    var tiltScale=Math.max(freeScale,H*.36);
+    P.k=zoom*lerp(lerp(freeScale,tiltScale,Math.sin(pitch)),radius/2,f);
+    P.cy = lerp(lerp(P.floor, H*.48, Math.sin(pitch)), P.floor-radius-gap, f);
+    P.pitch = pitch;
+    P.pan = (camera.pan || 0) * D2R;
     P.radius = pitch > .001 ? 2 * P.k / Math.sin(pitch) : 0;
     P.center = P.radius ? P.cy - P.radius * Math.cos(pitch) : 0;
   }
@@ -447,8 +452,25 @@
     return [P.cx + k * dot(v, P.r), P.cy - k * dot(v, P.u)];
   }
   function horizonDir(F, aDeg) { var a = aDeg * D2R; return add(mul(F.E, Math.sin(a)), mul(F.N, Math.cos(a))); }
-  function horizonShape() { return { y: P.floor }; }
-  function horizonYAt(hz) { return hz.y; }
+  function horizonShape() {
+    return {y: P.cy + 2 * P.k * Math.tan(P.pitch / 2)};
+  }
+  // Project fixed local bearings without applying sidereal time or theme
+  // changes. A level starting camera always puts the tent at campX().
+  function landscapePoint(bearing) {
+    // Remap the opening panorama to this lens before applying the drag.
+    // That keeps the same foreground when the automatic sky framing changes.
+    var base = Math.max(W*view.kW,H*view.kH);
+    var offset = W*(.5-view.cx)+W*.68*Math.tan(bearing/2);
+    var a=2*Math.atan(offset/base/2)-P.pan, forward=Math.cos(a);
+    var denom=1+forward*Math.cos(P.pitch);
+    if (denom < .0001) return null;
+    var k=2*P.k/denom;
+    return [P.cx+k*Math.sin(a),P.cy+k*forward*Math.sin(P.pitch)];
+  }
+  function campBearing() {
+    return 2*Math.atan((campX()-W/2)/(W*.68));
+  }
 
   function onScreen(p, m) { m = m || 0; return !!p && p[0] > -m && p[0] < W + m && p[1] > -m && p[1] < H + m; }
 
@@ -578,7 +600,7 @@
     var tw = reduceMotion.matches ? 0 : t * 0.001;
 
     var hz = horizonShape(F);
-    var gy = Math.min(H, horizonYAt(hz, W * view.cx));
+    var gy = Math.min(H, hz.y);
 
     var g = ctx.createLinearGradient(0, 0, 0, Math.max(gy, H * 0.6));
     g.addColorStop(0, rgb(cols[0])); g.addColorStop(0.62, rgb(cols[1])); g.addColorStop(1, rgb(cols[2]));
@@ -1127,14 +1149,17 @@
       }
     }
   })();
-  function drawTrees(hz, colour) {
-    ctx.fillStyle = colour;
-    trees.forEach(function (tree) {
-      var x = tree.az / 360 * W;
-      if (x > campX() - 145 * campScale() && x < campX() + 125 * campScale()) return;
-      var size = tree.size * Math.min(1.6, W / 900);
-      ctx.save(); ctx.translate(x, hz.y - skyline(tree.az) + 2);
-      ctx.scale(size, size); ctx.fill(tree.shape); ctx.restore();
+  function drawTrees(colour, tent) {
+    ctx.fillStyle=colour;
+    var sizeFactor=Math.min(1.6,W/900)*Math.sqrt(zoom);
+    trees.forEach(function(tree){
+      var p=landscapePoint(tree.az*D2R);
+      if(!onScreen(p,80) || (P.radius && p[1]<P.center))return;
+      if(tent && Math.abs(tent[0]-p[0])<142*campScale() && Math.abs(tent[1]-p[1])<90)return;
+      var size=tree.size*sizeFactor;
+      ctx.save();ctx.translate(p[0],p[1]-skyline(tree.az)+2);
+      if(P.radius)ctx.rotate(Math.atan2(P.cx-p[0],p[1]-P.center));
+      ctx.scale(size,size);ctx.fill(tree.shape);ctx.restore();
     });
   }
   function drawCompass(F, hz) {
@@ -1221,14 +1246,37 @@
     paintShape('M-12 -24L-7 -10L-3 -11L-6 -25Z','#d76a3e','#ffd18c');
     ctx.restore();
   }
+  // Ten alternating steps. During stance the shoe stays on a fixed patch
+  // of ground. Solve the knee from two equal length leg segments.
+  function guitarLeg(step, side, hipY, stand, facing) {
+    var index=Math.floor(step), swing=index%2===side;
+    var progress=step-index;
+    var from=Math.max(0,index-1),to=Math.min(10,index+1);
+    var planted=swing ? lerp(from,to,progress*progress*(3-2*progress)) : index;
+    var lift=swing ? 4.6*Math.pow(Math.sin(Math.PI*progress),2) : 0;
+    var hipX=side?1.6:-1.6;
+    var ankleX=lerp(side?13:9,(planted-step)*19.3*facing+hipX,stand);
+    // Compensate for the path's depth so a planted foot doesn't slide vertically.
+    var grade=12*(Math.sin(Math.PI*planted/10)-Math.sin(Math.PI*step/10));
+    var ankleY=-1.6-lift+grade*stand;
+    var dx=ankleX-hipX,dy=ankleY-hipY,len=Math.hypot(dx,dy);
+    var bend=Math.sqrt(Math.max(0,11.3*11.3-len*len/4))/Math.max(.01,len);
+    var kneeX=hipX+dx*.5+dy*bend,kneeY=hipY+dy*.5-dx*bend;
+    line([hipX,hipY,kneeX,kneeY,ankleX,ankleY],side?'#658eaa':'#33516e',4);
+    line([ankleX-1,ankleY,ankleX+3.2,ankleY+.3],'#241c29',2.9);
+    line([ankleX-1,ankleY+1.3,ankleX+3.4,ankleY+1.3],'#e6cfb4',.85);
+  }
   function guitarist(x, walk, t) {
-    ctx.save(); ctx.translate(x,0);
-    var stride=walk*Math.sin(campProgress*73)*8, lift=walk*10;
-    var beat=reduceMotion.matches ? 0 : Math.sin(t*.011);
+    var step=(x+108)/19.3;
+    var facing=campTarget===0 && walk>.65 ? -1 : 1;
+    var hipY=-11-walk*(9+1.1*Math.pow(Math.sin(Math.PI*step),2));
+    var beat=reduceMotion.matches ? 0 : Math.sin(t*.011)*(1-walk);
+    ctx.save();ctx.translate(x,0);ctx.scale(facing,1);
     oval(0,1,15,2,'#080d2080');
-    line([-4,-11-lift,8-walk*10,-10,11+stride,0],'#7794ad',4);
-    line([0,-11-lift,11-walk*9,-10,16-stride,0],'#3f617d',4.5);
-    ctx.translate(0,-lift);
+    guitarLeg(step,0,hipY,walk,facing);
+    guitarLeg(step,1,hipY,walk,facing);
+    ctx.translate(0,hipY+11);
+    ctx.rotate(walk*.065);
     paintShape('M-7 -11L-7 -23Q-6 -30 1 -27L7 -12Z','#49b4ac','#bcf7d9');
     ctx.save(); ctx.translate(-1,-30); ctx.rotate(beat*.055);
     oval(1,-1,5.7,6,'#edaf82');
@@ -1244,15 +1292,26 @@
     line([-8,-7,-7,-1,-2,beat*3],'#ffd2a6',2.8);
     ctx.restore(); ctx.restore();
   }
-  function drawCamp(t,sunAlt,sunAz) {
+  function drawCamp(t,sunAlt,sunAz,tent) {
     var dt=Math.max(0,Math.min(100,t-lastCampTime)); lastCampTime=t;
     if (reduceMotion.matches) campProgress=campTarget;
     else campProgress+=Math.sign(campTarget-campProgress)*Math.min(Math.abs(campTarget-campProgress),dt/4600);
-    var s=campScale(), x=campX(), y=P.floor+12*s;
+    var s=campScale();
+    if(!onScreen(tent,150*s) || (P.radius && tent[1]<P.center)) {
+      camper.hidden=player.hidden=true;
+      return;
+    }
+    var x=tent[0],y=tent[1]+12*s;
     var pack=phase(.02,.14), inward=phase(.12,.39), out=phase(.46,.79);
-    var open=phase(.76,.91), sit=phase(.9,1), crossing=phase(.51,.93);
+    var open=phase(.76,.91), sit=phase(.9,1);
+    // Accelerate only at the ends, keeping the middle steps evenly paced.
+    var travel=clamp01((campProgress-.34)/.57), ramp=.1;
+    var crossing=(travel<ramp ? travel*travel/(2*ramp) :
+      travel>1-ramp ? 1-ramp-Math.pow(1-travel,2)/(2*ramp) : travel-ramp/2)/(1-ramp);
     var guy=14-37*inward+55*out, girl=-108+193*crossing;
-    var walk=phase(.45,.52)-phase(.93,.99);
+    var walk=phase(.24,.34)-phase(.91,1);
+    // Follow a shallow arc in front of the tent and its occupant.
+    var depth=12*Math.sin(Math.PI*crossing);
     var stride=7*Math.sin(campProgress*75)*(phase(.10,.16)-phase(.34,.39)+phase(.46,.51)-phase(.74,.80));
     var time=reduceMotion.matches?0:t;
     ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.lineCap=ctx.lineJoin='round';
@@ -1276,7 +1335,7 @@
     paintShape('M-6 0V-18H0M-3 -5H4L2 -13H-2Z','#fff2aa','#5d392f',1.2);
     lamp(0,-9,62,(1-open)*(.62+.05*Math.sin(time*.005)));
     ctx.save();
-    if (crossing<.5) guitarist(girl,walk,time);
+
     ctx.globalAlpha=1-phase(.35,.4)+phase(.42,.48);
     if (campProgress < .41) {
       ctx.save();ctx.translate(guy+23-13*pack,-37+13*pack);
@@ -1315,13 +1374,16 @@
       } else line([-3,-9,2,-4,10,-10+10*sit],'#91b0cb',3);
     }
     ctx.restore();ctx.restore();
-    if(crossing>=.5) {ctx.save();ctx.translate(x,y);ctx.scale(s,s);guitarist(girl,walk,time);ctx.restore();}
+    ctx.save();ctx.translate(x,y+depth*s);ctx.scale(s,s);
+    guitarist(girl,walk,time);ctx.restore();
     placeFriend(camper,x+guy*s,y-(23-8*sit)*s,s);
-    placeFriend(player,x+girl*s,y-(21+walk*10)*s,s);
+    placeFriend(player,x+girl*s,y-(21+walk*10-depth)*s,s);
     labelBoxes.push([x-140*s,y-73*s,262*s,85*s]);
   }
   var camper=document.getElementById('camper'),player=document.getElementById('guitarist');
   function placeFriend(button,x,y,s) {
+    button.hidden=x<0 || x>W || y<0 || y>H;
+    if(button.hidden)return;
     var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
     if(button.style.transform!==pos)button.style.transform=pos;
     var shift=Math.max(108-x,Math.min(0,W-108-x));
@@ -1351,14 +1413,38 @@
   function drawGround(hz,sunAlt,twilight,t) {
     var day=clamp01((sunAlt+8)/14);
     var top=mixC([12,20,37],[120,149,103],day);
-    var gg=ctx.createLinearGradient(0,hz.y,0,H);
-    gg.addColorStop(0,rgb(top)); gg.addColorStop(.46,rgb(mixC([5,9,20],[49,78,69],day)));
+    // Shade the outside of the all-sky chart, keeping land on its lower rim.
+    var rim=clamp01((view.alt-48)/42);
+    var gg=ctx.createLinearGradient(0,lerp(Math.min(hz.y,H-1),0,rim),0,H);
+    if(rim>0){
+      gg.addColorStop(0,rgb(mixC(top,[6,15,32],rim)));
+      gg.addColorStop(Math.min(.88,Math.max(.01,hz.y/H))*rim,rgb(top));
+    } else gg.addColorStop(0,rgb(top));
+    gg.addColorStop(lerp(.46,.96,rim),rgb(mixC([5,9,20],[49,78,69],day)));
     gg.addColorStop(1,rgb(mixC([2,4,10],[14,29,43],day)));
-    ctx.fillStyle=gg; ctx.beginPath(); ctx.moveTo(0,H);
-    for(var x=0;x<W+4;x+=3)ctx.lineTo(x,hz.y-skyline(360*x/W));
-    ctx.lineTo(W,H);ctx.closePath();ctx.fill();
-    drawTrees(hz,rgb(top));
-    drawCamp(t,sunAlt,azOf(eph.sun,P.F));
+    ctx.fillStyle=gg;
+    if(P.radius) {
+      ctx.beginPath();ctx.rect(0,0,W,H);
+      ctx.moveTo(P.cx+P.radius,P.center);
+      ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2);
+      ctx.fill('evenodd');
+    } else ctx.fillRect(0,hz.y,W,H-hz.y);
+    // Join neighboring bearings in short strips, skipping the projection seam.
+    var tent=landscapePoint(campBearing()),last=null;
+    ctx.fillStyle=rgb(top);ctx.beginPath();
+    for(var i=0;i<=480;i++){
+      var a=i*.75,p=landscapePoint(a*D2R);
+      if(!onScreen(p,90)){last=null;continue;}
+      var ex=P.radius?(p[0]-P.cx)/P.radius:0,ey=P.radius?(p[1]-P.center)/P.radius:1;
+      var h=skyline(a)*clamp01(ey*4),pt=[p[0]-ex*h,p[1]-ey*h,p[0]+ex*2,p[1]+ey*2];
+      if(last && Math.hypot(pt[0]-last[0],pt[1]-last[1])<100) {
+        ctx.moveTo(last[0],last[1]);ctx.lineTo(pt[0],pt[1]);
+        ctx.lineTo(pt[2],pt[3]);ctx.lineTo(last[2],last[3]);ctx.closePath();
+      }
+      last=pt;
+    }
+    ctx.fill();drawTrees(rgb(top),tent);
+    drawCamp(t,sunAlt,azOf(eph.sun,P.F),tent);
   }
 
   // ---------------------------------------------------------------
@@ -1457,6 +1543,8 @@
       tween.e = e;
       view = {
         homeAz: tween.v1.homeAz,
+        pan: angLerp(tween.v0.pan||0,tween.v1.pan||0,e),
+        dome: lerp(tween.v0.dome||0,tween.v1.dome||0,e),
         az: angLerp(tween.v0.az, tween.v1.az, e), alt: lerp(tween.v0.alt, tween.v1.alt, e),
         cx: lerp(tween.v0.cx, tween.v1.cx, e), cy: lerp(tween.v0.cy, tween.v1.cy, e),
         kW: lerp(tween.v0.kW, tween.v1.kW, e), kH: lerp(tween.v0.kH, tween.v1.kH, e)
@@ -1629,11 +1717,13 @@
     if (tween) {
       theta = tween.to;
       tween = null;
-      if (chosenTheme !== 'light') view = exploreFrame();
+
       updateCaption();
     }
     hideCard();
+    view.pan = rev((view.pan||0)+x);
     view.az = rev(view.az + x);
+    if (y) view.dome = Math.max(0,(view.dome||0)-Math.abs(y)/40);
     view.alt = Math.max(0, Math.min(90, view.alt - y));
     syncGlobe();
     manualUntil = Date.now() + 120000;
@@ -1689,7 +1779,7 @@
   function canvasXY(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   canvas.addEventListener('pointerdown', function (e) {
     if (!exploring || steering || drag) return;
-    drag = { x: e.clientX, y: e.clientY, az: view.az, alt: view.alt, moved: false, touch: e.pointerType !== 'mouse', id: e.pointerId };
+    drag = { pan:view.pan||0, dome:view.dome||0, focal:P.k, x: e.clientX, y: e.clientY, az: view.az, alt: view.alt, moved: false, touch: e.pointerType !== 'mouse', id: e.pointerId };
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag) {
@@ -1702,9 +1792,11 @@
 
     if (travelling()) return;
     if (!drag.moved) { drag.moved = true; hideCard(); canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(drag.id); } catch (err) {} }
-    var k = P.k;
-    view.az = rev(drag.az - dx / k * R2D);
-    view.alt = Math.max(0, Math.min(90, drag.alt + dy * 175 / H));
+    var turn=dx/drag.focal*R2D;
+    view.pan=rev(drag.pan-turn);
+    view.az=rev(drag.az-turn);
+    view.alt=Math.max(0,Math.min(90,drag.alt+dy/drag.focal*R2D));
+    view.dome=drag.dome*clamp01(1-Math.abs(dy)/(H*.3));
     tween = null;
     syncGlobe();
     manualUntil = Date.now() + 120000;
@@ -1869,11 +1961,11 @@
       campTarget = theme === 'light' ? 1 : 0;
       chosenTheme = theme;
 
-      setZoom(0);
-      if (resetBtn) resetBtn.hidden = !exploring || (latitude === null && !view.alt);
+      if (!exploring) setZoom(0);
       var target = thetaFor(theme);
-      if (exploring && (latitude !== null || view.alt > 0)) {
-        var destination = Object.assign(viewFor(target), {alt:view.alt,az:view.az});
+      if (exploring) {
+        // Rotate the astronomical frame, retaining the exact camera and zoom.
+        var destination = Object.assign({},view);
         if (animate) flyFrom(from,target,destination,'Turning the sky…');
         else { tween=null; view=destination; updateCaption(); }
         syncGlobe();
@@ -1901,7 +1993,7 @@
     latLabel.textContent=latitudeText(lat);
   }
   function syncGlobe() {
-    var active=(tween?tween.v1:view).alt>45;
+    var active=(tween?tween.v1:view).dome>.5;
     globe.setAttribute('aria-pressed',String(active));
     globe.title=active?'Horizon view':'3D globe';
     globe.setAttribute('aria-label',globe.title);
@@ -1914,7 +2006,7 @@
   function lookUp(up) {
     if (travelling()) { theta=tween.to; tween=null; updateCaption(); }
     hideCard();selectPath(null);setZoom(0);
-    var target=Object.assign({},view,{alt:up?90:0,az:up?180:viewFor(theta).az});
+    var target=Object.assign({},view,{dome:up?1:0,pan:0,alt:up?90:0,az:up?180:viewFor(theta).az});
     tweenView(target,550);syncGlobe();
     resetBtn.hidden=false;
   }
@@ -2011,17 +2103,11 @@
     rt = setTimeout(function () {
       resize();
       if (!tween && !exploring) view = viewFor(theta);
-      if (exploring && !tween && chosenTheme === 'light') {
-        var dayFrame=viewFor(theta);
-        if (manualUntil || view.alt) {dayFrame.az=view.az; dayFrame.alt=view.alt;}
-        view=dayFrame;
+      if (exploring && !tween) {
+        var framing=exploreFrame();
+        Object.assign(framing,{pan:view.pan,dome:view.dome,az:view.az,alt:view.alt});
+        view=framing;
       }
-      if (exploring && !tween && chosenTheme === 'dark') {
-        var framing = nightView(view.az, view.homeAz, 0);
-        framing.alt = view.alt;
-        view = framing;
-      }
-
       draw(performance.now());
     }, 150);
   });
