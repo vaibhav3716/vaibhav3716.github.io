@@ -39,6 +39,9 @@
 }
 
 .landing-page .hero {
+  /* Focusing a path key must not scroll the canvas inside the hero. */
+  overflow: clip;
+  overflow-anchor: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
@@ -708,74 +711,96 @@
   .landing-page .hero h1 { font-size: clamp(2.35rem, 11.4vw, 3.6rem); }
 }
 
-/* The three swatches match the colours and stroke patterns in the sky. */
-.sky-caption:has(.solar-guide:not([hidden])) {
-  width: 100%;
-  text-align: left;
-  color: #eef5ff;
-  background: rgba(7, 19, 40, .73);
-  padding: .8rem 1rem;
-  container-type: inline-size;
+/* Keep the controls compact even when Reset appears. */
+.landing-page .sky-actions { position: relative; }
+.sky-zoom {
+  position: absolute;
+  bottom: calc(100% + .55rem);
+  left: 0;
+  display: flex;
+  background: rgba(10, 16, 32, .58);
+  border: 1px solid #dbe8ff55;
+  border-radius: 999px;
+  padding: 2px;
+}
+.landing-page .sky-actions .sky-zoom button {
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+}
+.sky-zoom button:disabled { opacity: .38; cursor: default; }
+@media (max-width: 719.98px), (max-height: 500px) and (max-width: 1000px) and (pointer: coarse) {
+  .sky-zoom { position: static; padding: 0; border: 0; background: none; }
+  .landing-page .sky-actions #sky-reset { order: 1; }
+}
+@media (max-width: 389px) {
+  .landing-page .sky-actions:has(#sky-art:not([hidden])) #sky-reset,
+  .landing-page .sky-actions:has(#sky-art:not([hidden])) .sky-zoom { order: 0; }
+  .landing-page .sky-actions:has(#sky-art:not([hidden])) { margin-bottom: 3.3rem; }
+  .sky-actions:has(#sky-art:not([hidden])) .sky-zoom {
+    position: absolute;
+    top: calc(100% + .45rem);
+    bottom: auto;
+    background: rgba(10, 16, 32, .58);
+    border: 1px solid #dbe8ff55;
+  }
+}
+@media (max-width: 349px) {
+  .landing-page .sky-actions #sky-reset { position: absolute; top: calc(100% + .45rem); right: 0; background: #101a31aa; }
+  .landing-page .sky-actions:has(#sky-reset:not([hidden])) { margin-bottom: 3.3rem; }
+}
+
+/* The daytime caption and key sit directly on the landscape. */
+.landing-page .sky-caption:has(.solar-guide:not([hidden])) {
+  padding: 0;
+  color: #f7fbff;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 4px #07132c, 0 0 10px #07132c;
+  line-height: 1.35;
 }
 .sky-caption:has(.solar-guide:not([hidden])) .sky-cap-hint { display: none; }
-.landing-page .sky-caption:has(.solar-guide:not([hidden])) .sky-sun { justify-content: start; }
-.solar-guide {
-  margin-top: .55rem;
-  border-top: 1px solid #ffffff30;
-  padding-top: .55rem;
-  font-size: .94rem;
-  line-height: 1.35;
-  text-align: left;
-}
-.solar-heading { display: flex; justify-content: space-between; gap: .3rem; flex-wrap: wrap; }
-.solar-heading strong { font-weight: 500; color: #fff; }
-.solar-heading span { color: #ffe1a1; }
-.solar-tracks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .35rem;
-  margin-block: .42rem;
-}
+.solar-guide { margin-top: .35rem; font-size: .91rem; }
+#solar-now { color: #ffe5b4; font-variant-numeric: tabular-nums; }
+.solar-tracks { display: flex; justify-content: flex-end; gap: .4rem; }
 .solar-tracks button {
-  color: white;
-  background: #f0f6ff0b;
-  border: 1px solid #e7f4ff40;
   font: inherit;
-  font-size: .9rem;
+  text-shadow: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
   border-radius: 2rem;
   min-height: 44px;
-  padding: .22rem;
+  padding: .25rem;
   cursor: pointer;
-  display: grid;
-  justify-content: center;
-  align-content: center;
-  align-items: center;
-  column-gap: .32rem;
-  grid-template-columns: auto auto;
-  transition: background-color .14s, border-color .14s;
+  transition: color .14s;
 }
-.solar-tracks button::before { content: ""; width: 1rem; border-top: 2px var(--line) var(--track); }
-.solar-tracks b { font-weight: 500; color: var(--track); grid-column: 1 / -1; }
-.solar-tracks button:is(.lit, :focus-visible) {
-  background: #edf7ff20;
-  border-color: var(--track);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--track) 22%, transparent);
+.solar-tracks button::before {
+  content: "";
+  display: inline-block;
+  width: 1rem;
+  margin-right: .32rem;
+  vertical-align: middle;
+  border-top: 3px var(--line) var(--track);
 }
-#solar-summary { margin: 0; min-height: 2.7em; text-wrap: pretty; }
-.solar-guide a { color: #ceeaff; display: inline-block; padding-top: .35rem; text-underline-offset: .18em; }
-@container (max-width: 20rem) {
-  .solar-tracks { gap: .2rem; }
-  .solar-tracks button { font-size: .81rem; column-gap: .2rem; }
-  .solar-tracks button::before { width: .65rem; }
-  .solar-guide { font-size: .86rem; }
-  #solar-summary { min-height: 4.05em; }
-}
+.solar-tracks button:is(.lit, :focus-visible) { color: var(--track); }
+.solar-tracks button.lit::before { box-shadow: 0 0 8px var(--track); }
+.solar-guide a { color: #d4eeff; text-underline-offset: .2em; padding-block: .45rem; }
+.solar-description { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 719.98px) {
   .landing-page .sky-caption:has(.solar-guide:not([hidden])) {
     width: calc(100% - 2rem);
     justify-self: center;
-    padding: .7rem;
+    text-align: center;
   }
+  .landing-page .sky-caption .sky-sun { justify-content: center; }
+  .solar-tracks { justify-content: center; }
+  .solar-guide { font-size: .86rem; }
 }
 /* Give the visible arcs room above the legend, including on short displays. */
 .landing-page .hero.exploring:has(.solar-guide:not([hidden])) .hero-inner {
@@ -788,16 +813,23 @@
 }
 #solar-tip {
   position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 4;
+  inset: 0 auto auto 0;
+  z-index: 5;
   pointer-events: none;
-  max-width: calc(100% - 16px);
-  padding: .4rem .85rem;
-  border-radius: 2rem;
-  background: rgba(6, 15, 34, .9);
-  color: white;
-  font-size: .95rem;
+  width: min(17rem, calc(100% - 24px));
+  padding: .85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--track) 55%, transparent);
+  border-radius: 1.35rem;
+  background: rgba(8, 19, 39, .92);
+  color: #fff;
+  font-size: .9rem;
   line-height: 1.3;
-  box-shadow: 0 3px 18px #07112733;
+  box-shadow: 0 7px 28px #03112840;
+  font-variant-numeric: tabular-nums;
+}
+#solar-tip strong { display: block; color: var(--track); font-size: 1.12em; margin-bottom: .3rem; }
+#solar-tip span { display: block; }
+#solar-tip p { color: #dce7f8; margin: .42rem 0 0; font-size: inherit; line-height: inherit; }
+@media (max-width: 719.98px) {
+  #solar-tip { width: min(14rem, 68%); padding: .62rem .8rem; font-size: .84rem; line-height: 1.2; }
 }

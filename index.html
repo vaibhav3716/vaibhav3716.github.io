@@ -46,7 +46,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223sun">
+  <link rel="stylesheet" href="assets/css/site-sections.css?v=20261223horizon">
 </head>
 <body class="landing-page">
   <canvas class="page-stars" aria-hidden="true"></canvas>
@@ -107,7 +107,12 @@
     <section class="hero" id="home" aria-labelledby="hero-name">
       <canvas class="sky" aria-hidden="true"></canvas>
       <div class="hero-scrim" aria-hidden="true"></div>
-      <span id="solar-tip" aria-hidden="true" hidden></span>
+      <div id="solar-tip" hidden>
+        <strong></strong>
+        <span class="solar-height"></span>
+        <span class="solar-noon"></span>
+        <p></p>
+      </div>
       <div class="sky-impact" aria-hidden="true"></div>
       <div class="sky-meteor" aria-hidden="true"></div>
       <div class="sky-card" id="sky-card" hidden role="dialog" aria-label="About this object">
@@ -168,6 +173,14 @@
           <button class="sky-btn" type="button" id="sky-reset" hidden title="Reset view">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5M4 10a8 8 0 1 1 .8 6"/></svg><span>Reset view</span>
           </button>
+          <div class="sky-zoom" role="group" aria-label="Sky zoom">
+            <button type="button" class="sky-btn" id="sky-out" aria-label="Zoom out" title="Zoom out">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+            </button>
+            <button type="button" class="sky-btn" id="sky-in" aria-label="Zoom in" title="Zoom in">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+            </button>
+          </div>
         </div>
         <button class="sky-stick" type="button" aria-label="Pan the sky" aria-describedby="stick-help" title="Drag to pan the sky or use the arrow keys">
           <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -182,16 +195,13 @@
           <span class="sky-sun" id="sky-sun" hidden><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span></span></span>
           <span class="sky-cap-hint">The theme follows day and night where you are. Switch it to fly to the other side of Earth, where it is day when it is night here.</span>
           <section class="solar-guide" hidden aria-label="Sun paths">
-            <div class="solar-heading">
-              <strong>Altitude at solar noon</strong>
-              <span id="solar-now"></span>
+            <span id="solar-now"></span>
+            <div class="solar-tracks" role="group" aria-label="Highlight a Sun path">
+              <button type="button" data-track="today" aria-pressed="false">Today</button>
+              <button type="button" data-track="summer" aria-pressed="false">Summer</button>
+              <button type="button" data-track="winter" aria-pressed="false">Winter</button>
             </div>
-            <div class="solar-tracks" role="group" aria-label="Highlight a Sun path and compare noon altitudes">
-              <button type="button" data-track="today" aria-pressed="false">Today <b></b></button>
-              <button type="button" data-track="summer" aria-pressed="false">Summer <b></b></button>
-              <button type="button" data-track="winter" aria-pressed="false">Winter <b></b></button>
-            </div>
-            <p id="solar-summary" aria-live="polite"></p>
+            <span class="solar-description" aria-live="polite"></span>
             <a href="files/intro-astronomy/unit-1/L1.2_Earth_Revolution_Seasons_Equinoxes_Solstices.pdf#page=3" target="_blank" rel="noopener">Read the notes on seasons and solstices <small>(PDF ↗)</small></a>
           </section>
         </div>
@@ -340,7 +350,7 @@
 
   <a class="to-top" href="#home" aria-label="Back to top" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
 
-  <script src="assets/js/sky.js?v=20261223sun" defer></script>
+  <script src="assets/js/sky.js?v=20261223horizon" defer></script>
   <script src="assets/js/orbits.js?v=20261109a" defer></script>
   <script src="assets/js/site.js?v=20261220location" defer></script>
   <script src="assets/js/click-audio.js?v=20261211controls" defer></script>
