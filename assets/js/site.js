@@ -496,12 +496,6 @@
       hereLabel.textContent = 'Back to Mumbai';
       hereBtn.setAttribute('aria-pressed', 'true');
     }
-    function syncPlace() {
-      var coords = window.DayNight && window.DayNight.sharedPlace && window.DayNight.sharedPlace();
-      if (coords && window.Sky && !usingHere && !hereBtn.hasAttribute('aria-busy')) applyPlace(coords);
-    }
-    document.addEventListener('sky-location-ready', syncPlace);
-    syncPlace();
     if (!('geolocation' in navigator)) hereBtn.hidden = true;
     hereBtn.addEventListener('click', function () {
       if (!window.Sky) return;

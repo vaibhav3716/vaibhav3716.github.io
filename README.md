@@ -52,11 +52,15 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 
 `sky.js` computes the sky from the visitor's clock: star positions from the catalogue, the Sun, Moon and
 planets from orbital elements (checked against NASA JPL Horizons), and Earth's rotation. The J2000 catalogue is
-precessed to the equinox of date when it loads. If the theme doesn't match the time of day, the sky turns about the
-celestial pole to local solar noon or midnight. By day, "Explore the sky" faces the meridian so each Sun path shows
-from sunrise to sunset, with a dot for every hour from solar noon.
-The latitude slider tilts the sky for another latitude. The theme never changes with it: where the Sun stays down all
-day the light theme keeps a day sky and the caption says it is polar night. At night it faces the celestial pole.
+precessed to the equinox of date when it loads. If the theme doesn't match the time of
+day at home, the observer crosses to the exact opposite side of Earth, so the Sun, the clock and the daylight box are
+always live. "Explore the sky" adds the Sun's paths by day: it faces the meridian so each one shows from sunrise to
+sunset, with a dot for every hour from solar noon.
+The latitude slider tilts the sky for another latitude and leaves the camera facing the same way. The brightness of the
+sky always follows the real Sun there, whatever the theme: near the North Pole in December it is dark with stars all day, near
+the South Pole the Sun never sets, and the caption and daylight box give the date that ends. Switching the theme at a chosen
+latitude goes to the side of Earth where it is day or night, if there is one.
+The page always opens on Mumbai.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,
@@ -72,9 +76,8 @@ In daytime a small box beside the Sun gives that place's sunrise and sunset and 
 
 ## Day and night theme
 
-`daynight.js` runs before the page is drawn. It works out where the visitor is from their time zone (or
-from their location, if they have already let the site use it), computes the Sun's altitude there, and
-picks the paper theme while the Sun is up and the dark theme after sunset. It switches by itself at sunrise
+`daynight.js` runs before the page is drawn. It computes the Sun's altitude in Mumbai and picks the paper theme
+while the Sun is up and the dark theme after sunset. It switches by itself at sunrise
 and sunset. If a visitor uses the theme switch, their choice holds until they close the tab.
 Pressing "See the sky above you" uses the visitor's exact location: the theme turns to day or night
 there (even over a theme they picked, spreading out from the button like the theme switch), and the
