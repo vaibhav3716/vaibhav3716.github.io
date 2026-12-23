@@ -1200,14 +1200,14 @@
   }
 
   var camper=document.getElementById('camper'),player=document.getElementById('guitarist');
-  function placeFriend(button,p) {
+  function placeFriend(button,p,scale) {
     button.hidden=!p || !onScreen(p);
     if(button.hidden)return;
-    var x=p[0],y=p[1],s=campScale()*landscapeLens(2);
+    var x=p[0],y=p[1];
     var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
     if(button.style.transform!==pos)button.style.transform=pos;
     var shift=Math.max(138-x,Math.min(0,W-138-x));
-    var bubbleX = Math.round(shift)+'px', rise = Math.round(23+s*18)+'px';
+    var bubbleX = Math.round(shift)+'px', rise = Math.round(36+scale*18)+'px';
     if(button.style.getPropertyValue('--bubble-x')!==bubbleX)button.style.setProperty('--bubble-x',bubbleX);
     if(button.style.getPropertyValue('--rise')!==rise)button.style.setProperty('--rise',rise);
   }
@@ -1234,32 +1234,72 @@
       }
     };
   }
-  var said = document.getElementById('camp-said');
-  function speak(button) {
-    var text = window.CampTalk[button === camper ? 'him' : 'her'](campState());
+  var said = document.getElementById('camp-said'), quiet, reply;
+  function readingTime(text) { return 1900 + text.length * 55; }
+  function other(button) { return button === camper ? player : camper; }
+  function speak(button) { return show(button, window.CampTalk[button === camper ? 'him' : 'her'](campState())); }
+  function show(button, text) {
+    clearTimeout(reply); clearTimeout(quiet);
+    other(button).classList.remove('speaking','pointing');
     button.querySelector('span').textContent = text;
+    if (hasAnswer(button)) reply = setTimeout(function () { answer(button); }, readingTime(text));
     return text;
   }
-  [camper,player].forEach(function(button){
-    var timer;
-    var other = button === camper ? player : camper;
-    button.addEventListener('pointerenter',function(e){
-      if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-        other.classList.remove('speaking','pointing');
-        if (!button.matches('.speaking')) speak(button);
-        button.classList.add('pointing');
+  // Say it for as long as it takes to read
+  function sayAloud(button, line) {
+    var text = said.textContent = line ? show(button, line) : speak(button);
+    button.classList.add('speaking');
+    quiet = setTimeout(function () { button.classList.remove('speaking'); }, readingTime(text));
+  }
+  function hasAnswer(button) { return window.CampTalk.answers[button === camper ? 'her' : 'him']; }
+  function answer(button, tries) {
+    if (!hasAnswer(button)) return;
+    // Still inside the tent: wait a little for an answer
+    if (other(button).hidden) { if ((tries || 0) < 12) reply = setTimeout(function () { answer(button, (tries || 0) + 1); }, 500); return; }
+    button.classList.remove('speaking','pointing');
+    sayAloud(other(button));
+  }
+  // They notice when the visitor changes the time of day or the latitude.
+  var changes = { sky: [], latitude: [] }, noticing, spokenLatitude = null;
+  function noticed(kind) {
+    clearTimeout(noticing);
+    noticing = setTimeout(function () {
+      var button = document.querySelector('.friend.pointing');
+      if (button || document.hidden || !running || kind === 'latitude' && latitude === null) return;
+      var state = campState(), sky = kind !== 'latitude', now = Date.now(), list = changes[sky ? 'sky' : 'latitude'];
+      // Only a Sun on the horizon is a real sunrise or sunset. Travelling can change the theme too.
+      if ((kind === 'dawn' || kind === 'dusk') && Math.abs(state.sunAlt + .8) > 2) return;
+      if (kind === 'theme') { list.push(now); kind = state.polar ? 'stuck' : state.day ? 'day' : 'night'; }
+      else if (!sky) {
+        // A nudge is not a journey
+        if (spokenLatitude !== null && Math.abs(latitude - spokenLatitude) < 4) return;
+        spokenLatitude = latitude; list.push(now);
       }
+      while (list.length && now - list[0] > 60000) list.shift();
+      state.flips = list.length; state.theme = chosenTheme;
+      if ((kind === 'day' || kind === 'night') && state.flips > 2) kind = 'often';
+      var line = window.CampTalk.react(kind, state);
+      button = line && (line.who === 'him' ? camper : player);
+      if (button && !button.hidden) sayAloud(button, line.text);
+      else window.CampTalk.answers.him = window.CampTalk.answers.her = null;
+    }, kind === 'latitude' ? 1100 : 700);
+  }
+  [camper,player].forEach(function(button){
+    button.addEventListener('pointerenter',function(e){
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen' || button.matches('.speaking')) return;
+      speak(button);
+      button.classList.add('pointing');
     });
-    function leave() { button.classList.remove('pointing'); }
+    function leave() {
+      if (!button.matches('.pointing')) return;
+      button.classList.remove('pointing');
+      if (button.matches('.speaking') || !hasAnswer(button)) return;
+      clearTimeout(reply);                          // the answer follows as soon as the mouse moves away
+      reply = setTimeout(function () { answer(button); }, 350);
+    }
     button.addEventListener('pointerleave',leave);
     button.addEventListener('pointercancel',leave);
-    button.addEventListener('click',function(){
-      other.classList.remove('speaking','pointing');
-      clearTimeout(timer);
-      var text = said.textContent = speak(button);
-      button.classList.add('speaking');
-      timer=setTimeout(function(){button.classList.remove('speaking');},2500+text.length*55);
-    });
+    button.addEventListener('click',function(){ sayAloud(button); });
     button.addEventListener('focus',function(){ if (button.matches(':focus-visible')) said.textContent = speak(button); });
   });
   function greeted(button) { return +button.matches('.pointing,:focus-visible,.speaking'); }
@@ -1281,12 +1321,12 @@
       ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2);
       ctx.fill('evenodd');
     } else ctx.fillRect(0,hz.y,W,H-hz.y);
-    var camp=landscapePoint(campBearing());
+    var camp=landscapePoint(campBearing()), size=camp ? campScale()*landscapeLens(camp[2]) : 1;
     var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:sunFromCamp(F), haze:skyColours(sunAlt)[2], ground:top, climate:climate,
       point:landscapePoint, onScreen:onScreen, lens:landscapeLens, radius:P.radius, cx:P.cx, center:P.center,
-      camp:camp, scale:camp ? campScale()*landscapeLens(camp[2]) : 1, greet:{ him:greeted(camper), her:greeted(player) } });
-    placeFriend(camper,people && people.him);
-    placeFriend(player,people && people.her);
+      camp:camp, scale:size, greet:{ him:greeted(camper), her:greeted(player) } });
+    placeFriend(camper,people && people.him,size);
+    placeFriend(player,people && people.her,size);
     if(people) {
       var xs=people.box.map(function(p){return p[0];}), ys=people.box.map(function(p){return p[1];});
       labelBoxes.push([Math.min.apply(0,xs),Math.min.apply(0,ys),Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys)]);
@@ -1924,7 +1964,9 @@
       tweenView(target, 1700);
       draw(performance.now());
     },
-    set: function (theme, animate) {
+    set: function (theme, animate, byVisitor) {
+      if (byVisitor) noticed('theme');
+      else if (chosenTheme && theme !== chosenTheme && !exploring) noticed(theme === 'light' ? 'dawn' : 'dusk');
       stopStick();
       coast = null;
       var interrupted = travelling(), hop = tween && tween.hop;
@@ -1961,7 +2003,7 @@
     slider.setAttribute('aria-valuetext',latitudeText(lat));
     latLabel.textContent=latitudeText(lat);
   }
-  function restoreLatitude() { latitude = null; syncLatitude(); }
+  function restoreLatitude() { latitude = spokenLatitude = null; syncLatitude(); }
   slider.addEventListener('input', function () {
     if (travelling()) { view = tween.v1; endTween(); }
     if (shownLatitude === null) shownLatitude = place.lat;
@@ -1970,6 +2012,7 @@
     // The camera stays where it points. Only the sky turns, about the east-west line.
     if (reduceMotion.matches || !running) shownLatitude = latitude;
     resetBtn.hidden = false;
+    noticed('latitude');
     pathKey = ''; hideCard(); updateCaption();
     if (!running) draw(performance.now());
   });
