@@ -68,7 +68,7 @@ and zooming in near the horizon keeps the camp in view. The season is an estimat
 longitude (`climate()`): it sets the grass, snow, leaves, kinds of tree, clothing, and whether there is a parasol or a fire.
 It is a smooth average for land near sea level, not a weather report. To preview another date, change the device's clock.
 Shadows run away from the Sun as drawn and are as long as the object's height divided by the tangent of the Sun's altitude.
-`campfire.js` holds what the two people say when they are hovered or tapped: about 50 lines each. Every line has a condition, so a
+`campfire.js` holds what the two people say when they are hovered or tapped: more than 50 lines each. Every line has a condition, so a
 fact is shown only when it is true of the sky on screen. To add one, append `[condition, text]` to a group.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
