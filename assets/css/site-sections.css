@@ -938,6 +938,7 @@
 @media (min-width:1180px) {
   .landing-page .hero-text::before { inset-inline: 10%; }
 }
+#home #camp-dog { z-index: 4; border-radius: 14px; }
 #home .friend { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #latitude:focus-visible { outline-offset: -6px; border-radius: 1.5rem; }
 .latitude-panel::after {

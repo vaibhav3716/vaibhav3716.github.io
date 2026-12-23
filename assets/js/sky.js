@@ -1199,12 +1199,13 @@
     ctx.restore();
   }
 
-  var camper=document.getElementById('camper'),player=document.getElementById('guitarist');
-  function placeFriend(button,p,scale) {
+  var camper=document.getElementById('camper'),player=document.getElementById('companion'),dog=document.getElementById('camp-dog');
+  // `above` is how far the button reaches over its point, in pixels
+  function placeFriend(button,p,scale,above) {
     button.hidden=!p || !onScreen(p);
     if(button.hidden)return;
     var x=p[0],y=p[1];
-    var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
+    var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-above)+'px)';
     if(button.style.transform!==pos)button.style.transform=pos;
     var shift=Math.max(138-x,Math.min(0,W-138-x));
     var bubbleX = Math.round(shift)+'px', rise = Math.round(36+scale*18)+'px';
@@ -1241,6 +1242,7 @@
   function show(button, text) {
     clearTimeout(reply); clearTimeout(quiet);
     other(button).classList.remove('speaking','pointing');
+    camper.classList.remove('replying'); player.classList.remove('replying');
     button.querySelector('span').textContent = text;
     if (hasAnswer(button)) reply = setTimeout(function () { answer(button); }, readingTime(text));
     return text;
@@ -1258,13 +1260,14 @@
     if (other(button).hidden) { if ((tries || 0) < 12) reply = setTimeout(function () { answer(button, (tries || 0) + 1); }, 500); return; }
     button.classList.remove('speaking','pointing');
     sayAloud(other(button));
+    other(button).classList.add('replying');          // a reply needs no wave
   }
   // They notice when the visitor changes the time of day or the latitude.
   var changes = { sky: [], latitude: [] }, noticing, spokenLatitude = null;
   function noticed(kind) {
     clearTimeout(noticing);
     noticing = setTimeout(function () {
-      var button = document.querySelector('.friend.pointing');
+      var button = document.querySelector('.friend.pointing:not(#camp-dog)');
       if (button || document.hidden || !running || kind === 'latitude' && latitude === null) return;
       var state = campState(), sky = kind !== 'latitude', now = Date.now(), list = changes[sky ? 'sky' : 'latitude'];
       // Only a Sun on the horizon is a real sunrise or sunset. Travelling can change the theme too.
@@ -1306,7 +1309,16 @@
     button.addEventListener('click',function(){ sayAloud(button); });
     button.addEventListener('focus',function(){ if (button.matches(':focus-visible')) said.textContent = speak(button); });
   });
-  function greeted(button) { return +button.matches('.pointing,:focus-visible,.speaking'); }
+  function greeted(button) { return button.matches('.pointing,:focus-visible,.speaking') ? button.matches('.replying') ? 2 : 1 : 0; }
+  // The dog says nothing. He is simply delighted.
+  var delight;
+  dog.addEventListener('pointerenter',function(e){ if (e.pointerType === 'mouse' || e.pointerType === 'pen') dog.classList.add('pointing'); });
+  ['pointerleave','pointercancel'].forEach(function(type){ dog.addEventListener(type,function(){ dog.classList.remove('pointing'); }); });
+  dog.addEventListener('click',function(){
+    dog.classList.add('speaking'); said.textContent = 'The dog jumps up, wagging his tail.';
+    clearTimeout(delight); delight = setTimeout(function(){ dog.classList.remove('speaking'); },4200);
+    if (!running) draw(performance.now());
+  });
   // The snow and the ground stay dark enough behind the introduction for its text to be read.
   var open = 0;
   function drawGround(hz,sunAlt,t,F) {
@@ -1328,9 +1340,15 @@
     var camp=landscapePoint(campBearing()), size=camp ? campScale()*landscapeLens(camp[2]) : 1;
     var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:sunFromCamp(F), haze:skyColours(sunAlt)[2], ground:top, climate:climate,
       point:landscapePoint, onScreen:onScreen, lens:landscapeLens, radius:P.radius, cx:P.cx, center:P.center,
-      camp:camp, scale:size, greet:{ him:greeted(camper), her:greeted(player) } });
-    placeFriend(camper,people && people.him,size);
-    placeFriend(player,people && people.her,size);
+      camp:camp, scale:size, greet:{ him:greeted(camper), her:greeted(player), dog:greeted(dog) } });
+    placeFriend(camper,people && people.him,size,22);
+    placeFriend(player,people && people.her,size,22);
+    if(people && people.dog) {
+      // The dog stands in front of the people, so his button is on top. On a small screen it starts below their middles.
+      var near=people.him || people.her, reach=Math.round(Math.max(6,Math.min(22,near ? (people.dog[1]-near[1])*.6 : 22)));
+      placeFriend(dog,people.dog,size,reach);
+      if(dog.style.height!==reach+22+'px')dog.style.height=reach+22+'px';
+    } else dog.hidden=true;
     if(people) {
       var xs=people.box.map(function(p){return p[0];}), ys=people.box.map(function(p){return p[1];});
       labelBoxes.push([Math.min.apply(0,xs),Math.min.apply(0,ys),Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys)]);
