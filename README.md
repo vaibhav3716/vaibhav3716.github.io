@@ -52,11 +52,12 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 
 `sky.js` computes the sky from the visitor's clock: star positions from the catalogue, the Sun, Moon and
 planets from orbital elements (checked against NASA JPL Horizons), and Earth's rotation. The J2000 catalogue is
-precessed to the equinox of date when it loads. If the theme doesn't match the time of day, the sky turns about the
-celestial pole to local solar noon or midnight. By day, "Explore the sky" faces the meridian so each Sun path shows
-from sunrise to sunset, with a dot for every hour from solar noon.
-The latitude slider tilts the sky for another latitude. The theme never changes with it: where the Sun stays down all
-day the light theme keeps a day sky and the caption says it is polar night. At night it faces the celestial pole.
+precessed to the equinox of date when it loads. If the theme doesn't match the time of
+day at home, the observer crosses to the exact opposite side of Earth, so the Sun, the clock and the daylight box are
+always live. "Explore the sky" adds the Sun's paths by day: it faces the meridian so each one shows from sunrise to
+sunset, with a dot for every hour from solar noon.
+The latitude slider tilts the sky for another latitude and leaves the camera facing the same way. The theme never changes
+with it: where the Sun is down the light theme keeps a day sky, and the caption and daylight box say so.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,
