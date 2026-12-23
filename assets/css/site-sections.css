@@ -918,7 +918,6 @@
 }
 @media (max-width:819px) {
   #home.exploring .latitude-panel { top: 112px; width: min(22rem,calc(100% - 40px)); }
-  [data-theme="dark"] #home.exploring .latitude-panel { top: 24px; left: 16px; transform: none; width: min(22rem,calc(100% - 104px)); }
   #home.exploring .latitude-panel { font-size: 12px; }
 }
 @media (max-width:389px) {

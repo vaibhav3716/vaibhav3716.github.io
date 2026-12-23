@@ -353,7 +353,7 @@
 
   function observerClock(t) {
     if (place.mumbai) return { hours: 5.5, label: ' IST' };
-    if (place.opposite) {
+    if (place.opposite || place.away) {
       var zone = Math.round(place.lon / 15);
       return { hours: zone, label: ' UTC' + (zone < 0 ? '\u2212' : '+') + Math.abs(zone) };
     }
@@ -371,19 +371,32 @@
   function currentGmst() { return gmstDeg(julian(Date.now())); }
   function moonFor(F) { return norm(sub(mul(eph.moonGeo, eph.moonDist), F.U)); }
 
+  // Whether the Sun's upper edge is above the horizon
+  function sunUpAt(lat, lon) { return dot(eph.sun, vec(currentGmst() + lon, lat)) >= sind(-.833); }
+  // Beyond the polar circles the Sun can stay down, or up, all the way round the Earth.
+  function polarDay(lat, dec) {
+    return 90 - Math.abs(lat - dec) < -.833 ? 'night' : Math.abs(lat + dec) - 90 > -.833 ? 'day' : '';
+  }
+  function sunDeclination() { return Math.asin(eph.sun[2]) * R2D; }
   // Stand at home while its sky suits the theme, otherwise at the antipode. The Sun is as far
   // above the horizon there as it is below it at home, so it is day exactly when home is dark.
   function placeFor(theme) {
     refreshEphemeris();
-    var night = dot(eph.sun, vec(currentGmst() + origin.lon, origin.lat)) < sind(-.833);
-    if (night === (theme === 'dark')) return origin;
-    return { lat: -origin.lat, lon: rev(origin.lon) - 180, opposite: true };
+    var day = theme === 'light', away = { lat: -origin.lat, lon: rev(origin.lon) - 180, opposite: true };
+    if (latitude === null) return sunUpAt(origin.lat, origin.lon) === day ? origin : away;
+    // At a chosen latitude, look for the theme on the same two meridians, then at noon or midnight.
+    // If the whole parallel is in polar day or night there is nowhere better to go.
+    if (polarDay(latitude, sunDeclination())) return place;
+    if (sunUpAt(latitude, origin.lon) === day) return origin;
+    if (sunUpAt(latitude, away.lon) === day) return away;
+    var noon = Math.atan2(eph.sun[1], eph.sun[0]) * R2D - currentGmst();
+    return { lat: latitude, lon: rev(noon + (day ? 180 : 0)) - 180, away: true };
   }
 
   function narrow() { return W < 720; }
   function viewportHeight() { return Math.min(H, window.innerHeight); }
   // Which way to face to see the Sun cross the meridian
-  function noonSide(lat) { return Math.asin(eph.sun[2]) * R2D > lat ? 0 : 180; }
+  function noonSide(lat) { return sunDeclination() > lat ? 0 : 180; }
   function viewFor() {
     refreshEphemeris();
     var F = frameAt(targetLatitude(), currentGmst());
@@ -599,17 +612,6 @@
     ctx.restore();
   }
 
-  // 1 in the day theme, 0 in the night theme, in between while the sky turns from one to the other
-  function dayness() {
-    var day = chosenTheme === 'light' ? 1 : 0;
-    return tween && tween.day !== undefined ? lerp(tween.day, day, tween.e) : day;
-  }
-  // The altitude that sets the colour of the sky. Above the polar circles the Sun may never rise
-  // (or never set), but the day theme stays a day sky and the night theme a dark one.
-  function skyAltitude(sunAlt) {
-    return lerp(Math.min(sunAlt, -16), Math.max(sunAlt, 8), dayness());
-  }
-
   function draw(t) {
     if (!W) return;
     refreshEphemeris();
@@ -617,7 +619,7 @@
     setupProjection(F);
     labelBoxes = exploring ? barBoxes.slice() : textBoxes.concat(barBoxes);
 
-    var trueSunAlt = altOf(eph.sun, F), sunAlt = skyAltitude(trueSunAlt);
+    var sunAlt = altOf(eph.sun, F);       // everything below follows the real Sun
     var night = clamp01((-sunAlt - 4) / 12);
     var cols = skyColours(sunAlt);
     var tw = reduceMotion.matches ? 0 : t * 0.001;
@@ -633,8 +635,8 @@
     if (P.radius) { ctx.beginPath(); ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2); ctx.clip(); }
     var sunP = project(eph.sun);
     var sunShown = clamp01((sunAlt + 12) / 6);
-    if (sunP && sunShown && trueSunAlt > -12) {
-      var ga = clamp01((trueSunAlt + 12) / 14) * sunShown;
+    if (sunP && sunShown) {
+      var ga = clamp01((sunAlt + 12) / 14) * sunShown;
       var rg = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], Math.max(W, H) * 0.55);
       rg.addColorStop(0, 'rgba(255,214,150,' + 0.5 * ga + ')');
       rg.addColorStop(0.25, 'rgba(255,170,110,' + 0.2 * ga + ')');
@@ -725,21 +727,19 @@
     if (moonAlt > -1 && onScreen(moonP, 30)) drawMoon(moonP, moonV, sunAlt);
 
     // The Sun and its path across the sky today
-    if (chosenTheme === 'light') drawSunPath(F);
+    drawSunPath(F);
     var sr = Math.max(9, P.k * 0.017);
-    if (sunP && sunShown && trueSunAlt > -1.5) {
-      ctx.globalAlpha = sunShown;
+    if (sunP && sunAlt > -1.5) {
       var sgr = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], sr * 4);
       sgr.addColorStop(0, 'rgba(255,245,225,1)'); sgr.addColorStop(0.25, 'rgba(255,220,160,.95)'); sgr.addColorStop(1, 'rgba(255,190,120,0)');
       ctx.fillStyle = sgr; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr * 4, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#FFF6E4'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr, 0, 6.2832); ctx.fill();
-      ctx.globalAlpha = 1;
     }
 
     drawMeteors(t, night, F);
     ctx.restore();
-    drawGround(hz, sunAlt, trueSunAlt, t);
-    if (exploring && chosenTheme === 'dark' && !travelling()) drawPole(F, t);
+    drawGround(hz, sunAlt, t);
+    if (exploring && sunAlt < -.833 && !travelling()) drawPole(F, t);
     drawAltitude(F);
     drawCompass(F, hz);
 
@@ -917,9 +917,7 @@
     pathKey = '';
     var sunNow = altOf(eph.sun, F);
     var noonNow = 90 - Math.abs(ll.lat - dec);
-    document.getElementById('solar-now').textContent = noonNow < -.833 ?
-      'Polar night · Sun ' + (-noonNow).toFixed(1) + '° below the horizon at noon' :
-      'Sun now ' + degrees(sunNow) + ' · ' + degrees(noonNow) + ' at solar noon';
+    document.getElementById('solar-now').textContent = 'Sun now ' + degrees(sunNow) + ' · ' + degrees(noonNow) + ' at solar noon';
     tracks.forEach(function (track, i) {
       var d = track.dec = [dec, tilt, -tilt][i];
       var noon = 90 - Math.abs(ll.lat - d);
@@ -1376,12 +1374,12 @@
     var depth=12*Math.sin(Math.PI*crossing);
     var stride=5.5*Math.sin(campProgress*75)*(phase(.10,.16)-phase(.34,.39)+phase(.46,.51)-phase(.74,.80));
     var time=reduceMotion.matches?0:t;
-    campLight=clamp01((skyAltitude(sunAlt)+8)/14);
+    campLight=clamp01((sunAlt+8)/14);
     ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.lineCap=ctx.lineJoin='round';
     oval(-15,2,112,5,'#07102226');
     // Shadows point away from the Sun as seen from this camera and shorten as it climbs.
     // Towards the viewer is down the screen, foreshortened by the low viewpoint.
-    var bearing=(azOf(eph.sun,F)-view.az)*D2R, sunlit=clamp01(sunAlt/3)*dayness();
+    var bearing=(azOf(eph.sun,F)-view.az)*D2R, sunlit=clamp01(sunAlt/3);
     var length=Math.min(1.6,1/Math.tan(Math.max(3,sunAlt)*D2R));
     var sx=-Math.sin(bearing)*length, sy=Math.cos(bearing)*length*.2;
     if(sunlit>0) {
@@ -1499,7 +1497,7 @@
     }
     ctx.fill();
   }
-  function drawGround(hz,sunAlt,trueSunAlt,t) {
+  function drawGround(hz,sunAlt,t) {
     var day=clamp01((sunAlt+8)/14);
     var top=mixC([10,16,29],[92,112,84],day);
     var gg=ctx.createLinearGradient(0,Math.min(hz.y,H-1),0,H);
@@ -1519,7 +1517,7 @@
     ridge(skyline,rgb(top));
     var tent=landscapePoint(campBearing());
     drawTrees(rgb(mixC([6,11,20],[58,76,62],day)),tent);
-    if(tent) drawCamp(t,trueSunAlt,P.F,tent);
+    if(tent) drawCamp(t,sunAlt,P.F,tent);
     else camper.hidden=player.hidden=true;
   }
 
@@ -1556,53 +1554,60 @@
     var min = Math.max(0, Math.round(ms / 60000)), h = Math.floor(min / 60), m = min % 60;
     return (h ? h + ' h ' : '') + m + ' min';
   }
+  function fmtDate(ms) {
+    return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  // The day the Sun next rises on a polar night, or next sets on a midnight Sun
+  function polarEnd(lat, state, t) {
+    var alt = window.DayNight.sunAltitude;
+    // Seen from the North Pole, the Sun's altitude is its declination.
+    for (var ms = t; ms < t + 370 * 86400000; ms += 10800000) if (polarDay(lat, alt(90, 0, ms)) !== state) return ms;
+    return t;
+  }
   // The same Sun, place and moment as the one drawn in the sky.
-  function updateSunInfo(isDay, ll, t) {
+  function updateSunInfo(up, ll, t) {
     if (!sunBox) return;
-    sunBox.hidden = !isDay;
-    player.querySelector('span').textContent = isDay ? 'Here comes the sun' : 'What a beautiful starry sky!';
-    if (!isDay) return;
-    var height = altOf(eph.sun, frameAt(ll.lat, currentGmst())), up = height > -.833;
-    var st = sunTimes(ll.lat, ll.lon, t);
+    var polar = polarDay(ll.lat, sunDeclination());
+    sunBox.hidden = !up && !exploring;
+    player.querySelector('span').textContent = up ? 'Here comes the sun' : 'What a beautiful starry sky!';
+    if (sunBox.hidden) return;
+    var st = polar ? null : sunTimes(ll.lat, ll.lon, t), end = polar && fmtDate(polarEnd(ll.lat, polar, t));
     function fmt(ms) { return ms ? fmtTime(ms, observerClock(ms).hours) : '—'; }
-    // Beyond the polar circles the Sun can stay down, or up, for the whole day.
-    var span = dayArc(ll.lat, Math.asin(eph.sun[2]) * R2D), polar = !up && span < 1e-6 ? 'polar night' : up && span > 179.999 ? 'midnight Sun' : '';
-    var left = polar === 'polar night' ? 'None today' : polar ? 'All day' : !up ? 'Sun is down' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - t) : '24 h+';
+    var left = polar === 'night' ? 'None' : polar ? 'All day' : !up ? 'Sun is down' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - t) : '24 h+';
     sunBox.querySelector('.sun-box-left').textContent = left;
-    sunBox.querySelector('.sun-rise').textContent = fmt(st && st.rise);
-    sunBox.querySelector('.sun-set').textContent = fmt(st && st.set);
+    sunBox.querySelector('.sun-rise').textContent = polar === 'night' ? end : fmt(st && st.rise);
+    sunBox.querySelector('.sun-set').textContent = polar === 'day' ? end : fmt(st && st.set);
     sunBox.querySelector('.sun-box-zone').textContent = (latitude !== null ? latitudeText(latitude) : place.mumbai ? 'Mumbai' : place.opposite ? 'Opposite side of Earth' : 'Your sky') +
-      ', ' + (polar || observerClock(t).label.trim() || 'local time');
-    var fraction = up && st && st.rise && st.set ? clamp01((t - st.rise) / (st.set - st.rise)) : 0;
+      ', ' + (polar === 'night' ? 'polar night' : polar ? 'midnight Sun' : observerClock(t).label.trim() || 'local time');
+    var fraction = up && st && st.rise && st.set ? clamp01((t - st.rise) / (st.set - st.rise)) : +(polar === 'day');
     sunBox.querySelector('.sun-box-bar span').style.setProperty('--day', 100 * fraction + '%');
   }
   function listJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function updateCaption() {
     if (!liveText) return;
+    var t = Date.now(), ll = { lat: targetLatitude(), lon: rev(place.lon + 180) - 180 };
+    var isDay = sunUpAt(ll.lat, ll.lon);
+    campTarget = isDay ? 1 : 0;
+    updateSunInfo(isDay, ll, t);
+    if (artBtn) artBtn.hidden = isDay;
     if (travelling()) {
       updatePaths(false);
       liveText.textContent = tween.label || 'Turning the sky…';
-      updateSunInfo(chosenTheme === 'light', { lat: targetLatitude(), lon: place.lon }, Date.now());
       return;
     }
-    var t = Date.now(), gmst = currentGmst(), F = frameAt(targetLatitude(), gmst);
-    var isDay = chosenTheme === 'light';
+    var F = frameAt(ll.lat, currentGmst());
     var up = [];
     if (altOf(moonFor(F), F) > 0) up.push('the Moon');
     eph.planets.forEach(function (p) { if (dot(p.v, F.U) > 0.05 && (isDay ? p.mag < -3.5 : p.mag < 1.8)) up.push(p.name); });
     var also = up.length && !narrow() && !place.opposite ? ' · Also up: ' + listJoin(up) + '.' : '';
-    var ll = { lat: targetLatitude(), lon: rev(place.lon + 180) - 180 };
     var clock = observerClock(t);
     var where = Math.abs(ll.lat).toFixed(0) + '° ' + (ll.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(ll.lon).toFixed(0) + '° ' + (ll.lon >= 0 ? 'E' : 'W');
     updatePaths(isDay, ll, t, F);
-    updateSunInfo(isDay, ll, t);
-    if (artBtn) artBtn.hidden = isDay;
     var spot = latitude !== null ? latitudeText(latitude) : place.mumbai ? 'Mumbai' : where;
     var mode = place.opposite ? 'Live · Opposite side of Earth' : 'Live';
-    if (!isDay && altOf(eph.sun, F) > -.833) mode = 'Simulated night';
     if (latitude !== null) {
-      mode = isDay ? 'Day preview' : altOf(eph.sun, F) > -6 ? 'Simulated night' : 'Night preview';
-      also = '';
+      var polar = polarDay(latitude, sunDeclination());
+      also = polar ? ' · ' + (polar === 'night' ? 'Polar night' : 'Midnight Sun') + ' until ' + fmtDate(polarEnd(latitude, polar, t)) : '';
     }
     liveText.textContent = mode + ' · ' + spot + ' · ' + fmtTime(t, clock.hours) + clock.label + also;
   }
@@ -1745,9 +1750,9 @@
       }, 2);
     });
     NOTES.forEach(function (n) { push(n.v, function () { return { title: n.text, kind: n.kind, rows: [['Distance', n.dist]], wiki: WIKI[n.text] || n.text }; }, 1.5); });
-    if (CAT && chosenTheme === 'dark') CAT.stars.forEach(function (st) { if (st.mag < 4.2) push(st.v, function () { return describeStar(st); }, 1 - st.mag * 0.1); });
+    if (CAT && sunAlt < -6) CAT.stars.forEach(function (st) { if (st.mag < 4.2) push(st.v, function () { return describeStar(st); }, 1 - st.mag * 0.1); });
     // Constellations, by their names in the sky (stars and planets near a name still win)
-    if (CAT && chosenTheme === 'dark') CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, 0.2); });
+    if (CAT && sunAlt < -6) CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, 0.2); });
     return list;
   }
   function pick(x, y) {
@@ -1969,9 +1974,8 @@
     stopStick();
     setZoom(0);
     selectPath(null);
-    restoreLatitude();
     resetBtn.hidden = true; hideCard();
-    if (exploring) tweenView(exploreFrame(true), 700); else goTo(true);
+    goHome();
   });
 
   // The sky only responds to dragging and clicking after "Explore the sky"
@@ -2028,12 +2032,11 @@
       exploreBtn.querySelector('span').textContent = on ? 'Done exploring' : 'Explore the sky';
     }
     if (!on) {
-      restoreLatitude();
       setZoom(0);
       selectPath(null);
       hideCard();
       if (resetBtn) resetBtn.hidden = true;
-      goTo(true);
+      goHome();
     }
   }
   document.addEventListener('keydown', function (e) {
@@ -2062,19 +2065,33 @@
     flyFrom(from, exploring ? exploreFrame(true) : viewFor(), label);
   }
   function flyFrom(A, v1, label) {
-    var day = dayness();
     endTween();
     if (reduceMotion.matches || !running) {
       view = v1; draw(performance.now()); updateCaption(); return;
     }
     // Longer trips take longer
     var ang = Math.acos(Math.max(-1, Math.min(1, dot(A.U, currentFrame(currentGmst()).U))));
-    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1600 + 2600 * ang / Math.PI, hop: A, e: 0, day: day, label: label };
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1600 + 2600 * ang / Math.PI, hop: A, e: 0, label: label };
     updateCaption();
+  }
+  function travelLabel() {
+    return latitude !== null ? 'Turning to the ' + (chosenTheme === 'light' ? 'day' : 'night') + ' side of Earth…' :
+      place.opposite ? 'Crossing to the opposite side of Earth…' : 'Returning to ' + (place.mumbai ? 'Mumbai…' : 'your sky…');
+  }
+  function currentLongitude() { return place.lon - (tween && tween.spin ? tween.spin * (1 - tween.e) : 0); }
+  // Leave the chosen latitude. The theme may belong on a different meridian at home.
+  function goHome() {
+    var lon = currentLongitude(), lat = currentLatitude();
+    restoreLatitude();
+    place = placeFor(chosenTheme);
+    var v1 = exploring ? exploreFrame(true) : viewFor();
+    if (Math.abs(rev(place.lon - lon + 180) - 180) > .01) { shownLatitude = null; turnFrom(lon, lat, true, v1); }
+    else if (exploring) { tweenView(v1, 700); updateCaption(); }
+    else goTo(true);
   }
   // Travel round the Earth to a place on another meridian: heading east, the Sun sets in the
   // west and the stars wheel about the pole, which moves only as the latitude does.
-  function turnFrom(lon, lat, interrupted, day, v1, label) {
+  function turnFrom(lon, lat, interrupted, v1) {
     var spin = rev(place.lon - lon);
     if (interrupted && spin > 200) spin -= 360;    // changed their mind: go back the short way
     if (spin > 359.5) spin -= 360;
@@ -2083,7 +2100,7 @@
       view = v1; draw(performance.now()); updateCaption(); return;
     }
     tween = { v0: view, v1: v1, t0: performance.now(), dur: 1400 + (CAMP_TIME - 1400) * Math.min(1, Math.abs(spin) / 150),
-      spin: spin || 1e-9, lat: lat, e: 0, day: day, label: label };
+      spin: spin || 1e-9, lat: lat, e: 0, label: travelLabel() };
     updateCaption();
   }
 
@@ -2098,24 +2115,23 @@
     set: function (theme, animate) {
       stopStick();
       coast = null;
-      var day = dayness(), interrupted = travelling(), hop = tween && tween.hop;
-      var lon = place.lon - (tween && tween.spin ? tween.spin * (1 - tween.e) : 0), lat = currentLatitude();
+      var interrupted = travelling(), hop = tween && tween.hop;
+      var lon = currentLongitude(), lat = currentLatitude();
       var from = hop && currentFrame(currentGmst());
-      campTarget = theme === 'light' ? 1 : 0;
       chosenTheme = theme;
-      place = placeFor(theme);
       if (!exploring) { setZoom(0); restoreLatitude(); }
-      else if (latitude === null) syncLatitude();
+      place = placeFor(theme);
+      if (exploring && latitude === null) syncLatitude();
       // While exploring, keep the exact camera and zoom unless the Sun would be out of view.
       var destination = exploring ? Object.assign({}, tween ? tween.v1 : view) : viewFor();
-      if (exploring && theme === 'light') {
+      if (exploring && sunUpAt(targetLatitude(), place.lon)) {
         setupProjection(frameAt(targetLatitude(), currentGmst()), destination);
         if (!onScreen(project(eph.sun), -40)) { setZoom(0); destination = wideView(); }
       }
       if (!animate) { endTween(); refreshEphemeris(true); view = destination; draw(performance.now()); updateCaption(); return; }
-      var label = place.opposite ? 'Crossing to the opposite side of Earth…' : 'Returning to ' + (place.mumbai ? 'Mumbai…' : 'your sky…');
-      if (hop) flyFrom(from, destination, label);
-      else turnFrom(lon, lat, interrupted, day, destination, label);
+      if (hop) flyFrom(from, destination, travelLabel());
+      else if (latitude !== null && !interrupted && place.lon === lon) updateCaption();   // polar day or night
+      else turnFrom(lon, lat, interrupted, destination);
     },
     useLocation: function (lat, lon) { flyTo({ lat: lat, lon: lon, mumbai: false }, 'Travelling to the sky above you…'); },
     useMumbai: function () { window.DayNight.follow(MUMBAI.lat, MUMBAI.lon); flyTo(MUMBAI, 'Travelling back to Mumbai…'); }
@@ -2165,6 +2181,8 @@
     ctx.save();ctx.font='600 13px system-ui';ctx.lineWidth=1.4;
     var w=ctx.measureText(reading).width;
     var tx=Math.max(w/2+6,Math.min(W-w/2-6,x)),ty=y<P.floor*.52?y+29:y-20;
+    // Keep clear of the slider and the other controls
+    if (barBoxes.some(function(b){ return x+w/2>b[0] && x-w/2<b[0]+b[2] && Math.max(y+12,ty+5)>b[1] && Math.min(y-12,ty-15)<b[1]+b[3]; })) { ctx.restore(); return; }
     ctx.strokeStyle='#ffdb8e';ctx.fillStyle='#ffe4a9';
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
     if (!south) oval(x,y,2.8,2.8,'#fff4ce');
@@ -2218,8 +2236,8 @@
   resize();
   refreshEphemeris(true);
   chosenTheme = currentTheme();
-  campProgress = campTarget = chosenTheme === "light" ? 1 : 0;
   place = placeFor(chosenTheme);
+  campProgress = campTarget = sunUpAt(place.lat, place.lon) ? 1 : 0;
   view = viewFor();
   draw(0);
   updateCaption();
@@ -2232,6 +2250,7 @@
     measure.observe(canvas);
     measure.observe(document.querySelector(".sky-actions"));
     measure.observe(document.querySelector(".sky-caption"));
+    if (sunBox) measure.observe(sunBox);
   }
   var rt;
   window.addEventListener('resize', function () {
