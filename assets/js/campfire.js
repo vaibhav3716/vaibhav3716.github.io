@@ -65,7 +65,60 @@
       [function (s) { return s.temp < 3; }, function (s) { return 'Roughly ' + Math.round(s.temp).toString().replace('-', '\u2212') + ' °C out here. I have a warm bed and a degree, and I chose this.'; }],
       [function (s) { return !s.day && s.temp > 19; }, 'A warm night. The mosquitoes report excellent seeing, and an all-you-can-eat observer.']
     ],
+    // PhD life, academia as it is now, and people in general
+    life: [
+      [null, 'A PhD makes you the world expert in something so narrow that nobody can check.'],
+      [null, 'Never ask how long a PhD takes. It is like asking a star its age. The answer depends on the model.'],
+      [null, 'In one study, students expected to finish their thesis in 34 days. It took 56. The other 22 were called tomorrow.'],
+      [null, 'A thesis is never finished. At some point somebody kind takes it away from you.'],
+      [null, 'In 1975 a physicist listed his cat as co-author, because he had typed \u201cwe\u201d throughout. The cat later published alone.'],
+      [null, 'Krebs\u2019s paper on how cells get energy was turned away because of a backlog. He won the Nobel Prize. Keep your rejection letters.'],
+      [null, 'Peter Higgs said he would not be productive enough for academia today. All he did was predict a particle.'],
+      [null, 'Scientists in Australia once spent five centuries of combined time on one year\u2019s grant proposals. Most were not funded.'],
+      [null, 'Radio astronomers chased a mystery signal for years. It was the kitchen microwave. Someone kept opening it before the beep.'],
+      [null, 'One laboratory has watched tar drip since 1927. A drop falls about once a decade. One was missed because someone went for a drink.'],
+      [null, 'In 1974 a psychologist published a paper on writer\u2019s block. The page was blank. The reviewer asked for no changes.'],
+      [null, 'Between 2016 and 2022 the number of papers per year grew by almost half. The number of evenings did not.'],
+      [null, 'We measure scientists by counting papers. It is like measuring rain by counting umbrellas.'],
+      [null, '\u201cFurther research is needed\u201d is the one result in science that has always been reproduced.'],
+      [null, '\u201cData available on request\u201d is the academic way of saying good luck.'],
+      [null, 'Reviewer 1 liked the paper. Reviewer 2 wanted a different paper, ideally one by Reviewer 2.'],
+      [null, 'A postdoc is a quantum state: employed, until somebody looks at the contract.'],
+      [null, 'Many PhD students, fewer postdocs, very few professors. We see this in stars as well. We call it mass loss.'],
+      [null, 'A poster session is speed dating for people who brought graphs.'],
+      [null, 'An abstract is the trailer for a film that most people will never watch.'],
+      [null, 'Everyone in the room thinks they are the only impostor. Statistically, they cannot all be right.'],
+      [null, '\u201cAs is well known\u201d means the author has lost the reference.'],
+      [null, '\u201cLeft as an exercise for the reader\u201d means the author tried it too.'],
+      [null, 'Academic freedom means you may work any seventy hours of the week you like.'],
+      [null, 'A chatbot once invented a paper for me to read. It was better organised than most of the real ones.'],
+      [null, 'Being wrong is most of the job. The skill lies in being wrong by smaller and smaller amounts.'],
+      [null, 'I trust anyone who can say \u201cI do not know\u201d. It is the shortest honest paper there is.'],
+      [null, 'We can weigh a star we will never visit. We still cannot agree on a time for the group meeting.']
+    ],
     talk: [
+      [null, 'The guitarist asked what a thesis is about. I said you find out when it is finished.',
+        'I asked for one sentence. I was given a literature review.'],
+      [null, 'I told the guitarist I was almost done.',
+        'In astronomy, almost means within a factor of ten.'],
+      [null, 'I explained impostor syndrome over dinner. Then I worried that I had explained it badly.',
+        'It was a flawless demonstration.'],
+      [null, 'I wrote one sentence today. Then I removed it.',
+        'Net progress: zero. Character development: enormous.'],
+      [null, 'I said I would answer one email and come straight back. The fire had gone out.',
+        'The email said \u201cthanks\u201d.'],
+      [null, 'According to my calculations, we are exactly on the path.',
+        'We were in the lake.'],
+      [null, 'The guitarist read my draft and found it very clear. I am adding three equations.',
+        'I understood it. Apparently that was the problem.'],
+      [null, 'I explained my work to a six-year-old, who asked better questions than any referee.',
+        'The six-year-old also wanted a snack. So did the referee.'],
+      [null, 'I do have a plan B. It is plan A with a bigger telescope.',
+        'Plan C is an apology to the bank.'],
+      [null, 'The guitarist asked what I do for fun. I showed my spreadsheet.',
+        'It has a tab called fun. It is empty.'],
+      [null, 'I was told to network at the conference. I spoke to one person for two hours.',
+        'It was the person who runs the cloakroom. We still get a card every year.'],
       [null, 'I told the guitarist we would pack up after one more observation. That was three hours ago.',
         'One more observation. I have met glaciers with better time management.'],
       [null, 'The guitarist says I prefer the telescope to people. I asked for a larger sample.',
@@ -178,7 +231,60 @@
       [function (s) { return s.sunLongitude >= 270 || s.sunLongitude >= 90 && s.sunLongitude < 180; }, function (s) {
         return 'Right now ' + (fromNorth(s) ? 'Europe is in coats and Australia is in sunscreen' : 'Australia is in coats and Europe is in sunscreen') + '. Same planet. It just refuses to sit up straight.'; }]
     ],
+    // PhD life, academia as it is now, and people in general
+    life: [
+      [null, 'A study of 531 conference talks found that two thirds of the jokes got only a polite chuckle. So take your time. I can wait.'],
+      [null, 'Left alone for fifteen minutes with a button that gave electric shocks, many people pressed it. We now carry the button in our pockets.'],
+      [null, 'People say they want the truth. Then you show them the error bars.'],
+      [null, 'You walk into a room and forget why. Psychologists call it the doorway effect. Academics call it a career.'],
+      [null, '\u201cAny questions?\u201d is how a teacher measures the exact length of silence.'],
+      [null, 'One student asks the simple question, and thirty others quietly breathe out. That student is a public service.'],
+      [null, 'We open the fridge twice, hoping the contents have changed. In science this is called replication.'],
+      [null, 'Pressing the lift button again does nothing. Physicists know this. We press it anyway, with better notation.'],
+      [null, 'Humans can predict an eclipse a thousand years ahead, but not whether they will be on time for dinner.'],
+      [null, 'Everyone apologises for a late reply. Nobody has ever apologised for the email itself.'],
+      [null, 'A quick meeting is like a frictionless pulley. Useful in theory. Never seen in a building.'],
+      [null, 'I put \u201cwrite a list\u201d on my list, so I could cross something out. In a grant report, that is called a milestone.'],
+      [null, 'Academics have a fine work-life balance. They think about work at home and about life at work.'],
+      [null, 'The cleanest kitchen in any city belongs to someone with a chapter due tomorrow.'],
+      [null, 'Never ask a PhD student what comes next. Ask whether they have eaten.'],
+      [null, 'Free samosas are the only proven way to fill a seminar. I have seen very dignified people run.'],
+      [null, '\u201cAs per my last email\u201d is the strongest language permitted in a university.'],
+      [null, 'Nobody will remember the typo on slide twelve. Everybody will remember that you ran into lunch.'],
+      [null, 'There is no final version. There is only final_2_REAL_use_this_one.'],
+      [null, 'We compare our first draft with other people\u2019s published work. It is not a fair experiment.'],
+      [null, 'People ask me what astronomy is for. Then they show me forty photographs of a sunset.'],
+      [null, 'Most people stop asking why at about ten years old. Scientists are the ones nobody told.'],
+      [null, 'A rude review hurts for a day. A kind and correct one hurts for a week.'],
+      [null, 'A stipend is a truly scientific quantity: small, with a large uncertainty.'],
+      [null, 'You never really understand a subject until you teach it. Then you find out that you still do not.'],
+      [null, 'A machine can write an essay in four seconds. Students will still submit it at 11:59.'],
+      [null, 'In every group project one person works, one person apologises, and one is discovered during the presentation.'],
+      [null, 'We are all very busy. If you look closely, much of it is telling each other how busy we are.']
+    ],
     talk: [
+      [null, 'I asked whether the astronomer was tired. I was told the data were inconclusive.',
+        'I had slept for two hours. It was a small sample.'],
+      [null, 'The astronomer applied for a grant to replace this chair.',
+        'They offered half a chair and asked for a report on it.'],
+      [null, 'Peer review at this camp is simple. I taste the soup and request major revisions.',
+        'I addressed every comment. It is now a stew.'],
+      [null, 'There are forty browser tabs open on that laptop. I am not allowed to close any of them.',
+        'It is not a mess. It is a literature review.'],
+      [null, 'I asked for a compliment. I was told that I am significant at three sigma.',
+        'In my field that is practically a poem.'],
+      [null, 'Someone asked us both for career advice. We looked into the fire for quite a long time.',
+        'Then I recommended learning statistics.'],
+      [null, 'The astronomer practised a ten-minute talk on me. We missed the last bus.',
+        'You said you had no questions. I answered them anyway.'],
+      [null, 'I asked for one evening off from science. The astronomer agreed, and then asked for a control evening.',
+        'Otherwise, how would we know that it worked?'],
+      [null, 'My mother asked what an astronomer does. I said: looks up, sighs, writes it down.',
+        'That is also my abstract.'],
+      [null, 'The astronomer says that failure is just data. We have a great deal of data.',
+        'It is a beautifully sampled disaster.'],
+      [null, 'I asked what the point of it all is. The astronomer said nobody knows, and then made me tea.',
+        'It seemed like the most useful result available.'],
       [null, 'I asked the astronomer for the time. I was given sidereal time.',
         'It was correct. The restaurant was simply in the wrong frame.'],
       [null, 'I asked whether the milk was still good. The answer came with a confidence interval.',
@@ -242,12 +348,12 @@
   var answers = { him: null, her: null };
   function talker(who, lines) {
     var used = [], turn = 0, last = null, other = who === 'him' ? 'her' : 'him';
-    // The order runs greeting, talk, sky, joke, and repeats nothing until a group has been used up.
+    // The order mixes greetings, talk, sky, life and jokes, and repeats nothing until a group has been used up.
     return function (state) {
       var answer = answers[who];
       answers.him = answers.her = null;
       if (answer) return answer;
-      var group = turn === 0 ? 'hello' : ['talk', 'sky', 'wit', 'sky', 'talk', 'wit', 'sky', 'talk', 'sky', 'wit', 'hello'][(turn - 1) % 11];
+      var group = turn === 0 ? 'hello' : ['talk', 'sky', 'life', 'talk', 'wit', 'sky', 'life', 'talk', 'sky', 'wit', 'life', 'hello'][(turn - 1) % 12];
       turn++;
       var fits = lines[group].filter(function (line) { return !line[0] || line[0](state); });
       if (!fits.length) fits = lines[group = 'wit'];
@@ -264,10 +370,29 @@
     };
   }
   // What they say when the visitor changes something: [who, condition, text, answer].
-  // `s.flips` counts how often it has been changed in the last minute.
+  // `s.flips` counts how often it has been changed in the last minute. For a new latitude, `s.moved` is the
+  // distance in degrees, `s.north` its direction, and `s.crossed` is true if it passed the equator.
   function far(s) { return Math.abs(s.lat); }
   var reactions = {
     day: [
+      ['him', null, 'I was this close to a discovery. Now I am this close to sunburn.',
+        'It was a moth. I was watching.'],
+      ['her', null, 'Twelve hours in one second, and I will still be asked what I did with the time.',
+        'Say that the night is under review.'],
+      ['him', null, 'Those photons travelled for centuries. You pressed the button just before they arrived.',
+        'They will not mind. They have never experienced time.'],
+      ['her', null, 'That is the fastest end to an observing run since clouds were invented.',
+        'Clouds at least give you a chance to swear first.'],
+      ['him', null, 'Daylight. I will now pretend to enjoy the outdoors.',
+        'We are outdoors. We have been outdoors the whole time.'],
+      ['her', null, 'Morning people have a button now. I was afraid of this.',
+        'I am a night person. I am being discontinued.'],
+      ['him', null, 'The Sun is only an ordinary star that stood too close.',
+        'Every party has one.'],
+      ['her', null, 'The rooster would like a word about the schedule.',
+        'The owl is already in the queue.'],
+      ['him', null, 'I had one hour of telescope time. It has become one hour of sunbathing.',
+        'The proposal did promise broader impact.'],
       ['her', null, 'You just skipped an entire night. I had plans for that night.', 'I had data in that night.'],
       ['her', null, 'Good morning, apparently. My sleep schedule will be writing to you.', 'So will my telescope.'],
       ['her', null, 'Instant sunrise. No alarm, no tea, no warning.', 'I was in the middle of an exposure.'],
@@ -276,6 +401,24 @@
       ['her', null, 'Welcome to the day side of Earth. Sunscreen is on the table.', 'The stars are still up there. I am simply taking their word for it.']
     ],
     night: [
+      ['him', null, 'Thank you. I have been waiting for this all day.',
+        'You slept through most of it.'],
+      ['her', null, 'Darkness falls. Somewhere, a PhD student has just started the day.',
+        'Somewhere, another has just remembered that it was due today.'],
+      ['him', null, 'Night: the only meeting room in science that nobody has double-booked.',
+        'The clouds have a standing reservation.'],
+      ['her', null, 'The mosquitoes would like to thank you personally.',
+        'They are like reviewers. They arrive late and they want blood.'],
+      ['him', null, 'Now you are looking at the past. That is not poetry, it is the speed of light.',
+        'It can be both. I checked.'],
+      ['her', null, 'The night looks empty until you sit still for twenty minutes.',
+        'That is dark adaptation. It is also good advice.'],
+      ['him', null, 'People are afraid of the dark until they see how much is in it.',
+        'Then they see the price of a telescope.'],
+      ['her', null, 'You ended the working day with one click. Please come and run our department.',
+        'You would be promoted by Friday and exhausted by Monday.'],
+      ['him', null, 'I have always wanted to ask a star to dim the lights.',
+        'It was very professional about it.'],
       ['her', null, 'Sunset by button. Very romantic, if nobody explains it.', 'I was only going to mention the rotation. Briefly. With slides.'],
       ['her', null, 'It is dark, and the astronomer is running. I have never seen anyone so happy about a tripod.', 'The sky will not observe itself.'],
       ['her', null, 'You turned off the Sun. Just like that. Before dinner.', 'It is the best thing anyone has done all day.'],
@@ -284,6 +427,20 @@
       ['her', null, 'Earth normally needs half a day for that, and makes much less fuss.', 'Earth has no deadlines.']
     ],
     often: [
+      ['her', function (s) { return s.flips === 3; }, 'Is this a decision or an experiment?',
+        'If it is an experiment, I would like to meet the control group.'],
+      ['him', function (s) { return s.flips === 4; }, 'Two whole days have gone by in a minute. I believe my contract has expired.',
+        'That is about how long they are now.'],
+      ['her', function (s) { return s.flips === 5; }, 'The Moon has asked me to ask you to stop.',
+        'The Moon can take it up with the tides.'],
+      ['her', function (s) { return s.flips > 5; }, 'Somewhere, a solar panel is having a breakdown.',
+        'Its output is now a square wave. I am almost impressed.'],
+      ['him', function (s) { return s.flips > 5; }, 'At this speed you could finish a PhD by teatime.',
+        'Not the corrections.'],
+      ['her', function (s) { return s.flips > 5; }, 'I respect the commitment. Most people stop when the jokes repeat.',
+        'They repeat? I was told these were peer reviewed.'],
+      ['him', function (s) { return s.flips > 5; }, 'You are testing whether we will run out of things to say. We are academics.',
+        'We have only ever run out of time.'],
       ['her', function (s) { return s.flips === 3; }, 'Day, night, day. We are people, not a light bulb.', 'I have now unpacked this telescope three times.'],
       ['her', function (s) { return s.flips === 4; }, 'At this rate a year will be over by lunch.', 'Finally, a timescale that funding agencies understand.'],
       ['her', function (s) { return s.flips === 5; }, 'The trees think it is next spring. The birds have filed a complaint.', 'The owl has resigned.'],
@@ -293,6 +450,18 @@
     ],
     // The button was used where the Sun never rises or never sets
     stuck: [
+      ['him', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'The button works. The tilt of the Earth does not take requests.',
+        'It has been stuck at 23.4 degrees for ages. Nobody will fix it.'],
+      ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'Sunrise is delayed because of orbital mechanics. We apologise for the inconvenience.',
+        'There is no replacement bus.'],
+      ['her', function (s) { return s.polar === 'night' && s.theme === 'dark'; }, 'Night again. And by again, I mean still.',
+        'You call it bleak. I call it an uninterrupted dataset.'],
+      ['him', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, 'The Sun only goes round and round up there. It never reaches a conclusion.',
+        'I have been in that meeting.'],
+      ['her', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, 'You tried to end the day. We have all tried. It does not end.',
+        'It is exactly like marking.'],
+      ['him', function (s) { return s.polar === 'day' && s.theme === 'light'; }, 'It was day. You asked for day. It is day.',
+        'That is what the astronomer calls a robust result.'],
       ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'You asked for daylight. The Sun said no.', function (s) { return 'It said to come back on ' + s.polarEnd + '. It was very firm about it.'; }],
       ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'Pressing it harder will not help. I tried in my first week.', 'It is not the button. It is the planet.'],
       ['her', function (s) { return s.polar === 'night' && s.theme === 'dark'; }, 'It was already dark. You have now made it dark twice.', 'I felt the difference.'],
@@ -301,11 +470,70 @@
       ['her', function (s) { return s.polar === 'day' && s.theme === 'light'; }, 'More daylight? It is the only thing we have not run out of.', 'We are, however, out of biscuits.']
     ],
     // The real sunrise or sunset, while the page is open
-    dawn: [['her', null, 'That was a real sunrise. Nobody pressed anything. I checked.', 'My shift is over. Wake me when it is dark.']],
-    dusk: [['her', null, 'That was a real sunset. No buttons. The original version.', 'Finally. Nobody touch anything.']],
+    dawn: [
+      ['her', null, 'A real sunrise. The light is about eight minutes old, and still the freshest thing at this camp.',
+        'I made that bread on Monday.'],
+      ['her', null, 'That was a real sunrise. Nobody pressed anything. I checked.', 'My shift is over. Wake me when it is dark.']],
+    dusk: [
+      ['her', null, 'A real sunset. The Sun you just watched had already gone. The air bends its light over the horizon.',
+        'Even the Sun hands things in after the deadline.'],
+      ['her', null, 'That was a real sunset. No buttons. The original version.', 'Finally. Nobody touch anything.']],
+    // Up and down the slider, again and again
+    wander: [
+      ['her', null, 'You are looking for the perfect latitude. People do the same with jobs.',
+        'The sky is good everywhere. It is the chair that matters.'],
+      ['him', null, 'I saw every season in one minute. I felt sorry for autumn.',
+        'It hardly had time to drop anything.'],
+      ['her', null, 'This is not indecision. This is a survey.',
+        'From pole to pole. Even the error bars are seasick.'],
+      ['her', null, 'North, south, north. Pick a hemisphere. The tea is spilling.', 'I have stopped levelling the tripod. It no longer trusts me.'],
+      ['him', null, 'I have changed coats six times in one minute. I am a fashion show with a telescope.', 'The third coat was the best one.']
+    ],
     latitude: [
-      ['her', function (s) { return s.flips > 5; }, 'North, south, north. Pick a hemisphere. The tea is spilling.', 'I have stopped levelling the tripod. It no longer trusts me.'],
-      ['him', function (s) { return s.flips > 5; }, 'I have changed coats six times in one minute. I am a fashion show with a telescope.', 'The third coat was the best one.'],
+      ['him', function (s) { return s.moved > 40; }, function (s) { return 'You have just moved us about ' + Math.round(s.moved * 1.112) * 100 + ' km. The carbon footprint was one finger.'; },
+        'And the tea did not spill. Put that in the acknowledgements.'],
+      ['her', function (s) { return s.crossed; }, 'We crossed the equator. Sailors hold a ceremony for that. I have a biscuit.',
+        'The biscuit counts.'],
+      ['him', function (s) { return s.crossed; }, 'New hemisphere. The seasons have swapped and nobody updated the calendar.',
+        'I packed for the wrong half of the planet. Again.'],
+      ['him', function (s) { return Math.abs(s.lat - 19.1) < 3; }, 'Mumbai is at this latitude. The sky feels familiar. So does the humidity.',
+        'I can almost hear the train announcements.'],
+      ['him', function (s) { return Math.abs(s.lat - 32.8) < 2.5; }, 'At this latitude, in Ladakh, India has an observatory 4,500 metres up. Superb sky. Breathing is optional.',
+        'I would like to opt in.'],
+      ['him', function (s) { return Math.abs(s.lat + 24.6) < 3; }, 'This is the latitude of Chile\u2019s Atacama Desert. It is so dry that astronomers wept with joy.',
+        'The tears evaporated before anyone could publish.'],
+      ['her', function (s) { return s.lat < -40 && s.lat > -50; }, 'Sailors call this belt the Roaring Forties. It was not named for its quiet evenings.',
+        'I have tied the tent to the telescope, and the telescope to you.'],
+      ['her', function (s) { return s.lat <= -50 && s.lat > -60; }, 'First the Roaring Forties, then the Furious Fifties, then the Screaming Sixties.',
+        'It sounds like an academic career.'],
+      ['him', function (s) { return Math.abs(far(s) - 45) < 2; }, 'Halfway from the equator to the pole. Nearly. Earth bulges, so the true midpoint is 16 km further on.',
+        'I came here for certainty.'],
+      ['him', function (s) { return Math.abs(far(s) - 23.4) < 1.6; }, 'This tropic drifts about 15 metres closer to the equator every year.',
+        'Even lines on a map are slowly moving somewhere warmer.'],
+      ['her', function (s) { return Math.abs(s.lat - 51.5) < 2; }, 'The latitude of Greenwich, where somebody simply decided where east begins.',
+        'They had to put the line somewhere. It was close to the tea.'],
+      ['her', function (s) { return Math.abs(s.lat - 69.6) < 2; }, 'People in Tromsø live at this latitude. They go two months without a sunrise and are still nicer than me before breakfast.',
+        'I have met you before breakfast. That is not a high bar.'],
+      ['him', function (s) { return s.lat > 84; }, 'Every time zone meets at the pole. It is any time you like, and still too late to submit.',
+        'So every deadline is both past and future. I feel at home.'],
+      ['her', function (s) { return s.lat < -84; }, 'The South Pole station keeps New Zealand time, because that is where the flights come from.',
+        'So even here somebody is getting the meeting time wrong.'],
+      ['him', function (s) { return s.lat > 66.5; }, 'Up here, magnetic north and true north do not agree with each other.',
+        'I know couples like that.'],
+      ['her', function (s) { return far(s) > 50 && s.season === 'Summer'; }, 'Summer, this far from the equator. Bedtime has been cancelled.',
+        'So has astronomy.'],
+      ['him', function (s) { return far(s) > 45 && s.season === 'Winter' && !s.polar; }, 'Short days and very long nights. I would like to thank the tilt of the Earth for its support.',
+        'I would like to thank my second pair of socks.'],
+      ['him', function (s) { return s.lat < -25; }, 'Down here the Moon looks upside down. The Moon says it is us.',
+        'I am with the Moon.'],
+      ['him', function (s) { return s.lat > 10 && s.north; }, 'For every degree you go north, the Pole Star climbs by one degree.',
+        'Finally, an exchange rate I can trust.'],
+      ['her', function (s) { return far(s) < 60; }, 'They say that travel changes you. So far it has only changed the trees.',
+        'The trees seem happier.'],
+      ['her', null, 'New latitude, same problems. I checked my inbox.',
+        'Science is universal. So is spam.'],
+      ['him', null, 'Each time you do that, my star chart needs revision.',
+        'Reviewer 2 would like you to move it back.'],
       ['him', function (s) { return s.lat > 80; }, 'Almost at the North Pole. From here, nearly every road leads south. There are no roads.', 'I asked for somewhere quiet. This is my own fault.'],
       ['her', function (s) { return s.lat > 66.5; }, 'This is the Arctic. I distinctly said somewhere warm.', 'I heard somewhere with a view.'],
       ['him', function (s) { return s.lat < -70; }, 'Antarctica is one of the best places on Earth for astronomy. The commute needs work.', 'So does everything else about it.'],
@@ -323,12 +551,14 @@
   };
   var heard = [];
   function react(kind, state) {
-    var fits = reactions[kind].filter(function (line) { return !line[1] || line[1](state); });
-    // Too many changes in a row deserve their own line
-    if (kind === 'latitude' && state.flips > 5) fits = fits.slice(0, 2);
+    // `state.away` names whoever is inside the tent
+    var fits = reactions[kind].filter(function (line) { return line[0] !== state.away && (!line[1] || line[1](state)); });
     var fresh = fits.filter(function (line) { return heard.indexOf(line) < 0; });
     if (!fresh.length) { heard = heard.filter(function (line) { return fits.indexOf(line) < 0; }); fresh = fits; }
     if (!fresh.length) return null;
+    // Something about this very place comes before a general remark
+    var exact = fresh.filter(function (line) { return line[1]; });
+    if (exact.length && Math.random() < .8) fresh = exact;
     var line = fresh[Math.floor(Math.random() * fresh.length)];
     function say(text) { return typeof text === 'function' ? text(state) : text || null; }
     heard.push(line);
