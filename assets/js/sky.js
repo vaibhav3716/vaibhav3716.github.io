@@ -11,6 +11,7 @@
 
    The observer remains on the same meridian. Theme previews use
    local noon or midnight, and Explore can change latitude independently.
+   All positions are for the equinox of date.
 ------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -48,6 +49,17 @@
   function cosd(x) { return Math.cos(x * D2R); }
   function atan2d(y, x) { return Math.atan2(y, x) * R2D; }
 
+  // Catalogue positions are J2000. Sidereal time belongs to the equinox of date, so
+  // precess the catalogue once at load; everything else already uses the frame of date.
+  var OBLIQUITY = 23.4393;
+  var precession = 3.82394e-5 * (Date.now() / 86400000 + 2440587.5 - 2451543.5);
+  function catalogueVec(raDeg, decDeg) {
+    var v = vec(raDeg, decDeg), ce = cosd(OBLIQUITY), se = sind(OBLIQUITY), cp = cosd(precession), sp = sind(precession);
+    var y = v[1] * ce + v[2] * se, z = v[2] * ce - v[1] * se;
+    var x2 = v[0] * cp - y * sp, y2 = v[0] * sp + y * cp;
+    return [x2, y2 * ce - z * se, y2 * se + z * ce];
+  }
+
   // ---------------------------------------------------------------
   // Time and ephemerides
   // ---------------------------------------------------------------
@@ -78,12 +90,10 @@
   ];
 
   function ephemeris(jd) {
-    var d = jd - 2451543.5, ecl = 23.4393;
-    // Precess from the equinox of date back to J2000, the frame of the star catalogue
-    var pr = -3.82394e-5 * d, cp = cosd(pr), sp = sind(pr);
+    var d = jd - 2451543.5;
+    // Equatorial coordinates of date, matching the sidereal time used for the horizon
     function toEq(x, y, z) {
-      var x2 = x * cp - y * sp, y2 = x * sp + y * cp;
-      return norm([x2, y2 * cosd(ecl) - z * sind(ecl), y2 * sind(ecl) + z * cosd(ecl)]);
+      return norm([x, y * cosd(OBLIQUITY) - z * sind(OBLIQUITY), y * sind(OBLIQUITY) + z * cosd(OBLIQUITY)]);
     }
 
     // Sun
@@ -120,10 +130,13 @@
   }
 
   // ---------------------------------------------------------------
-  // Keep a defined east vector even at the poles.
-  var latitude = null;
-  function frameAt(unused, gmst) {
-    var U = vec(gmst + origin.lon, latitude === null ? origin.lat : latitude);
+  // The latitude slider sets `latitude`; `shownLatitude` glides after it, so the sky turns
+  // about the east-west line instead of jumping. Both are the home latitude by default.
+  var latitude = null, shownLatitude = null;
+  function targetLatitude() { return latitude === null ? origin.lat : latitude; }
+  // East comes from the meridian, so it stays defined even at the poles.
+  function frameAt(lat, gmst) {
+    var U = vec(gmst + origin.lon, lat);
     var E = vec(gmst + origin.lon + 90, 0);
     return { U: U, N: cross(U, E), E: E };
   }
@@ -144,16 +157,15 @@
     return { U: U, N: rotateAbout(rotateAbout(A.N, k, a), U, twist * e), E: rotateAbout(rotateAbout(A.E, k, a), U, twist * e) };
   }
   function currentFrame(gmst) {
-    var F = frameAt(theta, gmst);
+    // A change of time turns the sky about the celestial pole, as the Earth's rotation does.
+    if (tween && tween.spin) gmst -= tween.spin * (1 - tween.e);
+    var F = frameAt(shownLatitude === null ? origin.lat : shownLatitude, gmst);
     return tween && tween.hop ? frameBetween(tween.hop, F, tween.e) : F;
   }
-  function travelling() { return !!tween && (tween.from !== tween.to || !!tween.hop); }
+  function travelling() { return !!tween && !!(tween.hop || tween.spin); }
 
   function altOf(v, F) { return Math.asin(Math.max(-1, Math.min(1, dot(v, F.U)))) * R2D; }
   function azOf(v, F) { return rev(atan2d(dot(v, F.E), dot(v, F.N))); }
-  function observerLatLon(F, gmst) {
-    return { lat: Math.asin(F.U[2]) * R2D, lon: rev(atan2d(F.U[1], F.U[0]) - gmst + 180) - 180 };
-  }
 
   // ---------------------------------------------------------------
   // Catalogue and notes
@@ -178,7 +190,7 @@
     [13.19, -72.83, 'Small Magellanic Cloud', '', 'A satellite galaxy of the Milky Way', '200,000 light-years'],
     [201.697, -47.48, 'Omega Centauri', 'the largest globular cluster', 'The largest globular cluster of the Milky Way, about 10 million stars', '17,000 light-years'],
     [37.95, 89.26, 'Polaris', 'the pole star', 'A yellow supergiant and Cepheid variable near the north celestial pole', 'about 430 light-years']
-  ].map(function (n) { return { v: vec(n[0], n[1]), text: n[2], sub: n[3], kind: n[4], dist: n[5] }; });
+  ].map(function (n) { return { v: catalogueVec(n[0], n[1]), text: n[2], sub: n[3], kind: n[4], dist: n[5] }; });
 
   // Facts for the brightest named stars (approximate distances)
   var STAR_FACTS = {
@@ -223,7 +235,7 @@
       for (var i = 0; i < data.stars.length; i += 4) {
         var c = bvColour(data.stars[i + 3]);
         var idx = i / 4;
-        stars.push({ v: vec(data.stars[i], data.stars[i + 1]), mag: data.stars[i + 2], bv: data.stars[i + 3],
+        stars.push({ v: catalogueVec(data.stars[i], data.stars[i + 1]), mag: data.stars[i + 2], bv: data.stars[i + 3],
           col: 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',', tw: Math.random() * 6.28,
           name: (data.names && data.names[idx]) || '', desig: (data.desig && data.desig[idx]) || '',
           con: (data.conNames && data.con && data.conNames[data.con[idx]]) || '',
@@ -232,22 +244,22 @@
       var lines = [];
       Object.keys(data.lines).forEach(function (k) {
         data.lines[k].forEach(function (seg) {
-          for (var j = 1; j < seg.length; j++) lines.push([vec(seg[j - 1][0], seg[j - 1][1]), vec(seg[j][0], seg[j][1])]);
+          for (var j = 1; j < seg.length; j++) lines.push([catalogueVec(seg[j - 1][0], seg[j - 1][1]), catalogueVec(seg[j][0], seg[j][1])]);
         });
       });
-      var cons = data.cons.filter(function (c) { return c[4] <= 2; }).map(function (c) { return { v: vec(c[2], c[3]), name: c[1], rank: c[4] }; });
+      var cons = data.cons.filter(function (c) { return c[4] <= 2; }).map(function (c) { return { v: catalogueVec(c[2], c[3]), name: c[1], rank: c[4] }; });
       var mw = [];
       for (var m = 0; m < data.mw.length; m += 3) {
         // jitter the 2-degree sampling grid so it doesn't show
-        for (var q = 0; q < 2; q++) mw.push({ v: vec(data.mw[m] + (Math.random() - 0.5) * 2.4, data.mw[m + 1] + (Math.random() - 0.5) * 2.4), l: data.mw[m + 2] });
+        for (var q = 0; q < 2; q++) mw.push({ v: catalogueVec(data.mw[m] + (Math.random() - 0.5) * 2.4, data.mw[m + 1] + (Math.random() - 0.5) * 2.4), l: data.mw[m + 2] });
       }
       // Every constellation, for identifying it when its name is clicked
       var allCons = data.cons.map(function (c) {
-        return { v: vec(c[2], c[3]), abbr: c[0], name: c[1], rank: c[4],
+        return { v: catalogueVec(c[2], c[3]), abbr: c[0], name: c[1], rank: c[4],
           english: (data.conEnglish && data.conEnglish[c[0]]) || '', wiki: (data.conWiki && data.conWiki[c[0]]) || '' };
       });
       CAT = { stars: stars, lines: lines, cons: cons, allCons: allCons, mw: mw };
-      if (!tween && !exploring) view = viewFor(theta);
+      if (!tween && !exploring) view = viewFor();
       draw(performance.now());
     }).catch(function () { /* the Sun, Moon and planets still render without the catalogue */ });
   }
@@ -269,7 +281,7 @@
         img.decoding = 'async';
         img.onload = function () { if (!running) draw(performance.now()); };
         img.src = 'assets/img/constellations/' + a.f;
-        return { img: img, w: a.w, h: a.h, uv: a.a.map(function (q) { return [q[0], q[1]]; }), v: a.a.map(function (q) { return vec(q[2], q[3]); }) };
+        return { img: img, w: a.w, h: a.h, uv: a.a.map(function (q) { return [q[0], q[1]]; }), v: a.a.map(function (q) { return catalogueVec(q[2], q[3]); }) };
       });
       if (!running) draw(performance.now());
     }).catch(function () { artLoading = false; });
@@ -325,9 +337,10 @@
   // Scene state
   // ---------------------------------------------------------------
   var W = 0, H = 0, dpr = 1;
-  var theta = 0;
   var zoom = 1, zoomLevel = 0, zoomMove = null;
-  var view = { az: 90, alt: 38, cx: 0.64, cy: 0.52, kW: 0.27, kH: 0.45 };
+  // az and alt: where the camera points. pan: how far the landscape has been turned. cx: where the
+  // optical axis meets the screen. k: focal length. drop: how far the camp sits below the horizon.
+  var view = { az: 180, alt: 0, pan: 0, cx: .5, k: 300, drop: 0 };
   var tween = null;
   var eph = null, ephAt = 0;
   var chosenTheme = null;
@@ -350,9 +363,11 @@
   function currentGmst() { return gmstDeg(julian(skyTime())); }
   function moonFor(F) { return norm(sub(mul(eph.moonGeo, eph.moonDist), F.U)); }
 
-  function thetaFor(theme) {
+  // Show the live sky when it suits the theme, otherwise the nearest local noon or midnight.
+  // This follows the clock at home, whatever latitude is being tried out.
+  function setTimeFor(theme) {
     var now = Date.now();
-    var night = altOf(ephemeris(julian(now)).sun, frameAt(0, gmstDeg(julian(now)))) < -.833;
+    var night = altOf(ephemeris(julian(now)).sun, frameAt(origin.lat, gmstDeg(julian(now)))) < -.833;
     previewTime = null;
     if (night && theme === 'light') {
       var zone = observerClock(now).hours;
@@ -365,27 +380,35 @@
       previewTime = noon + 43200000;
       refreshEphemeris(true);
     }
-    return 0;
   }
 
   function narrow() { return W < 720; }
-  function viewFor(th) {
-    refreshEphemeris();
-    var F = frameAt(th, currentGmst());
-    if (chosenTheme === 'light') {
-      // Keep the solar disc in frame, allowing room for the daylight readout.
-      var az = azOf(eph.sun, F), alt = Math.max(0,altOf(eph.sun,F));
-      var size = Math.max(W*.23, Math.min(W*.55,window.innerHeight*.33));
-      var off = Math.min(88, W*.29 / Math.max(1,size*cosd(alt))*R2D);
-      var factor = 2 / (1 + cosd(alt)*cosd(off));
-      size = Math.min(size, W*.35/Math.max(.01, factor*cosd(alt)*sind(off)),
-        Math.max(60,groundLevel()-Math.min(200,window.innerHeight*.29))/Math.max(.01,factor*sind(alt)));
-      return { az: rev(az-off), alt: 0, cx: .5, cy: .72, kW: size/Math.max(1,W), kH: 0 };
+  function viewportHeight() { return Math.min(H, window.innerHeight); }
+  // Which way to face to see the Sun cross the meridian. Close to the subsolar latitude the noon
+  // Sun is almost overhead, so keep the current side until it is clearly past the zenith.
+  function noonSide(lat) {
+    var dec = Math.asin(eph.sun[2]) * R2D;
+    if (Math.abs(lat - dec) < 4 && exploring && view.alt < 1) {
+      if (Math.abs(cosd(view.az)) > .999) return cosd(view.az) > 0 ? 0 : 180;
     }
-    // Night: face the richest part of the sky right now
-    var best = 0, bestScore = -1;
-    for (var az = 0; az < 360; az += 10) {
-      var score = 0;
+    return dec > lat ? 0 : 180;
+  }
+  function viewFor() {
+    refreshEphemeris();
+    var F = frameAt(targetLatitude(), currentGmst());
+    if (chosenTheme === 'light') {
+      // Face the meridian and shift the lens sideways, so the Sun sits beside the introduction.
+      var facing = noonSide(targetLatitude());
+      var off = azOf(eph.sun, F) - facing, alt = Math.max(0, altOf(eph.sun, F));
+      var factor = 2 / Math.max(.15, 1 + cosd(alt) * cosd(off));
+      var size = Math.max(W * .23, Math.min(W * .55, window.innerHeight * .33));
+      size = Math.min(size, Math.max(60, groundLevel() - Math.min(200, window.innerHeight * .29)) / Math.max(.01, factor * sind(alt)));
+      return { az: facing, alt: 0, pan: 0, cx: .81 - size * factor * cosd(alt) * sind(off) / Math.max(1, W), k: size, drop: 0 };
+    }
+    // Night: face the richest part of the sky on the equator's side right now
+    var home = targetLatitude() >= 0 ? 180 : 0, best = home, bestScore = -1;
+    for (var turn = -80; turn <= 80; turn += 10) {
+      var az = rev(home + turn), score = 0;
       var consider = function (v, w) {
         var a = altOf(v, F); if (a < 10 || a > 78) return;
         var dz = Math.abs(((azOf(v, F) - az + 540) % 360) - 180);
@@ -397,17 +420,22 @@
       NOTES.forEach(function (n) { consider(n.v, 0.5); });
       if (score > bestScore) { bestScore = score; best = az; }
     }
-    return nightView(best, best, 0);
+    return nightView(best);
   }
-
-  function nightView(az, homeAz, alt) {
-    var compact = narrow() || H > W;
-    var kW = compact ? .85 : exploring ? .34 : .27;
-    var kH = compact ? .40 : .45;
-    var horizon = narrow() && !exploring ? H - 135 : H * (compact ? .72 : .77);
-    return { az: az, homeAz: homeAz, alt: alt, cx: compact || exploring ? .5 : .64,
-      cy: horizon / H, kW: kW, kH: kH };
+  function nightView(az) {
+    var compact = narrow() || H > W, vh = viewportHeight();
+    return { az: az, alt: 0, pan: 0, cx: compact || exploring ? .5 : .64, drop: exploring ? campDrop() : 0,
+      k: compact ? Math.max(W * .85, vh * .4) : Math.max(W * (exploring ? .34 : .27), vh * .45) };
   }
+  // The whole sky in front of the observer, horizon to zenith. By day it spans east to west, so
+  // every Sun path is complete; by night it faces the pole, whose height equals the latitude.
+  function wideView() {
+    var day = chosenTheme === 'light', lat = targetLatitude();
+    var room = groundLevel() - (H < 510 ? 84 : W < 820 ? 200 : 128);
+    return { az: day ? noonSide(lat) : lat >= 0 ? 0 : 180, alt: 0, pan: 0, cx: .5, drop: campDrop(),
+      k: Math.max(50, Math.min(room, day ? W * .455 : Infinity)) / 2 };
+  }
+  function campDrop() { return .24 * (viewportHeight() - groundLevel()); }
 
   // ---------------------------------------------------------------
   // Projection (stereographic, as planetarium software uses)
@@ -419,31 +447,23 @@
   }
   function setupProjection(F, camera) {
     camera = camera || view;
-    // Manual pitch keeps the focal length. Only the globe control fits
-    // the entire hemisphere. Landscape yaw changes solely on user input.
     var h = horizonDir(F, camera.az), pitch = camera.alt * D2R;
     P.F = F; P.r = norm(cross(h, F.U));
     P.c = add(mul(h, Math.cos(pitch)), mul(F.U, Math.sin(pitch)));
     P.u = cross(P.r, P.c);
-    P.day = chosenTheme === 'light';
     P.floor = groundLevel();
-    var f = camera.dome || 0;
-    var top = W < 820 && H>500 ? 195 : 118;
-    var gap = H < 510 ? 22 : Math.round(66 * campScale());
-    var radius = Math.max(44, Math.min(W * .418, (P.floor - top - gap) / 2));
-    P.cx = lerp(W * camera.cx, W / 2, f);
-    // In a free tilt even a narrow day view can reach the zenith.
-    var freeScale=Math.max(W*camera.kW,H*camera.kH);
-    var tiltScale=Math.max(freeScale,H*.36);
-    P.k=zoom*lerp(lerp(freeScale,tiltScale,Math.sin(pitch)),radius/2,f);
-    P.cy = lerp(lerp(P.floor, H*.48, Math.sin(pitch)), P.floor-radius-gap, f);
+    // Lengthen the lens while tilting up, so the sky always fills the screen.
+    var up = Math.sin(pitch), vh = viewportHeight();
+    P.k = lerp(zoom * camera.k, Math.max(zoom, 1) * Math.max(camera.k, Math.hypot(W, vh) * .27), up);
+    P.cx = W * lerp(camera.cx, .5, up);
+    P.cy = lerp(P.floor, vh * .48, up);
     P.pitch = pitch;
-    P.pan = (camera.pan || 0) * D2R;
+    P.pan = camera.pan * D2R;
     P.radius = pitch > .001 ? 2 * P.k / Math.sin(pitch) : 0;
     P.center = P.radius ? P.cy - P.radius * Math.cos(pitch) : 0;
   }
   function project(v) {
-    return dot(v, P.c) < -.6 ? null : projectRaw(v);
+    return dot(v, P.c) < -.8 ? null : projectRaw(v);
   }
   function projectRaw(v) {
     var dc = dot(v, P.c);
@@ -457,16 +477,16 @@
   }
   // Project fixed local bearings without applying sidereal time or theme
   // changes. A level starting camera always puts the tent at campX().
-  function landscapePoint(bearing) {
+  function landscapePoint(bearing, drop) {
     // Remap the opening panorama to this lens before applying the drag.
     // That keeps the same foreground when the automatic sky framing changes.
-    var base = Math.max(W*view.kW,H*view.kH);
     var offset = W*(.5-view.cx)+W*.68*Math.tan(bearing/2);
-    var a=2*Math.atan(offset/base/2)-P.pan, forward=Math.cos(a);
-    var denom=1+forward*Math.cos(P.pitch);
+    var a=2*Math.atan(offset/view.k/2)-P.pan, below=drop ? 2*Math.atan(drop/view.k/2) : 0;
+    var forward=Math.cos(a)*Math.cos(below), depth=-Math.sin(below);
+    var denom=1+forward*Math.cos(P.pitch)+depth*Math.sin(P.pitch);
     if (denom < .0001) return null;
     var k=2*P.k/denom;
-    return [P.cx+k*Math.sin(a),P.cy+k*forward*Math.sin(P.pitch)];
+    return [P.cx+k*Math.sin(a)*Math.cos(below),P.cy+k*(forward*Math.sin(P.pitch)-depth*Math.cos(P.pitch))];
   }
   function campBearing() {
     return 2*Math.atan((campX()-W/2)/(W*.68));
@@ -535,53 +555,72 @@
   // ---------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------
-  // Schedule occasional shooting stars on the existing sky render loop.
-  var meteorInterval = 15000;
+  // Occasional shooting stars. Each follows a great circle on the sky. In the days around a
+  // major shower most of them stream away from its radiant: solar longitude, RA, declination.
+  var SHOWERS = [
+    [283.2, 230, 49.5], [32.3, 272, 33.3], [45.5, 338, -1], [140, 48, 58],
+    [208, 95.9, 15.7], [235.3, 152.3, 21.6], [262.2, 112.5, 32.6], [270.7, 217, 75.6]
+  ].map(function (s) { return { longitude: s[0], v: catalogueVec(s[1], s[2]) }; });
   var nextMeteor = 0, meteor = null;
   function clearMeteors() {
     nextMeteor = 0;
     meteor = null;
   }
-  function drawMeteors(t, night) {
+  function meteorGap() { return lerp(6000, 17000, Math.random()); }
+  function newMeteor(t, F) {
+    var az = view.az + lerp(-48, 48, Math.random()), alt = lerp(28, 62, Math.random()) + view.alt * .3;
+    var start = norm(add(mul(horizonDir(F, az), cosd(alt)), mul(F.U, sind(alt))));
+    var shower = SHOWERS.find(function (s) {
+      return Math.abs(rev(eph.sunLongitude - s.longitude + 180) - 180) < 4 && dot(s.v, F.U) > .1 && dot(s.v, start) < .97;
+    });
+    // Along the great circle away from the radiant; sporadic meteors choose any falling direction.
+    var fall = lerp(-65, 65, Math.random());
+    var away = shower && Math.random() < .75 ? sub(mul(start, dot(shower.v, start)), shower.v)
+      : add(mul(F.U, -cosd(fall)), mul(cross(horizonDir(F, az), F.U), sind(fall)));
+    away = norm(sub(away, mul(start, dot(away, start))));
+    return { start: t, duration: lerp(420, 900, Math.random()), from: start, away: away,
+      span: lerp(11, 24, Math.random()) * D2R, bright: lerp(.55, 1, Math.random()) };
+  }
+  function drawMeteors(t, night, F) {
     if (night < 0.55 || tween || !running || document.hidden || reduceMotion.matches ||
         document.documentElement.classList.contains('sky-entrance')) {
       if (nextMeteor) clearMeteors();
       return;
     }
-    if (!nextMeteor) nextMeteor = t + meteorInterval;
-    if (t >= nextMeteor) {
-      var fromLeft = Math.random() < 0.5;
-      var span = Math.min(W, H);
-      meteor = {
-        start: t,
-        duration: lerp(620, 960, Math.random()),
-        x: W * (fromLeft ? lerp(0.1, 0.34, Math.random()) : lerp(0.66, 0.9, Math.random())),
-        y: H * lerp(0.13, 0.27, Math.random()),
-        dx: (fromLeft ? 1 : -1) * span * lerp(0.16, 0.28, Math.random()),
-        dy: span * lerp(0.08, 0.16, Math.random())
-      };
-      nextMeteor = t + meteorInterval;
-    }
+    if (!nextMeteor) nextMeteor = t + meteorGap();
+    if (t >= nextMeteor) { meteor = newMeteor(t, F); nextMeteor = t + meteorGap(); }
     if (!meteor) return;
-
     var progress = (t - meteor.start) / meteor.duration;
     if (progress >= 1) { meteor = null; return; }
-    var age = progress * (0.75 + 0.25 * progress);
-    var tail = Math.max(0, age - 0.28);
-    var alpha = Math.min(1, progress / 0.12, (1 - progress) / 0.36) * night;
-    var x = meteor.x + meteor.dx * age, y = meteor.y + meteor.dy * age;
-    var x0 = meteor.x + meteor.dx * tail, y0 = meteor.y + meteor.dy * tail;
-    if (tail === age) return;
-    var glow = ctx.createLinearGradient(x0, y0, x, y);
-    glow.addColorStop(0, 'rgba(159,197,255,0)');
-    glow.addColorStop(0.72, 'rgba(170,205,255,' + 0.46 * alpha + ')');
-    glow.addColorStop(1, 'rgba(247,250,255,' + 0.88 * alpha + ')');
+    var head = progress * (1.2 - .2 * progress), tail = Math.max(0, head - .34);
+    var alpha = Math.min(1, progress / .12, (1 - progress) / .4) * night * meteor.bright;
     ctx.save();
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 1.45;
     ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+    var last = null, steps = 12;
+    for (var i = 0; i <= steps; i++) {
+      var a = meteor.span * lerp(tail, head, i / steps);
+      var v = add(mul(meteor.from, Math.cos(a)), mul(meteor.away, Math.sin(a)));
+      var p = dot(v, F.U) > 0 ? project(v) : null;
+      if (p && last) {
+        var k = i / steps;                          // brighter and wider towards the head
+        ctx.strokeStyle = 'rgba(' + Math.round(lerp(150, 250, k)) + ',' + Math.round(lerp(195, 252, k)) + ',255,' + .92 * alpha * k * k + ')';
+        ctx.lineWidth = .5 + 1.3 * k;
+        ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+      }
+      last = p;
+    }
     ctx.restore();
+  }
+
+  // 1 in the day theme, 0 in the night theme, in between while the sky turns from one to the other
+  function dayness() {
+    var day = chosenTheme === 'light' ? 1 : 0;
+    return tween && tween.day !== undefined ? lerp(tween.day, day, tween.e) : day;
+  }
+  // The altitude that sets the colour of the sky. Above the polar circles the Sun may never rise
+  // (or never set), but the day theme stays a day sky and the night theme a dark one.
+  function skyAltitude(sunAlt) {
+    return lerp(Math.min(sunAlt, -16), Math.max(sunAlt, 8), dayness());
   }
 
   function draw(t) {
@@ -591,11 +630,8 @@
     setupProjection(F);
     labelBoxes = exploring ? barBoxes.slice() : textBoxes.concat(barBoxes);
 
-    var sunAlt = altOf(eph.sun, F);
-    // A dark-sky simulation still exposes the constellations during polar day.
-    if (chosenTheme === 'dark' && !travelling()) sunAlt = Math.min(sunAlt, -16);
+    var trueSunAlt = altOf(eph.sun, F), sunAlt = skyAltitude(trueSunAlt);
     var night = clamp01((-sunAlt - 4) / 12);
-    var twilight = clamp01(1 - Math.abs(sunAlt - 1) / 14);
     var cols = skyColours(sunAlt);
     var tw = reduceMotion.matches ? 0 : t * 0.001;
 
@@ -607,15 +643,11 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     ctx.save();
-    if (P.radius) {
-      ctx.fillStyle = 'rgba(4,12,29,' + .65 * view.alt / 90 + ')';
-      ctx.fillRect(0,0,W,H);
-      ctx.beginPath(); ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2); ctx.clip();
-      ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-    }
+    if (P.radius) { ctx.beginPath(); ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2); ctx.clip(); }
     var sunP = project(eph.sun);
-    if (sunP && sunAlt > -12) {
-      var ga = clamp01((sunAlt + 12) / 14);
+    var sunShown = clamp01((sunAlt + 12) / 6);
+    if (sunP && sunShown && trueSunAlt > -12) {
+      var ga = clamp01((trueSunAlt + 12) / 14) * sunShown;
       var rg = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], Math.max(W, H) * 0.55);
       rg.addColorStop(0, 'rgba(255,214,150,' + 0.5 * ga + ')');
       rg.addColorStop(0.25, 'rgba(255,170,110,' + 0.2 * ga + ')');
@@ -641,7 +673,8 @@
       ctx.beginPath();
       for (var l = 0; l < CAT.lines.length; l++) {
         var ln = CAT.lines[l];
-        if (dot(ln[0], F.U) < 0 || dot(ln[1], F.U) < 0) continue;
+        // Figures set behind the ground rather than vanishing line by line
+        if (Math.min(dot(ln[0], F.U), dot(ln[1], F.U)) < -.3 || Math.max(dot(ln[0], F.U), dot(ln[1], F.U)) < 0) continue;
         var p1 = project(ln[0]), p2 = project(ln[1]);
         if (!p1 || !p2 || (!onScreen(p1, 40) && !onScreen(p2, 40))) continue;
         var dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.sqrt(dx * dx + dy * dy);
@@ -660,8 +693,11 @@
         var vis = st.mag < 1 ? Math.max(night, clamp01((-sunAlt + 2) / 10)) : night;
         if (vis < 0.01) continue;
         var sp = project(st.v); if (!onScreen(sp, 4)) continue;
-        var ext = clamp01(u * 7 + 0.1);                 // dimmer near the horizon
-        var al2 = clamp01(1.08 - st.mag * 0.17) * vis * ext * (0.84 + 0.16 * Math.sin(tw * 1.2 + st.tw));
+        // Near the horizon starlight crosses more air: it dims (0.2 mag per airmass) and twinkles more
+        var air = 1 / (u + 0.025 * Math.exp(-11 * u));
+        var ext = Math.pow(10, -0.08 * (air - 1));
+        var flicker = Math.min(.3, .035 + .03 * air) * (.6 * Math.sin(tw * 5.1 + st.tw * 9) + .4 * Math.sin(tw * 8.3 + st.tw * 5));
+        var al2 = clamp01(1.08 - st.mag * 0.17) * vis * ext * (1 - Math.abs(flicker));
         if (al2 < 0.02) continue;
         var r = Math.max(0.55, 2.8 - 0.5 * st.mag);
         if (st.mag < 1.3) {
@@ -676,10 +712,10 @@
 
     // Deep-sky glows
     if (night > 0.05) {
-      glowAt(vec(10.685, 41.269), 'rgba(255,236,205,', 0.7 * night, 0.028, 0.35);   // Andromeda Galaxy
-      glowAt(vec(83.82, -5.39), 'rgba(255,150,190,', 0.4 * night, 0.018, 1);        // Orion Nebula
-      glowAt(vec(80.89, -69.76), 'rgba(210,215,240,', 0.35 * night, 0.05, 0.8);     // LMC
-      glowAt(vec(13.19, -72.83), 'rgba(210,215,240,', 0.25 * night, 0.03, 0.8);     // SMC
+      glowAt(catalogueVec(10.685, 41.269), 'rgba(255,236,205,', 0.7 * night, 0.028, 0.35);   // Andromeda Galaxy
+      glowAt(catalogueVec(83.82, -5.39), 'rgba(255,150,190,', 0.4 * night, 0.018, 1);        // Orion Nebula
+      glowAt(catalogueVec(80.89, -69.76), 'rgba(210,215,240,', 0.35 * night, 0.05, 0.8);     // LMC
+      glowAt(catalogueVec(13.19, -72.83), 'rgba(210,215,240,', 0.25 * night, 0.03, 0.8);     // SMC
     }
 
     // Planets
@@ -702,26 +738,21 @@
     if (moonAlt > -1 && onScreen(moonP, 30)) drawMoon(moonP, moonV, sunAlt);
 
     // The Sun and its path across the sky today
-    var dayA = chosenTheme === 'light' ? 1 : 0;
-    if (dayA > 0.02) drawSunPath(F, dayA);
+    if (chosenTheme === 'light') drawSunPath(F);
     var sr = Math.max(9, P.k * 0.017);
-    if (sunP && sunAlt > -1.5) {
+    if (sunP && sunShown && trueSunAlt > -1.5) {
+      ctx.globalAlpha = sunShown;
       var sgr = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], sr * 4);
       sgr.addColorStop(0, 'rgba(255,245,225,1)'); sgr.addColorStop(0.25, 'rgba(255,220,160,.95)'); sgr.addColorStop(1, 'rgba(255,190,120,0)');
       ctx.fillStyle = sgr; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr * 4, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#FFF6E4'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sr, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
-    drawMeteors(t, night);
+    drawMeteors(t, night, F);
     ctx.restore();
-    if (P.radius) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(204,229,255,.55)';
-      ctx.beginPath(); ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2); ctx.stroke();
-      ctx.restore();
-    }
-    drawGround(hz, sunAlt, twilight, t);
-    if (exploring && !P.day && !travelling()) drawPole(F, t);
+    drawGround(hz, sunAlt, trueSunAlt, t);
+    if (exploring && chosenTheme === 'dark' && !travelling()) drawPole(F, t);
     drawAltitude(F);
     drawCompass(F, hz);
 
@@ -779,7 +810,7 @@
     var glow = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 4);
     glow.addColorStop(0, 'rgba(235,240,255,' + 0.25 * k * (1 - dayFade * 0.7) + ')'); glow.addColorStop(1, 'rgba(235,240,255,0)');
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, r * 4, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = 'rgba(40,46,64,' + (0.55 - 0.35 * dayFade) + ')';
+    ctx.fillStyle = 'rgba(40,46,64,' + (0.96 - 0.76 * dayFade) + ')';
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
     ctx.fillStyle = 'rgba(244,242,232,' + (0.95 - 0.35 * dayFade) + ')';
     ctx.beginPath();
@@ -867,6 +898,7 @@
   function noonDeclination(ms, lon) {
     return Math.asin(ephemeris(transitJD(ms, lon)).sun[2]) * R2D;
   }
+  function degrees(x) { return x.toFixed(1).replace('-', '\u2212') + '°'; }
   function updatePaths(day, ll, t, F) {
     if (!solarGuide) return;
     if (solarGuide.hidden) revealStart = null;
@@ -896,8 +928,11 @@
     }
     tracks[0].button.hidden = !!merged;
     pathKey = '';
-    document.getElementById('solar-now').textContent = 'Sun now ' + (previewTime === null ? altOf(eph.sun, F) : window.DayNight.sunAltitude(ll.lat, ll.lon, Date.now())).toFixed(1) +
-      '° · ' + (90 - Math.abs(ll.lat - dec)).toFixed(1) + '° at solar noon';
+    var sunNow = previewTime === null ? altOf(eph.sun, F) : window.DayNight.sunAltitude(ll.lat, ll.lon, Date.now());
+    var noonNow = 90 - Math.abs(ll.lat - dec);
+    document.getElementById('solar-now').textContent = noonNow < -.833 ?
+      'Polar night · Sun ' + (-noonNow).toFixed(1) + '° below the horizon at noon' :
+      'Sun now ' + degrees(sunNow) + ' · ' + degrees(noonNow) + ' at solar noon';
     tracks.forEach(function (track, i) {
       var d = track.dec = [dec, tilt, -tilt][i];
       var noon = 90 - Math.abs(ll.lat - d);
@@ -909,7 +944,7 @@
       track.below = noon < 0;
       var minutes = Math.round(dayArc(ll.lat, d) * 8);
       track.duration = Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min above the horizon';
-      track.noon = noon.toFixed(1) + '° at solar noon';
+      track.noon = degrees(noon) + ' at solar noon';
       track.button.textContent = label;
       track.button.setAttribute('aria-label', track.name + ', ' + track.noon);
       var side = d > ll.lat ? 'north' : 'south';
@@ -932,11 +967,11 @@
   // Sample each arc once per camera change. The same geometry drives
   // drawing and hit testing, including when the sky is panned.
   function tracePaths(F) {
-    // Reveal both ends from the horizon once per arrival, after the intro.
+    // Trace each path from sunrise to sunset once per arrival, after the intro.
     var now = performance.now();
     var opening = document.documentElement.classList.contains('sky-entrance');
     if (!opening && revealStart === null) revealStart = now;
-    var progress = reduceMotion.matches ? 1 : opening ? 0 : ease(clamp01((now - revealStart) / 760));
+    var progress = reduceMotion.matches ? 1 : opening ? 0 : ease(clamp01((now - revealStart) / 1200));
     var liveDec = Math.asin(eph.sun[2]) * R2D;
     var key = [progress, W, H, view.az, view.alt, P.cx, P.cy, P.k, F.U[2].toFixed(6), liveDec, tracks[1].dec].join('/');
     if (pathKey === key) return;
@@ -946,6 +981,7 @@
       var arc = track.arc = new Path2D(), started = false;
       var lastX;
       track.points = [];
+      track.hours = [];
       if (track.button.hidden) return;
       var declination = i === 0 ? liveDec : track.dec;
       var limit = dayArc(Math.asin(F.U[2]) * R2D, declination);
@@ -953,7 +989,7 @@
       var steps = Math.ceil(2 * limit);
       for (var j = -steps; j <= steps; j++) {
         var angle = limit * j / steps;
-        if (Math.abs(j) < (1 - progress) * steps) { started = false; continue; }
+        if (j > steps * (2 * progress - 1)) break;
         var v = vec(meridian - angle, declination);
         var p = project(v);
         if (!p) { started = false; continue; }
@@ -962,9 +998,14 @@
         else arc.moveTo(p[0], p[1]);
         lastX = p[0]; started = true;
       }
+      // One tick for every hour before and after solar noon
+      for (var hour = -Math.floor(limit / 15); hour * 15 <= limit; hour++) {
+        var tick = hour * 15 <= limit * (2 * progress - 1) && project(vec(meridian + -hour * 15, declination));
+        if (tick && onScreen(tick)) track.hours.push(tick);
+      }
     });
   }
-  function drawSunPath(F, alpha) {
+  function drawSunPath(F) {
     if (!solarGuide || solarGuide.hidden || travelling()) return;
     tracePaths(F);
     var active = highlight();
@@ -974,7 +1015,7 @@
       var lit = active === track;
       ctx.setLineDash(track.dash);
       ctx.lineWidth = lit ? 3.5 : 2;
-      ctx.globalAlpha = alpha * (lit ? 1 : active ? .16 : .95);
+      ctx.globalAlpha = lit ? 1 : active ? .16 : .95;
       ctx.strokeStyle = 'rgba(16, 36, 75, .58)';
       ctx.lineWidth += 2;
       ctx.stroke(track.arc);
@@ -988,6 +1029,9 @@
         ctx.stroke(track.arc);
       }
       ctx.stroke(track.arc);
+      if (!exploring) return;
+      ctx.fillStyle = track.colour;
+      track.hours.forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], lit ? 4 : 3, 0, 6.2832); ctx.fill(); });
     }
     // Paint the active curve last so its glow stays clear.
     for (var i = tracks.length - 1; i >= 0; i--) if (tracks[i] !== active) stroke(tracks[i]);
@@ -1179,13 +1223,18 @@
         x += (x - P.cx) * 14 / P.radius;
         y = p[1] + (p[1] - P.center) * 14 / P.radius;
       }
-      if (x < 12 || x > W - 12 || y < 78 || y > H - 12 || !claim(x - 14, y - 12, 28, 24)) return;
+      if (x < 12 || x > W - 12 || y < 78 || y > H - 12) return;
+      if (!claim(x - 14, y - 12, 28, 24)) {
+        y = p[1] - 22;                               // the camp is in the way: sit on the horizon instead
+        if (!claim(x - 14, y - 12, 28, 24)) return;
+      }
       ctx.fillStyle = i ? '#e2edff' : '#ffb27c';
       ctx.strokeText(name, x, y); ctx.fillText(name, x, y);
       shown++;
     });
-    if (view.alt < 45 && (exploring || !shown)) {
-      var heading = Math.round(rev(view.az)) % 360;
+    var heading = Math.round(rev(view.az)) % 360;
+    // The letters on the horizon are enough while facing one of them squarely
+    if (view.alt < 45 && (exploring ? heading % 90 || view.alt > 20 : !shown)) {
       var name = ['N','NE','E','SE','S','SW','W','NW'][Math.round(heading / 45) % 8];
       var y = exploring ? (W < 820 ? 182 : 118) : narrow() ? 215 : 110;
       var text = name + '  ' + heading + '°';
@@ -1227,6 +1276,7 @@
   }
   // Positions stay in landscape coordinates. One reversible timeline lets
   // either theme change direction midway through packing up.
+  var CAMP_TIME = 4600;
   var campProgress = 0, campTarget = 0, lastCampTime = 0;
   function campScale() { return Math.min(1.65, Math.max(.86,W / 1170), window.innerHeight / 310); }
   function campX() { return W < 1180 ? W * .50 : Math.max(142 * campScale(), W * .124); }
@@ -1292,10 +1342,10 @@
     line([-8,-7,-7,-1,-2,beat*3],'#ffd2a6',2.8);
     ctx.restore(); ctx.restore();
   }
-  function drawCamp(t,sunAlt,sunAz,tent) {
+  function drawCamp(t,sunAlt,F,tent) {
     var dt=Math.max(0,Math.min(100,t-lastCampTime)); lastCampTime=t;
     if (reduceMotion.matches) campProgress=campTarget;
-    else campProgress+=Math.sign(campTarget-campProgress)*Math.min(Math.abs(campTarget-campProgress),dt/4600);
+    else campProgress+=Math.sign(campTarget-campProgress)*Math.min(Math.abs(campTarget-campProgress),dt/CAMP_TIME);
     var s=campScale();
     if(!onScreen(tent,150*s) || (P.radius && tent[1]<P.center)) {
       camper.hidden=player.hidden=true;
@@ -1316,13 +1366,18 @@
     var time=reduceMotion.matches?0:t;
     ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.lineCap=ctx.lineJoin='round';
     oval(-15,2,120,6,'#0710224d');
-    // The canopy shadow recedes toward the pole as the Sun climbs.
-    var length=62/Math.tan(Math.max(8,sunAlt)*D2R);
-    var dx=-Math.sin(sunAz*D2R)*Math.min(90,length);
-    if(open && sunAlt>0) {
-      ctx.save(); ctx.globalAlpha=open;
-      oval(63+dx,7+Math.min(9,length*.09),55*open,10,'#050c20a8');
-      line([63,0,63+dx,9],'#08112699',2); ctx.restore();
+    // Shadows point away from the Sun as seen from this camera and shorten as it climbs.
+    // Towards the viewer is down the screen, foreshortened by the low viewpoint.
+    var bearing=(azOf(eph.sun,F)-view.az)*D2R, sunlit=clamp01(sunAlt/3)*dayness();
+    var length=Math.min(1.6,1/Math.tan(Math.max(3,sunAlt)*D2R));
+    var sx=-Math.sin(bearing)*length, sy=Math.cos(bearing)*length*.2;
+    if(sunlit>0) {
+      ctx.save(); ctx.globalAlpha=sunlit*.62; ctx.fillStyle='#081126';
+      ctx.beginPath(); ctx.moveTo(-82,0); ctx.lineTo(-56+39*sx,39*sy); ctx.lineTo(-28+40*sx,40*sy);
+      ctx.lineTo(-3,0); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha=sunlit*open*.62;
+      line([63,0,63+58*sx,58*sy],'#081126',2);
+      oval(63+58*sx,3+58*sy,52*open,9,'#081126'); ctx.restore();
     }
     if (open) chair(85,open);
     if (walk<1 && crossing<.5) chair(-108,1-walk);
@@ -1410,17 +1465,12 @@
       timer=setTimeout(function(){button.classList.remove('speaking');},3000);
     });
   });
-  function drawGround(hz,sunAlt,twilight,t) {
+  function drawGround(hz,sunAlt,trueSunAlt,t) {
     var day=clamp01((sunAlt+8)/14);
     var top=mixC([12,20,37],[120,149,103],day);
-    // Shade the outside of the all-sky chart, keeping land on its lower rim.
-    var rim=clamp01((view.alt-48)/42);
-    var gg=ctx.createLinearGradient(0,lerp(Math.min(hz.y,H-1),0,rim),0,H);
-    if(rim>0){
-      gg.addColorStop(0,rgb(mixC(top,[6,15,32],rim)));
-      gg.addColorStop(Math.min(.88,Math.max(.01,hz.y/H))*rim,rgb(top));
-    } else gg.addColorStop(0,rgb(top));
-    gg.addColorStop(lerp(.46,.96,rim),rgb(mixC([5,9,20],[49,78,69],day)));
+    var gg=ctx.createLinearGradient(0,Math.min(hz.y,H-1),0,H);
+    gg.addColorStop(0,rgb(top));
+    gg.addColorStop(.46,rgb(mixC([5,9,20],[49,78,69],day)));
     gg.addColorStop(1,rgb(mixC([2,4,10],[14,29,43],day)));
     ctx.fillStyle=gg;
     if(P.radius) {
@@ -1430,7 +1480,7 @@
       ctx.fill('evenodd');
     } else ctx.fillRect(0,hz.y,W,H-hz.y);
     // Join neighboring bearings in short strips, skipping the projection seam.
-    var tent=landscapePoint(campBearing()),last=null;
+    var tent=landscapePoint(campBearing(),view.drop),last=null;
     ctx.fillStyle=rgb(top);ctx.beginPath();
     for(var i=0;i<=480;i++){
       var a=i*.75,p=landscapePoint(a*D2R);
@@ -1444,7 +1494,8 @@
       last=pt;
     }
     ctx.fill();drawTrees(rgb(top),tent);
-    drawCamp(t,sunAlt,azOf(eph.sun,P.F),tent);
+    if(tent) drawCamp(t,trueSunAlt,P.F,tent);
+    else camper.hidden=player.hidden=true;
   }
 
   // ---------------------------------------------------------------
@@ -1481,17 +1532,19 @@
     sunBox.hidden = !isDay;
     player.querySelector('span').textContent = isDay ? 'Here comes the sun' : 'What a beautiful starry sky!';
     if (!isDay) return;
-    var up = altOf(eph.sun, frameAt(0, currentGmst())) > -.833;
+    var height = altOf(eph.sun, frameAt(ll.lat, currentGmst())), up = height > -.833;
     var st = up && sunTimes(ll.lat, ll.lon, t);
     function fmt(ms) { return ms ? fmtTime(ms, observerClock(ms).hours) : '—'; }
     var now = Date.now();
     var daylight = window.DayNight.sunAltitude(ll.lat, ll.lon, now) > -.833;
     if (daylight && previewTime !== null) st = sunTimes(ll.lat, ll.lon, now);
-    var left = !daylight ? '0 min' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - now) : '24 h+';
+    // Beyond the polar circles the Sun can stay down, or up, for the whole day.
+    var span = dayArc(ll.lat, Math.asin(eph.sun[2]) * R2D), polar = !up && span < 1e-6 ? 'polar night' : up && span > 179.999 ? 'midnight Sun' : '';
+    var left = polar === 'polar night' ? 'None today' : polar ? 'All day' : !daylight ? '0 min' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - now) : '24 h+';
     sunBox.querySelector('.sun-box-left').textContent = left;
     sunBox.querySelector('.sun-rise').textContent = fmt(st && st.rise);
     sunBox.querySelector('.sun-set').textContent = fmt(st && st.set);
-    sunBox.querySelector('.sun-box-zone').textContent = latitude !== null ? latitudeText(latitude) + ' preview' : origin.mumbai ? 'Mumbai, IST' : observerClock(t).label.trim() || 'Local time';
+    sunBox.querySelector('.sun-box-zone').textContent = latitude !== null ? latitudeText(latitude) + (polar ? ', ' + polar : ' preview') : origin.mumbai ? 'Mumbai, IST' : observerClock(t).label.trim() || 'Local time';
     var fraction = st && st.rise && st.set ? clamp01((Date.now() - st.rise) / (st.set - st.rise)) : 0;
     sunBox.querySelector('.sun-box-bar span').style.setProperty('--day', 100 * fraction + '%');
   }
@@ -1504,13 +1557,13 @@
       updateSunInfo(chosenTheme === 'light', origin, skyTime());
       return;
     }
-    var t = skyTime(), gmst = currentGmst(), F = frameAt(theta, gmst);
+    var t = skyTime(), gmst = currentGmst(), F = frameAt(targetLatitude(), gmst);
     var isDay = chosenTheme === 'light';
     var up = [];
     if (altOf(moonFor(F), F) > 0) up.push('the Moon');
     eph.planets.forEach(function (p) { if (dot(p.v, F.U) > 0.05 && (isDay ? p.mag < -3.5 : p.mag < 1.8)) up.push(p.name); });
     var also = up.length && !narrow() ? ' · Also up: ' + listJoin(up) + '.' : '';
-    var ll = observerLatLon(F, gmst);
+    var ll = { lat: targetLatitude(), lon: rev(origin.lon + 180) - 180 };
     var clock = observerClock(t);
     var where = Math.abs(ll.lat).toFixed(0) + '° ' + (ll.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(ll.lon).toFixed(0) + '° ' + (ll.lon >= 0 ? 'E' : 'W');
     updatePaths(isDay, ll, t, F);
@@ -1519,7 +1572,10 @@
     var place = latitude !== null ? latitudeText(latitude) : origin.mumbai ? 'Mumbai' : where;
     var mode = previewTime === null ? 'Live' : isDay ? 'Solar noon preview' : 'Midnight preview';
     if (!isDay && altOf(eph.sun, F) > -.833) mode = 'Simulated night';
-    if (latitude !== null) { mode = isDay ? 'Day preview' : 'Simulated night'; also = ''; }
+    if (latitude !== null) {
+      mode = isDay ? 'Day preview' : altOf(eph.sun, F) > -6 ? 'Simulated night' : 'Night preview';
+      also = '';
+    }
     liveText.textContent = mode + ' · ' + place + ' · ' + fmtTime(t, clock.hours) + clock.label + also;
   }
 
@@ -1530,29 +1586,54 @@
   function ease(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
   function angLerp(a, b, t) { var d = ((b - a + 540) % 360) - 180; return a + d * t; }
 
+  // Short camera moves start at once and settle gently; long journeys ease at both ends.
+  function settleEase(k) { return 1 - Math.pow(1 - k, 4); }
+  function blend(a, b, e) { return norm(add(mul(a, 1 - e), mul(b, e))); }
+  // Finish whatever the sky is doing, leaving the camera where it is now
+  function endTween() {
+    if (!tween) return;
+    if (tween.after) eph = tween.after;
+    tween = null;
+  }
+  // Follow the slider smoothly, at the same pace on any display
+  function followLatitude(dt) {
+    if (shownLatitude === null) return false;
+    var gap = targetLatitude() - shownLatitude;
+    if (Math.abs(gap) < .02 || reduceMotion.matches) {
+      shownLatitude = latitude;
+      return true;
+    }
+    shownLatitude += gap * (1 - Math.exp(-dt / 130));
+    return true;
+  }
+
+  var lastFrame = 0;
   function frame(t) {
-    steer(t);
+    var dt = Math.max(0, Math.min(60, t - lastFrame)); lastFrame = t;
+    steer(dt);
+    glide(dt);
+    var turning = latitude !== shownLatitude && followLatitude(dt);
     if (zoomMove) {
       var progress = clamp01((t - zoomMove.start) / 320);
       zoom = lerp(zoomMove.from, zoomMove.to, 1 - Math.pow(1 - progress, 3));
       if (progress === 1) zoomMove = null;
     }
+    var moving = tween || zoomMove || turning || steering || coast || meteor || (drag && drag.moved) || campProgress !== campTarget;
     if (tween) {
-      var k = clamp01((t - tween.t0) / tween.dur), e = ease(k);
-      theta = lerp(tween.from, tween.to, e);
+      var k = clamp01((t - tween.t0) / tween.dur), e = (tween.ease || ease)(k);
       tween.e = e;
-      view = {
-        homeAz: tween.v1.homeAz,
-        pan: angLerp(tween.v0.pan||0,tween.v1.pan||0,e),
-        dome: lerp(tween.v0.dome||0,tween.v1.dome||0,e),
-        az: angLerp(tween.v0.az, tween.v1.az, e), alt: lerp(tween.v0.alt, tween.v1.alt, e),
-        cx: lerp(tween.v0.cx, tween.v1.cx, e), cy: lerp(tween.v0.cy, tween.v1.cy, e),
-        kW: lerp(tween.v0.kW, tween.v1.kW, e), kH: lerp(tween.v0.kH, tween.v1.kH, e)
-      };
-      if (k >= 1) { theta = tween.to; tween = null; updateCaption(); }
+      if (tween.after) {
+        // The Moon moves about half a degree an hour: carry it along with the clock
+        eph = Object.assign({}, tween.after, { sun: blend(tween.before.sun, tween.after.sun, e),
+          moonGeo: blend(tween.before.moonGeo, tween.after.moonGeo, e), moonLit: lerp(tween.before.moonLit, tween.after.moonLit, e) });
+      }
+      var a = tween.v0, b = tween.v1;
+      view = { az: rev(angLerp(a.az, b.az, e)), pan: rev(angLerp(a.pan, b.pan, e)), alt: lerp(a.alt, b.alt, e),
+        cx: lerp(a.cx, b.cx, e), k: lerp(a.k, b.k, e), drop: lerp(a.drop, b.drop, e) };
+      if (k >= 1) { endTween(); updateCaption(); }
     }
     // ~30 fps when idle is plenty for twinkling and a slowly turning sky
-    if (tween || zoomMove || t - lastDraw > 32) { draw(t); lastDraw = t; }
+    if (moving || t - lastDraw > 32) { draw(t); lastDraw = t; }
     // Once a minute: follow sunrise and sunset, re-aim, refresh the caption
     if (!tween && t - lastCheck > 60000) { lastCheck = t; recheck(); }
     if (running) raf = requestAnimationFrame(frame);
@@ -1560,26 +1641,27 @@
   function update() {
     var should = visible && !document.hidden;
     if (should && !running) { running = true; lastCheck = performance.now(); recheck(); raf = requestAnimationFrame(frame); }
-    else if (!should && running) { stopStick(); running = false; cancelAnimationFrame(raf); clearMeteors(); }
+    else if (!should && running) { stopStick(); coast = null; running = false; cancelAnimationFrame(raf); clearMeteors(); }
   }
 
-  function goTo(targetTheta, animate) {
-    var v1 = viewFor(targetTheta);
+  function goTo(animate) {
+    var v1 = viewFor();
     if (!animate || reduceMotion.matches || !running) {
-      tween = null; theta = targetTheta; view = v1; draw(performance.now()); updateCaption(); return;
+      endTween(); shownLatitude = latitude; view = v1; draw(performance.now()); updateCaption(); return;
     }
-    if (tween && tween.hop) { flyFrom(currentFrame(currentGmst()), targetTheta, v1, tween.label); return; }
-    tween = { from: theta, to: targetTheta, v0: view, v1: v1, t0: performance.now(), dur: targetTheta === theta ? 2000 : 4200 };
+    if (tween && tween.hop) { flyFrom(currentFrame(currentGmst()), v1, tween.label); return; }
+    endTween();
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1400, e: 0 };
     updateCaption();
   }
   function recheck() {
+    if (tween) return;
     refreshEphemeris(true);
     if (latitude !== null) { updateCaption(); return; }
     var previous = previewTime;
-    var target = thetaFor(chosenTheme);
-    if (previous !== previewTime && !exploring) { goTo(target, true); return; }
-    // Only sunrise or sunset changes the scene; otherwise the view stays where it is
-    if (target !== theta && Date.now() >= manualUntil) { goTo(target, true); return; }
+    setTimeFor(chosenTheme);
+    // Follow the Sun beside the introduction. While exploring the view stays where it is.
+    if (!exploring && (previous !== previewTime || chosenTheme === 'light')) { goTo(true); return; }
     updateCaption();
   }
 
@@ -1592,7 +1674,6 @@
   // ---------------------------------------------------------------
   // Exploring: drag to look around, click or tap an object to identify it
   // ---------------------------------------------------------------
-  var manualUntil = 0;
   var exploring = false;
   var exploreBtn = document.getElementById('sky-explore');
   var hero = canvas.closest('.hero');
@@ -1708,32 +1789,44 @@
   var steering = null;
   function stopStick() {
     if (!steering) return;
+    var released = steering;
     steering = null;
+    startCoast(released.vx, -released.vy);
     stick.classList.remove('moving');
     stick.querySelector('.stick-thumb').style.transform = '';
   }
   function panBy(x, y) {
     if (!exploring) setExploring(true);
-    if (tween) {
-      theta = tween.to;
-      tween = null;
-
-      updateCaption();
-    }
+    if (tween) { endTween(); updateCaption(); }
     hideCard();
-    view.pan = rev((view.pan||0)+x);
+    view.pan = rev(view.pan + x);
     view.az = rev(view.az + x);
-    if (y) view.dome = Math.max(0,(view.dome||0)-Math.abs(y)/40);
     view.alt = Math.max(0, Math.min(90, view.alt - y));
-    syncGlobe();
-    manualUntil = Date.now() + 120000;
     if (resetBtn && resetBtn.hidden) { resetBtn.hidden = false; resize(); }
   }
-  function steer(t) {
-    if (!steering) return;
-    var dt = Math.max(0, Math.min(50, t - steering.time)) / 1000;
-    steering.time = t;
-    if (steering.x || steering.y) panBy(steering.x * dt * 62, steering.y * dt * 40);
+  // Ease the stick up to speed, so the sky neither jerks nor stops dead
+  function steer(dt) {
+    if (!steering || !dt) return;
+    var catchUp = reduceMotion.matches ? 1 : 1 - Math.exp(-dt / 90);
+    steering.vx += (steering.x * 62 - steering.vx) * catchUp;
+    steering.vy += (steering.y * 40 - steering.vy) * catchUp;
+    if (Math.abs(steering.vx) + Math.abs(steering.vy) > .01) panBy(steering.vx * dt / 1000, steering.vy * dt / 1000);
+  }
+  // After a flick the sky keeps turning for a moment and slows down
+  var coast = null;
+  function startCoast(vx, vy) {
+    var speed = Math.hypot(vx, vy), limit = Math.min(1, 90 / Math.max(1, speed));
+    if (!reduceMotion.matches && speed > 4) coast = { x: vx * limit, y: vy * limit };
+  }
+  function glide(dt) {
+    if (!coast || !dt) return;
+    if (tween || drag || steering) { coast = null; return; }
+    view.pan = rev(view.pan + coast.x * dt / 1000);
+    view.az = rev(view.az + coast.x * dt / 1000);
+    view.alt = Math.max(0, Math.min(90, view.alt + coast.y * dt / 1000));
+    var slow = Math.exp(-dt / 260);
+    coast.x *= slow; coast.y *= slow;
+    if (Math.hypot(coast.x, coast.y) < .6) coast = null;
   }
   if (stick) {
     function aim(e) {
@@ -1752,7 +1845,7 @@
       if (e.button !== 0 || steering || drag || travelling()) return;
       stick.setPointerCapture(e.pointerId);
       if (!exploring) setExploring(true);
-      steering = { id: e.pointerId, time: performance.now(), x: 0, y: 0 };
+      steering = { id: e.pointerId, x: 0, y: 0, vx: 0, vy: 0 };
       stick.classList.add('moving');
       aim(e);
       if (steering.x || steering.y) panBy(steering.x * 2, steering.y * 1.5);
@@ -1779,7 +1872,8 @@
   function canvasXY(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   canvas.addEventListener('pointerdown', function (e) {
     if (!exploring || steering || drag) return;
-    drag = { pan:view.pan||0, dome:view.dome||0, focal:P.k, x: e.clientX, y: e.clientY, az: view.az, alt: view.alt, moved: false, touch: e.pointerType !== 'mouse', id: e.pointerId };
+    coast = null;
+    drag = { pan: view.pan, focal: P.k, vx: 0, vy: 0, at: performance.now(), x: e.clientX, y: e.clientY, az: view.az, alt: view.alt, moved: false, touch: e.pointerType !== 'mouse', id: e.pointerId };
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag) {
@@ -1792,14 +1886,17 @@
 
     if (travelling()) return;
     if (!drag.moved) { drag.moved = true; hideCard(); canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(drag.id); } catch (err) {} }
-    var turn=dx/drag.focal*R2D;
-    view.pan=rev(drag.pan-turn);
-    view.az=rev(drag.az-turn);
-    view.alt=Math.max(0,Math.min(90,drag.alt+dy/drag.focal*R2D));
-    view.dome=drag.dome*clamp01(1-Math.abs(dy)/(H*.3));
-    tween = null;
-    syncGlobe();
-    manualUntil = Date.now() + 120000;
+    if (tween) endTween();
+    // Bearings crowd together towards the zenith, so the same drag turns further there
+    var turn = dx / drag.focal * R2D / Math.max(.35, cosd(drag.alt));
+    var az = rev(drag.az - turn), alt = Math.max(0, Math.min(90, drag.alt + dy / drag.focal * R2D));
+    var now = performance.now(), gap = Math.max(1, now - drag.at), weight = 1 - Math.exp(-gap / 45);
+    drag.vx = lerp(drag.vx, (rev(az - view.az + 180) - 180) / gap * 1000, weight);
+    drag.vy = lerp(drag.vy, (alt - view.alt) / gap * 1000, weight);
+    drag.at = now;
+    view.pan = rev(drag.pan - turn);
+    view.az = az;
+    view.alt = alt;
     if (resetBtn) resetBtn.hidden = false;
   });
   window.addEventListener('pointercancel', function (e) {
@@ -1807,7 +1904,8 @@
   });
   window.addEventListener('pointerup', function (e) {
     if (!drag || drag.id !== e.pointerId) return;
-    var wasDrag = drag.moved; drag = null;
+    var wasDrag = drag.moved, last = drag; drag = null;
+    if (wasDrag && performance.now() - last.at < 60) startCoast(last.vx, last.vy);
     canvas.style.cursor = '';
     if (wasDrag) return;
     if (e.target !== canvas) return;
@@ -1850,21 +1948,23 @@
     setZoom(0);
     selectPath(null);
     restoreLatitude();
-    manualUntil = 0; resetBtn.hidden = true; hideCard();
-    var v = viewFor(theta);
-    if (exploring) { var f = exploreFrame(); f.az = v.az; f.homeAz = v.homeAz; f.alt = Math.min(v.alt, 45); tweenView(f, 650); } else goTo(theta, true);
+    resetBtn.hidden = true; hideCard();
+    if (exploring) tweenView(exploreFrame(true), 700); else goTo(true);
   });
 
   // The sky only responds to dragging and clicking after "Explore the sky"
   if (exploreBtn) exploreBtn.addEventListener('click', function () { setExploring(!exploring); });
   var previousScroll = 0;
-  function exploreFrame() {
-    if (chosenTheme === 'light') return viewFor(theta);
-    return nightView(view.az, view.homeAz, 0);
+  // Entering at night keeps the direction already in view
+  function exploreFrame(reset) {
+    if (chosenTheme === 'light') return wideView();
+    return nightView(reset ? viewFor().az : view.az);
   }
   function tweenView(v1, dur) {
+    endTween();
+    coast = null;
     if (reduceMotion.matches || !running) { view = v1; draw(performance.now()); return; }
-    tween = { from: theta, to: theta, v0: view, v1: v1, t0: performance.now(), dur: dur };
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: dur, ease: settleEase, e: 0 };
   }
   function showSky() {
     if (hero.getBoundingClientRect().top < -10) {
@@ -1874,7 +1974,8 @@
   function setExploring(on) {
     stopStick();
     drag = null;
-    if (travelling()) { theta = tween.to; view = tween.v1; tween = null; }
+    coast = null;
+    if (travelling()) { view = tween.v1; endTween(); }
     if (on) previousScroll = window.scrollY;
     exploring = on;
 
@@ -1894,7 +1995,7 @@
     }
     if (on) {
       syncLatitude();
-      tweenView(exploreFrame(), 650);
+      tweenView(exploreFrame(), 900);
       updateCaption();
     }
     canvas.style.cursor = on ? 'grab' : '';
@@ -1910,7 +2011,7 @@
       selectPath(null);
       hideCard();
       if (resetBtn) resetBtn.hidden = true;
-      manualUntil = 0; goTo(theta, true);
+      goTo(true);
     }
   }
   document.addEventListener('keydown', function (e) {
@@ -1928,22 +2029,40 @@
     var from = currentFrame(currentGmst());
     origin = o;
     restoreLatitude();
+    shownLatitude = null;                          // the flight itself covers the change
     pinned = focused = preview = null;
     solarTip.hidden = true;
     pathKey = '';
     setZoom(0);
-    manualUntil = 0; if (resetBtn) resetBtn.hidden = true; hideCard();
-    var target = thetaFor(chosenTheme), v1 = viewFor(target);
-    flyFrom(from, target, v1, label);
+    if (resetBtn) resetBtn.hidden = true;
+    hideCard();
+    setTimeFor(chosenTheme);
+    flyFrom(from, exploring ? exploreFrame(true) : viewFor(), label);
   }
-  function flyFrom(A, target, v1, label) {
+  function flyFrom(A, v1, label) {
+    var day = dayness();
+    endTween();
     if (reduceMotion.matches || !running) {
-      tween = null; theta = target; view = v1; draw(performance.now()); updateCaption(); return;
+      view = v1; draw(performance.now()); updateCaption(); return;
     }
-    // Longer trips take longer: the full way round the globe takes as long as a theme switch
-    var ang = Math.acos(Math.max(-1, Math.min(1, dot(A.U, frameAt(target, currentGmst()).U))));
-    theta = target;
-    tween = { from: target, to: target, v0: view, v1: v1, t0: performance.now(), dur: 1600 + 2600 * ang / Math.PI, hop: A, e: 0, label: label };
+    // Longer trips take longer
+    var ang = Math.acos(Math.max(-1, Math.min(1, dot(A.U, currentFrame(currentGmst()).U))));
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1600 + 2600 * ang / Math.PI, hop: A, e: 0, day: day, label: label };
+    updateCaption();
+  }
+  // Run the clock forward to another time of day: the Sun sets in the west, rises in the east,
+  // and the stars wheel about the pole, which stays put.
+  function turnFrom(gmst, before, interrupted, day, v1, label) {
+    var spin = rev(currentGmst() - gmst);
+    if (interrupted && spin > 200) spin -= 360;    // changed their mind: go back the short way
+    if (spin > 359.5) spin -= 360;
+    endTween();
+    refreshEphemeris(true);
+    if (reduceMotion.matches || !running) {
+      view = v1; draw(performance.now()); updateCaption(); return;
+    }
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1400 + (CAMP_TIME - 1400) * Math.min(1, Math.abs(spin) / 150),
+      spin: spin || 1e-9, before: before, after: eph, e: 0, day: day, label: label };
     updateCaption();
   }
 
@@ -1951,36 +2070,32 @@
     lookIn: function () {
       if (!running || reduceMotion.matches || exploring || tween) return;
       var target = view;
-      view = Object.assign({}, target, { az: target.az - 25 });
-      tweenView(target, 1600);
+      view = Object.assign({}, target, { az: target.az - 18, pan: target.pan - 18 });
+      tweenView(target, 1700);
       draw(performance.now());
     },
     set: function (theme, animate) {
       stopStick();
-      var previous = previewTime, from = currentFrame(currentGmst());
+      coast = null;
+      refreshEphemeris();
+      var before = eph, day = dayness(), interrupted = travelling(), hop = tween && tween.hop;
+      var gmst = currentGmst() - (tween && tween.spin ? tween.spin * (1 - tween.e) : 0);
+      var from = hop && currentFrame(currentGmst());
       campTarget = theme === 'light' ? 1 : 0;
       chosenTheme = theme;
-
-      if (!exploring) setZoom(0);
-      var target = thetaFor(theme);
-      if (exploring) {
-        // Rotate the astronomical frame, retaining the exact camera and zoom.
-        var destination = Object.assign({},view);
-        if (animate) flyFrom(from,target,destination,'Turning the sky…');
-        else { tween=null; view=destination; updateCaption(); }
-        syncGlobe();
-        return;
-      }
-      restoreLatitude();
-      if (animate && previous !== previewTime && target === theta) {
-        flyFrom(from, target, viewFor(target), previewTime === null ? 'Returning to the live sky…' : theme === 'light' ? 'Moving to local solar noon…' : 'Moving to local midnight…');
-      } else goTo(target, animate);
+      setTimeFor(theme);
+      if (!exploring) { setZoom(0); restoreLatitude(); }
+      // While exploring, turn the sky and keep the exact camera and zoom.
+      var destination = exploring ? Object.assign({}, tween ? tween.v1 : view) : viewFor();
+      if (!animate) { endTween(); refreshEphemeris(true); view = destination; draw(performance.now()); updateCaption(); return; }
+      var label = previewTime === null ? 'Returning to the live sky…' : theme === 'light' ? 'Moving to local solar noon…' : 'Moving to local midnight…';
+      if (hop) flyFrom(from, destination, label);
+      else turnFrom(gmst, before, interrupted, day, destination, label);
     },
     useLocation: function (lat, lon) { flyTo({ lat: lat, lon: lon, mumbai: false }, 'Travelling to the sky above you…'); },
     useMumbai: function () { window.DayNight.follow(MUMBAI.lat, MUMBAI.lon); flyTo(MUMBAI, 'Travelling back to Mumbai…'); }
   };
 
-  var globe=document.getElementById('sky-globe');
   var slider=document.getElementById('latitude');
   var latLabel=document.getElementById('latitude-value');
   function latitudeText(lat) {
@@ -1992,35 +2107,38 @@
     slider.setAttribute('aria-valuetext',latitudeText(lat));
     latLabel.textContent=latitudeText(lat);
   }
-  function syncGlobe() {
-    var active=(tween?tween.v1:view).dome>.5;
-    globe.setAttribute('aria-pressed',String(active));
-    globe.title=active?'Horizon view':'3D globe';
-    globe.setAttribute('aria-label',globe.title);
-  }
-  function restoreLatitude() {
-    latitude=null;syncLatitude();
-    globe.setAttribute('aria-pressed','false');
-    globe.title='3D globe';globe.setAttribute('aria-label',globe.title);
-  }
-  function lookUp(up) {
-    if (travelling()) { theta=tween.to; tween=null; updateCaption(); }
-    hideCard();selectPath(null);setZoom(0);
-    var target=Object.assign({},view,{dome:up?1:0,pan:0,alt:up?90:0,az:up?180:viewFor(theta).az});
-    tweenView(target,550);syncGlobe();
-    resetBtn.hidden=false;
-  }
-  globe.addEventListener('click',function(){ lookUp(globe.getAttribute('aria-pressed')!=='true'); });
-  slider.addEventListener('input',function(){
-    if (globe.getAttribute('aria-pressed')!=='true' || zoomLevel!==0) lookUp(true);
-    latitude=-Number(slider.value);
-    syncLatitude();resetBtn.hidden=false;
-    pathKey='';hideCard();updateCaption();
+  function restoreLatitude() { latitude = null; syncLatitude(); }
+  slider.addEventListener('input', function () {
+    if (travelling()) { view = tween.v1; endTween(); }
+    if (shownLatitude === null) shownLatitude = origin.lat;
+    latitude = -Number(slider.value);
+    syncLatitude();
+    // Open out to the whole sky in front, turning round when the Sun or the pole changes sides.
+    var wide = wideView(), heading = tween ? tween.v1 : view;
+    if (cosd(heading.az - wide.az) < .9999 || cosd(heading.pan) < .9999 || heading.alt || Math.abs(heading.k - wide.k) > 1) {
+      if (zoomLevel) setZoom(0);
+      selectPath(null);
+      tweenView(wide, 1100);
+    }
+    if (reduceMotion.matches || !running) shownLatitude = latitude;
+    resetBtn.hidden = false;
+    pathKey = ''; hideCard(); updateCaption();
+    if (!running) draw(performance.now());
   });
   function drawPole(F,t) {
-    var polaris=vec(37.95,89.26), alt=altOf(polaris,F);
-    var south=alt<0, v=south?[0,0,-1]:polaris;
+    var polaris=catalogueVec(37.95,89.26), lat=Math.asin(F.U[2])*R2D;
+    var south=lat<0, v=south?[0,0,-1]:polaris;
     if (dot(v,F.U)<-1e-6) return;
+    // The celestial pole stands as high above the horizon as the observer's latitude.
+    if (latitude!==null && Math.abs(lat)>1) {
+      var foot=horizonDir(F,south?180:0);
+      ctx.save();ctx.strokeStyle='rgba(255,219,142,.6)';ctx.lineWidth=1.3;ctx.setLineDash([3,5]);ctx.beginPath();
+      for(var h=0;h<=Math.abs(lat);h+=1){
+        var q=project(add(mul(foot,cosd(h)),mul(F.U,sind(h))));
+        if(q)ctx.lineTo(q[0],q[1]);
+      }
+      ctx.stroke();ctx.restore();
+    }
     var p=project(v); if (!onScreen(p)) return;
     var x=p[0], y=p[1], r=reduceMotion.matches?10:10+1.7*Math.sin(t*.004);
     var name=south?'South celestial pole':'Polaris';
@@ -2082,8 +2200,8 @@
   refreshEphemeris(true);
   chosenTheme = currentTheme();
   campProgress = campTarget = chosenTheme === "light" ? 1 : 0;
-  theta = thetaFor(chosenTheme);
-  view = viewFor(theta);
+  setTimeFor(chosenTheme);
+  view = viewFor();
   draw(0);
   updateCaption();
   update();
@@ -2102,10 +2220,10 @@
     clearTimeout(rt);
     rt = setTimeout(function () {
       resize();
-      if (!tween && !exploring) view = viewFor(theta);
+      if (!tween && !exploring) view = viewFor();
       if (exploring && !tween) {
-        var framing=exploreFrame();
-        Object.assign(framing,{pan:view.pan,dome:view.dome,az:view.az,alt:view.alt});
+        var framing=latitude===null?exploreFrame():wideView();
+        Object.assign(framing,{pan:view.pan,az:view.az,alt:view.alt});
         view=framing;
       }
       draw(performance.now());
