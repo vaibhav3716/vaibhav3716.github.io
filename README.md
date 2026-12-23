@@ -16,7 +16,7 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 | Compatibility for bookmarked homepage section links | `assets/js/section-redirect.js` |
 | Colours, fonts, layout | `assets/css/site.css` (colour tokens are at the top) |
 | Theme chosen from day or night where the visitor is | `assets/js/daynight.js` |
-| Live hero sky (Mumbai at night, the opposite side of Earth by day) | `assets/js/sky.js` |
+| Live hero sky (over Mumbai, or the visitor's own location) | `assets/js/sky.js` |
 | Star catalogue for the sky | `assets/data/sky-data.json` (from d3-celestial, BSD licence) |
 | SED explorer, theme switch, scroll effects, page star field, blog feed | `assets/js/site.js` |
 | Smooth scrolling | `assets/js/vendor/lenis.min.js` (Lenis, MIT licence, see `lenis-LICENSE.txt`) |
@@ -51,8 +51,12 @@ Plain HTML, CSS and JavaScript. There is no build step: edit a file, push, and t
 ## The live sky
 
 `sky.js` computes the sky from the visitor's clock: star positions from the catalogue, the Sun, Moon and
-planets from orbital elements (checked against NASA JPL Horizons), and Earth's rotation. Dark theme shows
-wherever it is night right now; light theme wherever it is day (Mumbai or the point opposite it on Earth).
+planets from orbital elements (checked against NASA JPL Horizons), and Earth's rotation. The J2000 catalogue is
+precessed to the equinox of date when it loads. If the theme doesn't match the time of day, the sky turns about the
+celestial pole to local solar noon or midnight. By day, "Explore the sky" faces the meridian so each Sun path shows
+from sunrise to sunset, with a dot for every hour from solar noon.
+The latitude slider tilts the sky for another latitude. The theme never changes with it: where the Sun stays down all
+day the light theme keeps a day sky and the caption says it is polar night. At night it faces the celestial pole.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,

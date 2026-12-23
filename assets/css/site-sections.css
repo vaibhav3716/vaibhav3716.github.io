@@ -896,16 +896,9 @@
 #home.exploring .latitude-panel {
   position: absolute; z-index: 4; top: max(16px,env(safe-area-inset-top));
   left: 50%; transform: translateX(-50%); display: grid;
-  width: min(24rem, 46vw); grid-template-columns: 44px 1fr;
-  column-gap: 12px; grid-template-rows: 20px 32px;
+  width: min(22rem, 42vw); grid-template-rows: 20px 32px;
   color: white; font: 500 13px/1.4 system-ui; text-shadow: 0 1px 4px #07162c;
 }
-#sky-globe {
-  grid-row: span 2; align-self: center; display: grid; place-items: center;
-  width: 44px; height: 44px; border-radius: 50%; color: white;
-  background: #12233dbb; border: 1px solid #ffffff80; cursor: pointer;
-}
-#sky-globe[aria-pressed=true] { color: #ffe1a0; border-color: currentColor; }
 .latitude-panel label { display: flex; justify-content: space-between; align-items: center; }
 #latitude-value { color: #ffe2a9; font-variant-numeric: tabular-nums; }
 #latitude { width: 100%; margin: -6px 0; height: 44px; accent-color: #ffca81; cursor: ew-resize; touch-action: none; }
@@ -930,7 +923,7 @@
   #home.exploring .latitude-panel { font-size: 12px; }
 }
 @media (max-width:389px) {
-  #home.exploring .latitude-panel { column-gap: 6px; font-size: 11px; }
+  #home.exploring .latitude-panel { font-size: 11px; }
   #home.exploring .sky-stick { top: 175px; }
 }
 @media (max-height:500px) and (min-width:600px) {
@@ -949,7 +942,7 @@
 #home .friend { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #latitude:focus-visible { outline-offset: -6px; border-radius: 1.5rem; }
 .latitude-panel::after {
-  content: "Equator"; position: absolute; top: 50px; left: calc(50% + 28px);
+  content: "Equator"; position: absolute; top: 50px; left: 50%;
   transform: translateX(-50%); font-size: 11px; color: #f1f6ff; pointer-events: none;
 }
 @media (max-height:500px) { .latitude-panel::after { display: none; } }
