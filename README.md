@@ -61,6 +61,10 @@ sky always follows the real Sun there, whatever the theme: near the North Pole i
 the South Pole the Sun never sets, and the caption and daylight box give the date that ends. Switching the theme at a chosen
 latitude goes to the side of Earth where it is day or night, if there is one.
 The page always opens on Mumbai.
+`landscape.js` draws the land and the camp. Everything stands on the horizon's own curve, so it pans, tilts and zooms with it,
+and zooming in near the horizon keeps the camp in view. The season is an estimate from the latitude and the Sun's ecliptic
+longitude (`climate()`): it sets the grass, snow, leaves, kinds of tree, clothing, and whether there is a parasol or a fire.
+It is a smooth average for land near sea level, not a weather report. To preview another date, change the device's clock.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,

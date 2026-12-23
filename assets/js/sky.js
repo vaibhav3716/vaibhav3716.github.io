@@ -350,6 +350,7 @@
   var tween = null;
   var eph = null, ephAt = 0;
   var chosenTheme = null;
+  var land = window.createLandscape(ctx, reduceMotion);
 
   function observerClock(t) {
     if (place.mumbai) return { hours: 5.5, label: ' IST' };
@@ -486,8 +487,16 @@
     var denom=1+forward*Math.cos(P.pitch);
     if (denom < .0001) return null;
     var k=2*P.k/denom;
-    return [P.cx+k*Math.sin(a),P.cy+k*forward*Math.sin(P.pitch)];
+    return [P.cx+k*Math.sin(a),P.cy+k*forward*Math.sin(P.pitch),denom];
   }
+  // How much larger the lens draws a point on the horizon than the camp in the opening view.
+  // `denom` comes from landscapePoint. Its square root softens the stretch towards the edges.
+  function landscapeLens(denom) {
+    var start = 1+Math.cos(2*Math.atan((W*(.5-view.cx)+campX()-W/2)/view.k/2));
+    return P.k/view.k*Math.max(.6,Math.min(1.7,Math.sqrt(start/denom)));
+  }
+  function campScale() { return Math.min(1.45, Math.max(.8, W / 1280), window.innerHeight / 370); }
+  function campX() { return W < 1180 ? W * .5 : Math.max(136 * campScale(), W * .118); }
   function campBearing() {
     return 2*Math.atan((campX()-W/2)/(W*.68));
   }
@@ -738,7 +747,7 @@
 
     drawMeteors(t, night, F);
     ctx.restore();
-    drawGround(hz, sunAlt, t);
+    drawGround(hz, sunAlt, t, F);
     if (exploring && sunAlt < -.833 && !travelling()) drawPole(F, t);
     drawAltitude(F);
     drawCompass(F, hz);
@@ -1157,46 +1166,6 @@
     solarTip.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
   }
 
-  function skyline(a) {
-    var r = a * D2R;
-    var h = 7 + Math.sin(r * 3 + 1) * 5 + Math.sin(r * 11 + 2) * 3 + Math.sin(r * 29) * 1.5;
-    return h * Math.min(1.4, W / 1100);
-  }
-  // A low range on the skyline, softened by distance
-  function farRidge(a) {
-    var r = a * D2R;
-    return (14 + 5 * Math.sin(r * 2 + .6) + 3.5 * Math.sin(r * 5 + 2) + 2 * Math.sin(r * 9 + .7) + .8 * Math.sin(r * 23)) * Math.min(1.5, .55 + W / 1500);
-  }
-  // Seed once in azimuth space so a grove stays rooted when the camera moves.
-  var trees = [];
-  var firs = [
-    new Path2D('M-.5 1V-2.6L-4.6 -2L-2.5 -6.4L-3.9 -6L-1.9 -11L-2.9 -10.7L-1.3 -15.6L-1.9 -15.4L0 -23L1.9 -15.4L1.3 -15.6L2.9 -10.7L1.9 -11L3.9 -6L2.5 -6.4L4.6 -2L.5 -2.6V1Z'),
-    new Path2D('M-.5 1V-3L-3.6 -2.6L-2 -8L-3 -7.6L-1.4 -14L-2 -13.7L-.2 -26L1.7 -13.4L1.2 -13.8L2.7 -7.4L1.8 -7.9L3.8 -2.4L.5 -3V1Z')
-  ];
-  (function () {
-    var seed = 937;
-    function random() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
-    for (var a = 0; a < 360; a += 4 + 12 * random()) {
-      var count = 4 + Math.floor(9 * random());
-      for (var i = 0; i < count; i++) {
-        trees.push({ az: a + i * .78 + random() * .7, size: .4 + random() * .62,
-          shape: firs[random() < .6 ? 0 : 1] });
-      }
-    }
-  })();
-  function drawTrees(colour, tent) {
-    ctx.fillStyle=colour;
-    var sizeFactor=Math.min(1.6,W/900)*Math.sqrt(zoom);
-    trees.forEach(function(tree){
-      var p=landscapePoint(tree.az*D2R);
-      if(!onScreen(p,80) || (P.radius && p[1]<P.center))return;
-      if(tent && Math.abs(tent[0]-p[0])<142*campScale() && Math.abs(tent[1]-p[1])<90)return;
-      var size=tree.size*sizeFactor;
-      ctx.save();ctx.translate(p[0],p[1]-skyline(tree.az)+2);
-      if(P.radius)ctx.rotate(Math.atan2(P.cx-p[0],p[1]-P.center));
-      ctx.scale(size,size);ctx.fill(tree.shape);ctx.restore();
-    });
-  }
   function drawCompass(F, hz) {
     if (travelling()) return;
     ctx.save();
@@ -1236,228 +1205,15 @@
     ctx.restore();
   }
 
-  // Original vector silhouettes in local horizon coordinates.
-  var silhouettes = new Map();
-  function paintShape(d, fill, edge, width) {
-    if (!silhouettes.has(d)) silhouettes.set(d, new Path2D(d));
-    var path = silhouettes.get(d);
-    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
-    if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width || 1; ctx.stroke(path); }
-  }
-  function lamp(x, y, r, light) {
-    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,219,140,' + light + ')');
-    g.addColorStop(.3, 'rgba(255,157,62,' + light * .46 + ')');
-    g.addColorStop(1, 'rgba(255,126,48,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  // Muted natural colours, each given for daylight and for a dark night
-  var campLight = 1;
-  var TONES = {
-    canvas: [[158,147,122],[50,50,58]], canvasDark: [[121,112,92],[33,35,44]], seam: [[96,89,73],[66,66,74]],
-    doorway: [[52,49,44],[196,137,78]], wood: [[112,92,70],[52,45,44]], seat: [[92,98,82],[48,54,62]],
-    shade: [[222,214,196],[84,84,92]], shadeDark: [[190,181,160],[66,67,77]], metal: [[190,196,198],[112,122,138]],
-    dark: [[46,50,56],[15,19,29]], skin: [[158,119,94],[124,96,82]], hair: [[42,37,35],[27,26,34]],
-    jacket: [[72,88,100],[54,66,86]], trousers: [[58,62,68],[38,45,60]], trousersFar: [[47,51,57],[29,35,48]],
-    shirt: [[134,102,84],[84,67,68]], denim: [[70,80,92],[44,53,70]], denimFar: [[56,65,76],[33,40,54]],
-    guitar: [[148,101,62],[96,68,48]], shoe: [[40,36,34],[13,14,20]]
-  };
-  function tone(name) { return rgb(mixC(TONES[name][1], TONES[name][0], campLight)); }
-  function greets(button) { return button.matches('.pointing,:focus-visible,.speaking'); }
-
-  // At the eyepiece
-  function observerSilhouette(t) {
-    line([10.5,-18,9.5,-9,7,0],tone('trousersFar'),3.4);
-    line([12.5,-18,15,-9,15.5,0],tone('trousers'),3.4);
-    line([6,.2,9.4,.2,14.6,.2,18.2,.2],tone('shoe'),1.5);
-    paintShape('M8.4 -17L8.2 -27Q9 -32 13.4 -32.4Q17.4 -32 17.6 -27.4L15 -17Z',tone('jacket'));
-    if (greets(camper)) {
-      var wave=reduceMotion.matches?0:1.4*Math.sin(t/300);
-      line([10,-29.5,4.6,-33,2.6+wave,-40],tone('jacket'),2.5);
-      oval(2.6+wave,-41,1.4,1.4,tone('skin'));
-    } else line([11,-29,14.5,-23.5,21,-26.5],tone('jacket'),2.5);
-    line([15.6,-29,20.5,-25,25,-28.5],tone('jacket'),2.4);
-    line([14.6,-32,16.4,-34.6],tone('skin'),2.4);
-    oval(17.6,-36.4,3,3.4,tone('skin'));
-    paintShape('M14.4 -35.4Q14 -40.4 18 -40.2Q20.8 -40 20.7 -37.6Q18.4 -38.4 17 -36.6L16.4 -34.2Z',tone('hair'));
-  }
-  // Positions stay in landscape coordinates. One reversible timeline lets
-  // either theme change direction midway through packing up.
-  var CAMP_TIME = 4600;
-  var campProgress = 0, campTarget = 0, lastCampTime = 0;
-  function campScale() { return Math.min(1.4, Math.max(.76,W / 1400), window.innerHeight / 360); }
-  function campX() { return W < 1180 ? W * .50 : Math.max(142 * campScale(), W * .124); }
-  function phase(a,b) { var k = clamp01((campProgress-a)/(b-a)); return k*k*(3-2*k); }
-  function line(points, colour, width) {
-    ctx.strokeStyle = colour; ctx.lineWidth = width;
-    ctx.beginPath();
-    for (var i=0;i<points.length;i+=2) ctx.lineTo(points[i],points[i+1]);
-    ctx.stroke();
-  }
-  function oval(x,y,w,h,c) {
-    ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
-  }
-  function chair(x, open) {
-    ctx.save(); ctx.translate(x,0); ctx.scale(.14+.86*open,1);
-    paintShape('M-11 -22L-7 -10H10M-7 -10L9 0M10 -10L-8 0',null,tone('wood'),1.3);
-    paintShape('M-11.6 -23L-7.4 -10H9V-8.6H-8.6L-12.8 -22.6Z',tone('seat'));
-    ctx.restore();
-  }
-  // Ten alternating steps. During stance the shoe stays on a fixed patch
-  // of ground. Solve the knee from two equal length leg segments.
-  function guitarLeg(step, side, hipY, stand, facing) {
-    var index=Math.floor(step), swing=index%2===side;
-    var progress=step-index;
-    var from=Math.max(0,index-1),to=Math.min(10,index+1);
-    var planted=swing ? lerp(from,to,progress*progress*(3-2*progress)) : index;
-    var lift=swing ? 4.6*Math.pow(Math.sin(Math.PI*progress),2) : 0;
-    var hipX=side?1.6:-1.6;
-    var ankleX=lerp(side?13:9,(planted-step)*19.3*facing+hipX,stand);
-    // Compensate for the path's depth so a planted foot doesn't slide vertically.
-    var grade=12*(Math.sin(Math.PI*planted/10)-Math.sin(Math.PI*step/10));
-    var ankleY=-1.6-lift+grade*stand;
-    var dx=ankleX-hipX,dy=ankleY-hipY,len=Math.hypot(dx,dy);
-    var bend=Math.sqrt(Math.max(0,11.3*11.3-len*len/4))/Math.max(.01,len);
-    var kneeX=hipX+dx*.5+dy*bend,kneeY=hipY+dy*.5-dx*bend;
-    line([hipX,hipY,kneeX,kneeY,ankleX,ankleY],tone(side?'denim':'denimFar'),3.3);
-    line([ankleX-1,ankleY,ankleX+3.2,ankleY+.3],tone('shoe'),2);
-
-  }
-  function guitarist(x, walk, t) {
-    var step=(x+108)/19.3;
-    var facing=campTarget===0 && walk>.65 ? -1 : 1;
-    var hipY=-11-walk*(9+1.1*Math.pow(Math.sin(Math.PI*step),2));
-    var beat=reduceMotion.matches ? 0 : Math.sin(t*.0052)*(1-walk);
-    ctx.save();ctx.translate(x,0);ctx.scale(facing,1);
-    oval(0,1,13,1.8,'#080d2060');
-    guitarLeg(step,0,hipY,walk,facing);
-    guitarLeg(step,1,hipY,walk,facing);
-    ctx.translate(0,hipY+11);
-    ctx.rotate(walk*.05);
-    paintShape('M-4.2 -10L-4.8 -22Q-4.2 -27.2 .2 -27.6Q4.4 -27.2 4.8 -22L4.2 -10Z',tone('shirt'));
-    ctx.save(); ctx.translate(.4,-27); ctx.rotate(.1*(1-walk)+beat*.025);
-    line([0,1,.4,-2],tone('skin'),2.3);
-    oval(.8,-5,2.9,3.4,tone('skin'));
-    paintShape('M-2.6 5.6Q-4.6 -1 -3 -5.4Q-1.6 -9.4 1.6 -9Q4.2 -8.6 3.8 -6.2Q1.4 -7.2 .1 -5.2Q-.8 -2 -.6 1.4L-.4 5Z',tone('hair'));
-    ctx.restore();
-    ctx.save(); ctx.translate(1,-16); ctx.rotate(-.3-walk*.5); ctx.scale(.84,.84);
-    paintShape('M-2 -5C-11 -9.5 -12.5 7 -3 6Q1 3.6 4 5C10 6 10 -6 4 -4.2Q1 -3.4 -2 -5Z',tone('guitar'));
-    oval(1.6,0,1.9,1.9,tone('dark'));
-    line([6,0,24,0],tone('wood'),1.9);
-    line([23.5,0,27.5,-.3],tone('dark'),2.4);
-    ctx.restore();
-    line([-2.6,-23.6,-6.4,-17.4,-1.2,-14.6+beat*1.3],tone('shirt'),2.4);
-    oval(-.8,-14.4+beat*1.3,1.3,1.3,tone('skin'));
-    line([3,-23.4,8.4,-18.6,14,-20.2-walk*3],tone('shirt'),2.3);
-    oval(14.4,-20.4-walk*3,1.3,1.3,tone('skin'));
-    ctx.restore();
-  }
-  function drawCamp(t,sunAlt,F,tent) {
-    var dt=Math.max(0,Math.min(100,t-lastCampTime)); lastCampTime=t;
-    if (reduceMotion.matches) campProgress=campTarget;
-    else campProgress+=Math.sign(campTarget-campProgress)*Math.min(Math.abs(campTarget-campProgress),dt/CAMP_TIME);
-    var s=campScale();
-    if(!onScreen(tent,150*s) || (P.radius && tent[1]<P.center)) {
-      camper.hidden=player.hidden=true;
-      return;
-    }
-    var x=tent[0],y=tent[1]+12*s;
-    var pack=phase(.02,.14), inward=phase(.12,.39), out=phase(.46,.79);
-    var open=phase(.76,.91), sit=phase(.9,1);
-    // Accelerate only at the ends, keeping the middle steps evenly paced.
-    var travel=clamp01((campProgress-.34)/.57), ramp=.1;
-    var crossing=(travel<ramp ? travel*travel/(2*ramp) :
-      travel>1-ramp ? 1-ramp-Math.pow(1-travel,2)/(2*ramp) : travel-ramp/2)/(1-ramp);
-    var guy=14-37*inward+55*out, girl=-108+193*crossing;
-    var walk=phase(.24,.34)-phase(.91,1);
-    // Follow a shallow arc in front of the tent and its occupant.
-    var depth=12*Math.sin(Math.PI*crossing);
-    var stride=5.5*Math.sin(campProgress*75)*(phase(.10,.16)-phase(.34,.39)+phase(.46,.51)-phase(.74,.80));
-    var time=reduceMotion.matches?0:t;
-    campLight=clamp01((sunAlt+8)/14);
-    ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.lineCap=ctx.lineJoin='round';
-    oval(-15,2,112,5,'#07102226');
-    // Shadows point away from the Sun as seen from this camera and shorten as it climbs.
-    // Towards the viewer is down the screen, foreshortened by the low viewpoint.
-    var bearing=(azOf(eph.sun,F)-view.az)*D2R, sunlit=clamp01(sunAlt/3);
-    var length=Math.min(1.6,1/Math.tan(Math.max(3,sunAlt)*D2R));
-    var sx=-Math.sin(bearing)*length, sy=Math.cos(bearing)*length*.2;
-    if(sunlit>0) {
-      ctx.save(); ctx.globalAlpha=sunlit*.4; ctx.fillStyle='#081126';
-      ctx.beginPath(); ctx.moveTo(-82,0); ctx.lineTo(-56+39*sx,39*sy); ctx.lineTo(-28+40*sx,40*sy);
-      ctx.lineTo(-3,0); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha=sunlit*open*.36;
-      line([63,0,63+58*sx,58*sy],'#081126',2);
-      oval(63+58*sx,3+58*sy,52*open,9,'#081126'); ctx.restore();
-    }
-    if (open) chair(85,open);
-    if (walk<1 && crossing<.5) chair(-108,1-walk);
-
-    // The lantern inside lights the doorway and warms the canvas after dark
-    paintShape('M-82 0L-56 -39L-28 -40L-3 0Z',tone('canvasDark'));
-    paintShape('M-57 0L-28 -40L-3 0Z',tone('canvas'));
-    paintShape('M-28 -40L-40 0H-17Z',tone('doorway'));
-    paintShape('M-28 -40L-40 0H-33Z',tone('canvasDark'));
-    paintShape('M-92 1L-56 -39M-56 -39L-28 -40M4 1L-28 -40',null,tone('seam'),.7);
-    var glow=(1-campLight)*(1-open)*(1+.03*Math.sin(time*.0017));
-    if(glow>0) { lamp(-26,-9,46,.42*glow); lamp(-26,-14,20,.3*glow); }
-    ctx.save();
-
-    ctx.globalAlpha=1-phase(.35,.4)+phase(.42,.48);
-    if (campProgress < .41) {
-      ctx.save();ctx.translate(guy+23-13*pack,-37+13*pack);
-      ctx.rotate(-pack*.75);
-      var spread=11*(1-pack)+1;
-      line([-spread,37-22*pack,0,0,spread,37-22*pack],tone('wood'),1.5);
-      line([0,0,0,36-21*pack],tone('wood'),1.3);
-      paintShape('M-7 1.4L15.4 -14.6L19 -9.4L-4.4 5Z',tone('metal'));
-      paintShape('M12.6 -13.4L16.4 -16L20.6 -9.8L16.8 -7.2ZM-9.6 3.6L-6.6 1.4L-4.6 4.4L-7.6 6.4Z',tone('dark'));
-      ctx.restore();
-    } else {
-      chair(guy+9*(1-open),open);
-      ctx.save(); ctx.translate(guy+12+19*open,0);
-      var tip=-39-29*open;
-      line([0,0,0,tip],tone('wood'),1.5);
-      ctx.translate(0,tip); ctx.scale(.07+.93*open,1.55-.55*open);
-      paintShape('M-50 17Q-34 1 0 0Q34 1 50 17Q25 13 0 13Q-25 13 -50 17Z',tone('shade'));
-      paintShape('M-50 17Q-34 1 0 0Q-20 5 -24 14Q-38 15 -50 17ZM0 0Q20 5 24 14Q12 13 0 13Z',tone('shadeDark'));
-      ctx.restore();
-    }
-    if (campProgress < .01) {
-      ctx.translate(guy-14,0);observerSilhouette(t);
-    } else {
-      ctx.translate(guy,0);
-      var hip=-19+9*sit;
-      line([-1.6,hip,9*sit-2,-9,12*sit-4+stride,0],tone('trousersFar'),3.5);
-      line([1.6,hip,12*sit+2,-9,16*sit+3-stride,0],tone('trousers'),3.5);
-      line([12*sit-4+stride,.2,12*sit-.6+stride,.2],tone('shoe'),1.7);
-      line([16*sit+3-stride,.2,16*sit+6.4-stride,.2],tone('shoe'),1.7);
-      ctx.translate(0,hip);
-      paintShape('M-4.2 1.4L-4.8 -10.6Q-4.2 -15.8 .2 -16.2Q4.4 -15.8 4.8 -10.6L4.2 1.4Z',tone('jacket'));
-      line([.6,-15.6,1,-18.6],tone('skin'),2.4);
-      oval(1.4,-21.4,2.9,3.4,tone('skin'));
-      paintShape('M-1.9 -20.2Q-2.5 -25.6 1.6 -25.3Q4.7 -25.1 4.5 -22.6Q2.2 -23.5 .7 -21.7L.2 -19.2Z',tone('hair'));
-      if (sit && greets(camper)) {
-        var wave=reduceMotion.matches?0:Math.sin(time/300)*1.5;
-        line([-2.8,-12.6,-8,-16,-9.4+wave,-23],tone('jacket'),2.5);
-        oval(-9.4+wave,-24,1.4,1.4,tone('skin'));
-      } else line([-2.4,-12.4,1.6,-6,8.6,-8+7*sit],tone('jacket'),2.5);
-    }
-    ctx.restore();ctx.restore();
-    ctx.save();ctx.translate(x,y+depth*s);ctx.scale(s,s);
-    guitarist(girl,walk,time);ctx.restore();
-    placeFriend(camper,x+guy*s,y-(23-8*sit)*s,s);
-    placeFriend(player,x+girl*s,y-(21+walk*10-depth)*s,s);
-    labelBoxes.push([x-140*s,y-73*s,262*s,85*s]);
-  }
   var camper=document.getElementById('camper'),player=document.getElementById('guitarist');
-  function placeFriend(button,x,y,s) {
-    button.hidden=x<0 || x>W || y<0 || y>H;
+  function placeFriend(button,p) {
+    button.hidden=!p || !onScreen(p);
     if(button.hidden)return;
+    var x=p[0],y=p[1],s=campScale()*landscapeLens(2);
     var pos='translate('+Math.round(x-22)+'px,'+Math.round(y-22)+'px)';
     if(button.style.transform!==pos)button.style.transform=pos;
     var shift=Math.max(108-x,Math.min(0,W-108-x));
-    var bubbleX = Math.round(shift)+'px', rise = Math.round(s*54)+'px';
+    var bubbleX = Math.round(shift)+'px', rise = Math.round(23+s*18)+'px';
     if(button.style.getPropertyValue('--bubble-x')!==bubbleX)button.style.setProperty('--bubble-x',bubbleX);
     if(button.style.getPropertyValue('--rise')!==rise)button.style.setProperty('--rise',rise);
   }
@@ -1480,30 +1236,18 @@
       timer=setTimeout(function(){button.classList.remove('speaking');},3000);
     });
   });
-  // Join neighboring bearings in short strips, skipping the projection seam.
-  function ridge(height,colour) {
-    var last=null;
-    ctx.fillStyle=colour;ctx.beginPath();
-    for(var i=0;i<=480;i++){
-      var a=i*.75,p=landscapePoint(a*D2R);
-      if(!onScreen(p,90)){last=null;continue;}
-      var ex=P.radius?(p[0]-P.cx)/P.radius:0,ey=P.radius?(p[1]-P.center)/P.radius:1;
-      var h=height(a)*clamp01(ey*4),pt=[p[0]-ex*h,p[1]-ey*h,p[0]+ex*2,p[1]+ey*2];
-      if(last && Math.hypot(pt[0]-last[0],pt[1]-last[1])<100) {
-        ctx.moveTo(last[0],last[1]);ctx.lineTo(pt[0],pt[1]);
-        ctx.lineTo(pt[2],pt[3]);ctx.lineTo(last[2],last[3]);ctx.closePath();
-      }
-      last=pt;
-    }
-    ctx.fill();
-  }
-  function drawGround(hz,sunAlt,t) {
-    var day=clamp01((sunAlt+8)/14);
-    var top=mixC([10,16,29],[92,112,84],day);
+  function greeted(button) { return +button.matches('.pointing,:focus-visible,.speaking'); }
+  // The snow and the ground stay dark enough behind the introduction for its text to be read.
+  var open = 0;
+  function drawGround(hz,sunAlt,t,F) {
+    var day=clamp01((sunAlt+8)/14), climate=land.climate(Math.asin(F.U[2])*R2D,eph.sunLongitude);
+    open+=((exploring ? 1 : 0)-open)*(reduceMotion.matches ? 1 : .08);
+    var snow=climate.snow, white=mixC([150,164,184],[222,229,237],open);
+    var top=mixC(mixC([10,16,26],[34,44,64],snow),mixC(climate.grass,white,snow*.96),day);
     var gg=ctx.createLinearGradient(0,Math.min(hz.y,H-1),0,H);
     gg.addColorStop(0,rgb(top));
-    gg.addColorStop(.46,rgb(mixC([5,9,19],[45,64,59],day)));
-    gg.addColorStop(1,rgb(mixC([2,4,10],[16,27,36],day)));
+    gg.addColorStop(.46,rgb(mixC(mixC([5,9,17],[14,21,36],snow),mixC(mixC([45,62,54],climate.grass,.18),[88,104,130],snow*.9),day)));
+    gg.addColorStop(1,rgb(mixC([2,4,10],mixC([16,27,34],[30,42,60],snow),day)));
     ctx.fillStyle=gg;
     if(P.radius) {
       ctx.beginPath();ctx.rect(0,0,W,H);
@@ -1511,14 +1255,16 @@
       ctx.arc(P.cx,P.center,P.radius,0,Math.PI*2);
       ctx.fill('evenodd');
     } else ctx.fillRect(0,hz.y,W,H-hz.y);
-    // Distance fades the hills towards the colour of the sky behind them
-    var haze=skyColours(sunAlt)[2];
-    ridge(farRidge,rgb(mixC(top,haze,.52)));
-    ridge(skyline,rgb(top));
-    var tent=landscapePoint(campBearing());
-    drawTrees(rgb(mixC([6,11,20],[58,76,62],day)),tent);
-    if(tent) drawCamp(t,sunAlt,P.F,tent);
-    else camper.hidden=player.hidden=true;
+    var camp=landscapePoint(campBearing());
+    var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:(azOf(eph.sun,F)-view.az)*D2R, haze:skyColours(sunAlt)[2], ground:top, climate:climate,
+      point:landscapePoint, onScreen:onScreen, lens:landscapeLens, radius:P.radius, cx:P.cx, center:P.center,
+      camp:camp, scale:camp ? campScale()*landscapeLens(camp[2]) : 1, greet:{ him:greeted(camper), her:greeted(player) } });
+    placeFriend(camper,people && people.him);
+    placeFriend(player,people && people.her);
+    if(people) {
+      var xs=people.box.map(function(p){return p[0];}), ys=people.box.map(function(p){return p[1];});
+      labelBoxes.push([Math.min.apply(0,xs),Math.min.apply(0,ys),Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys)]);
+    }
   }
 
   // ---------------------------------------------------------------
@@ -1587,7 +1333,7 @@
     if (!liveText) return;
     var t = Date.now(), ll = { lat: targetLatitude(), lon: rev(place.lon + 180) - 180 };
     var isDay = sunUpAt(ll.lat, ll.lon);
-    campTarget = isDay ? 1 : 0;
+    land.settle(isDay);
     updateSunInfo(isDay, ll, t);
     if (artBtn) artBtn.hidden = isDay;
     if (travelling()) {
@@ -1607,7 +1353,7 @@
     var mode = place.opposite ? 'Live · Opposite side of Earth' : 'Live';
     if (latitude !== null) {
       var polar = polarDay(latitude, sunDeclination());
-      also = polar ? ' · ' + (polar === 'night' ? 'Polar night' : 'Midnight Sun') + ' until ' + fmtDate(polarEnd(latitude, polar, t)) : '';
+      also = polar ? ' · ' + (polar === 'night' ? 'Polar night' : 'Midnight Sun') + ' until ' + fmtDate(polarEnd(latitude, polar, t)) : land.seasonName(latitude, eph.sunLongitude).replace(/^./, ' · $&');
     }
     liveText.textContent = mode + ' · ' + spot + ' · ' + fmtTime(t, clock.hours) + clock.label + also;
   }
@@ -1648,7 +1394,7 @@
       zoom = lerp(zoomMove.from, zoomMove.to, 1 - Math.pow(1 - progress, 3));
       if (progress === 1) zoomMove = null;
     }
-    var moving = tween || zoomMove || turning || steering || coast || meteor || (drag && drag.moved) || campProgress !== campTarget;
+    var moving = tween || zoomMove || turning || steering || coast || meteor || (drag && drag.moved) || land.moving();
     if (tween) {
       var k = clamp01((t - tween.t0) / tween.dur), e = (tween.ease || ease)(k);
       tween.e = e;
@@ -1949,8 +1695,8 @@
   });
   var zoomIn = document.getElementById('sky-in'), zoomOut = document.getElementById('sky-out');
   function setZoom(level) {
-    zoomLevel = Math.max(-2, Math.min(4, level));
-    zoomIn.disabled = zoomLevel === 4;
+    zoomLevel = Math.max(-2, Math.min(6, level));
+    zoomIn.disabled = zoomLevel === 6;
     zoomOut.disabled = zoomLevel === -2;
     var target = Math.pow(1.25, zoomLevel);
     if (reduceMotion.matches || !running) {
@@ -1964,8 +1710,16 @@
     if (travelling()) return;
     if (!exploring) setExploring(true);
     hideCard();
+    var camp = tween ? null : landscapePoint(campBearing()), before = zoom;
     setZoom(zoomLevel + step);
     resetBtn.hidden = false;
+    // Near the horizon, turn just enough to keep the camp in the picture as it grows.
+    if (camp && onScreen(camp) && view.alt < 30) {
+      var k = Math.pow(1.25, zoomLevel) * view.k, half = Math.min(W / 2, 132 * campScale() * landscapeLens(camp[2]) * k / view.k / before);
+      var x = Math.max(half, Math.min(W - half, view.cx * W + (camp[0] - view.cx * W) * k / view.k / before));
+      var turn = 2 * (Math.atan((camp[0] - view.cx * W) / 2 / before / view.k) - Math.atan((x - view.cx * W) / 2 / k)) * R2D;
+      if (Math.abs(turn) > .1) tweenView(Object.assign({}, view, { pan: view.pan + turn, az: view.az + turn }), 420);
+    }
   }
   zoomIn.addEventListener('click', function () { changeZoom(1); });
   zoomOut.addEventListener('click', function () { changeZoom(-1); });
@@ -2089,6 +1843,7 @@
     else if (exploring) { tweenView(v1, 700); updateCaption(); }
     else goTo(true);
   }
+  var TURN_TIME = 4600;
   // Travel round the Earth to a place on another meridian: heading east, the Sun sets in the
   // west and the stars wheel about the pole, which moves only as the latitude does.
   function turnFrom(lon, lat, interrupted, v1) {
@@ -2099,7 +1854,7 @@
     if (reduceMotion.matches || !running) {
       view = v1; draw(performance.now()); updateCaption(); return;
     }
-    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1400 + (CAMP_TIME - 1400) * Math.min(1, Math.abs(spin) / 150),
+    tween = { v0: view, v1: v1, t0: performance.now(), dur: 1400 + (TURN_TIME - 1400) * Math.min(1, Math.abs(spin) / 150),
       spin: spin || 1e-9, lat: lat, e: 0, label: travelLabel() };
     updateCaption();
   }
@@ -2185,7 +1940,7 @@
     if (barBoxes.some(function(b){ return x+w/2>b[0] && x-w/2<b[0]+b[2] && Math.max(y+12,ty+5)>b[1] && Math.min(y-12,ty-15)<b[1]+b[3]; })) { ctx.restore(); return; }
     ctx.strokeStyle='#ffdb8e';ctx.fillStyle='#ffe4a9';
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
-    if (!south) oval(x,y,2.8,2.8,'#fff4ce');
+    if (!south) { ctx.fillStyle='#fff4ce';ctx.beginPath();ctx.arc(x,y,2.8,0,Math.PI*2);ctx.fill(); }
     ctx.lineWidth=3;ctx.strokeStyle='#09172c';ctx.textAlign='center';
     ctx.strokeText(reading,tx,ty);ctx.fillText(reading,tx,ty);ctx.restore();
     labelBoxes.push([tx-w/2,ty-15,w,20],[x-12,y-12,24,24]);
@@ -2237,7 +1992,7 @@
   refreshEphemeris(true);
   chosenTheme = currentTheme();
   place = placeFor(chosenTheme);
-  campProgress = campTarget = sunUpAt(place.lat, place.lon) ? 1 : 0;
+  land.settle(sunUpAt(place.lat, place.lon), true);
   view = viewFor();
   draw(0);
   updateCaption();
