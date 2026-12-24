@@ -148,17 +148,15 @@
 }
 
 .landing-about {
-  text-align: center;
   padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 2.5vw, 2.25rem);
 }
-.landing-about .orbit-stage { width: min(100%, clamp(15rem, 28vw, 21rem)); margin: 0 auto 1rem; }
-.landing-about > .wrap, #research > .wrap,
+#research > .wrap,
 #teaching > .wrap, #publications > .wrap { max-width: 100rem; }
 .landing-about .about-prose { max-width: none; text-align: start; }
 .landing-about .about-prose .about-lead { font-size: inherit; }
 .landing-about .about-jump {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
   padding-inline: 0;
 }
@@ -780,7 +778,6 @@
 
 /* Keep the theme switch in reach while the sky fills the viewport. */
 .landing-page { --gutter: clamp(18px, 2.6vw, 44px); }
-.landing-page .orbit-stage { margin-bottom: 2.25rem; }
 .sky-mode, .sky-mode body { overflow: hidden; overscroll-behavior: none; }
 .sky-mode .progress, .sky-mode main > :not(#home), .sky-mode footer,
 .sky-mode #home .hero-inner, .sky-mode #home .sky-cap-hint { display: none; }
