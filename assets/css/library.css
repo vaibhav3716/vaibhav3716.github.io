@@ -82,7 +82,8 @@
 }
 .book-view { background: var(--surface-2); }
 .book-view::after { content: ""; position: absolute; inset: 0; }
-.book-actions a:last-child { position: relative; }
+.book-view ~ a, .book-file a { position: relative; z-index: 1; }
+.book-file a { color: inherit; }
 .book-actions a:is(:hover, :focus-visible) { border-color: var(--wd); color: var(--wd); }
 @container (max-width: 14rem) {
   .book-actions a { flex-basis: 100%; }
