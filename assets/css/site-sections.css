@@ -896,10 +896,12 @@
 .latitude-panel { display: none; }
 #home.exploring .latitude-panel {
   position: absolute; z-index: 4; top: max(16px,env(safe-area-inset-top));
-  left: 50%; transform: translateX(-50%); display: grid;
-  width: min(22rem, 42vw); grid-template-rows: 20px 32px;
+  left: 50%; transform: translateX(-50%); display: block;
+  width: min(22rem, 42vw);
   color: white; font: 500 13px/1.4 system-ui; text-shadow: 0 1px 4px #07162c;
 }
+#latitude-body { position: relative; display: grid; grid-template-rows: 20px 32px; }
+#latitude-toggle { display: none; }
 .latitude-panel label { display: flex; justify-content: space-between; align-items: center; }
 #latitude-value { color: #ffe2a9; font-variant-numeric: tabular-nums; }
 #latitude { width: 100%; margin: -6px 0; height: 44px; accent-color: #ffca81; cursor: ew-resize; touch-action: none; }
@@ -918,16 +920,34 @@
   /* Only appearing is animated, so two bubbles never overlap */
   .friend.speaking span { transition: opacity .18s ease-out, transform .22s ease-out; }
 }
-@media (max-width:819px) {
-  #home.exploring .latitude-panel { top: 112px; width: min(22rem,calc(100% - 40px)); }
-  #home.exploring .latitude-panel { font-size: 12px; }
+/* On phones and upright tablets the slider folds into a small button, below the daylight box when there is one. */
+@media (max-width:819px), (orientation:portrait) and (max-width:1199px), (max-height:500px) {
+  #home.exploring .latitude-panel {
+    top: var(--header-top); left: var(--edge); transform: none; width: max-content; font-size: 12px;
+    color: #eef2fa; background: #091529b3; border: 1px solid #d9eaff66; border-radius: 22px; text-shadow: none;
+  }
+  #home.exploring:has(.sun-box:not([hidden])) .latitude-panel { top: calc(var(--header-top) + 106px); }
+  #home.exploring .latitude-panel.open { display: flex; align-items: center; width: min(24rem, calc(100% - 2 * var(--edge) - 60px)); padding-left: 14px; }
+  #latitude-toggle {
+    display: flex; align-items: center; gap: 7px; min-width: 44px; height: 42px; padding: 0 12px;
+    border: 0; border-radius: 22px; background: none; color: inherit; font: 500 14px/1 system-ui;
+    font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #latitude-toggle .icon { width: 18px; height: 18px; flex: none; }
+  #latitude-toggle .latitude-arrow { width: 14px; height: 14px; opacity: .75; }
+  .latitude-panel:not(.open) #latitude-body, .latitude-panel.open #latitude-toggle > :not(.latitude-arrow) { display: none; }
+  .latitude-panel.open #latitude-toggle { order: 2; justify-content: center; padding: 0; height: 64px; flex: none; }
+  .latitude-panel.open .latitude-arrow { transform: rotate(180deg); }
+  .latitude-panel.open #latitude-body { flex: 1; min-width: 0; padding: 4px 0 12px; }
+}
+/* With room for both, the slider sits beside the daylight box. */
+@media (min-width:600px) and (max-width:819px), (min-width:600px) and (max-width:1199px) and (orientation:portrait), (min-width:600px) and (max-height:500px) {
+  #home.exploring .sun-box { width: 15.5rem; }
+  #home.exploring:has(.sun-box:not([hidden])) .latitude-panel { top: var(--header-top); left: calc(var(--edge) + 16rem); }
+  #home.exploring:has(.sun-box:not([hidden])) .latitude-panel.open { width: min(24rem, calc(100% - 2 * var(--edge) - 60px - 16rem)); }
 }
 @media (max-width:389px) {
-  #home.exploring .latitude-panel { font-size: 11px; }
   #home.exploring .sky-stick { top: 175px; }
-}
-@media (max-height:500px) and (min-width:600px) {
-  #home.exploring .latitude-panel { top: 16px; left: 55%; transform: translateX(-40%); width: 42%; }
 }
 @media (max-width:1179px) {
   .landing-page #home:not(.exploring) .hero-inner { align-self: start; }
@@ -942,14 +962,13 @@
 #home #camp-dog { z-index: 4; border-radius: 14px; }
 #home .friend { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #latitude:focus-visible { outline-offset: -6px; border-radius: 1.5rem; }
-.latitude-panel::after {
+#latitude-body::after {
   content: "Equator"; position: absolute; top: 50px; left: 50%;
   transform: translateX(-50%); font-size: 11px; color: #f1f6ff; pointer-events: none;
 }
-@media (max-height:500px) { .latitude-panel::after { display: none; } }
 @media (max-height:600px) and (max-width:599px) {
   #home.exploring .sun-box .sun-box-zone, #home.exploring .sun-box-bar { display:none; }
-  #home.exploring .latitude-panel { top: 84px; }
+  #home.exploring:has(.sun-box:not([hidden])) .latitude-panel { top: 84px; }
 }
 
 /* Home page: the sky controls and caption stay inside the first screen on laptops and desktops.
