@@ -245,20 +245,18 @@
         stars.push({ v: catalogueVec(data.stars[i], data.stars[i + 1]), mag: data.stars[i + 2], bv: data.stars[i + 3],
           col: 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',', tw: Math.random() * 6.28,
           name: (data.names && data.names[idx]) || '', desig: (data.desig && data.desig[idx]) || '',
-          con: (data.conNames && data.con && data.conNames[data.con[idx]]) || '',
+          con: (data.conNames && data.con && data.conNames[data.con[idx]]) || '', abbr: (data.con && data.con[idx]) || '',
           wiki: (data.wiki && data.wiki[idx]) || '' });
       }
       // The southern pole star is just too faint for the catalogue
-      stars.push({ v: catalogueVec(317.195, -88.957), mag: 5.4, bv: .27, col: 'rgba(248,247,255,', tw: 1, name: 'Sigma Octantis', desig: 'σ Oct', con: 'Octans', wiki: 'Sigma Octantis' });
-      var lines = [], figures = {};
+      stars.push({ v: catalogueVec(317.195, -88.957), mag: 5.4, bv: .27, col: 'rgba(248,247,255,', tw: 1, name: 'Sigma Octantis', desig: 'σ Oct', con: 'Octans', abbr: 'Oct', wiki: 'Sigma Octantis' });
+      var figures = {};
       Object.keys(data.lines).forEach(function (k) {
-        var first = lines.length;
+        var lines = figures[k] = [];
         data.lines[k].forEach(function (seg) {
           for (var j = 1; j < seg.length; j++) lines.push([catalogueVec(seg[j - 1][0], seg[j - 1][1]), catalogueVec(seg[j][0], seg[j][1])]);
         });
-        figures[k] = lines.slice(first);
       });
-      var cons = data.cons.filter(function (c) { return c[4] <= 2; }).map(function (c) { return { v: catalogueVec(c[2], c[3]), name: c[1], rank: c[4] }; });
       var mw = [];
       for (var m = 0; m < data.mw.length; m += 3) {
         // jitter the 2-degree sampling grid so it doesn't show
@@ -269,7 +267,7 @@
         return { v: catalogueVec(c[2], c[3]), abbr: c[0], name: c[1], rank: c[4],
           english: (data.conEnglish && data.conEnglish[c[0]]) || '', wiki: (data.conWiki && data.conWiki[c[0]]) || '' };
       });
-      CAT = { stars: stars, lines: lines, figures: figures, cons: cons, allCons: allCons, mw: mw };
+      CAT = { stars: stars, figures: figures, allCons: allCons, mw: mw };
       if (!tween && !exploring) view = viewFor();
       draw(performance.now());
     }).catch(function () { /* the Sun, Moon and planets still render without the catalogue */ });
@@ -278,8 +276,8 @@
   // ---------------------------------------------------------------
   // Constellation art: Stellarium's illustrations (Free Art License), each pinned to the sky by
   // three stars. The drawing is stretched so its three anchor points land on those stars.
-  // On by default (a visitor can hide it, and that choice is remembered); the drawings load
-  // only once the constellations are actually showing, so daytime visitors never fetch them.
+  // On by default (a visitor can hide it, and that choice is remembered). Each drawing loads
+  // the first time its constellation comes to the front.
   // ---------------------------------------------------------------
   var ART = null, artOn = true, artLoading = false;
   var artBtn = document.getElementById('sky-art');
@@ -287,47 +285,130 @@
     if (ART || artLoading) return;
     artLoading = true;
     fetch('assets/data/constellation-art.json?v=20260930a').then(function (r) { return r.json(); }).then(function (list) {
-      ART = list.map(function (a) {
-        var img = new Image();
-        img.decoding = 'async';
-        img.onload = function () { if (!running) draw(performance.now()); };
-        img.src = 'assets/img/constellations/' + a.f;
-        return { img: img, w: a.w, h: a.h, uv: a.a.map(function (q) { return [q[0], q[1]]; }), v: a.a.map(function (q) { return catalogueVec(q[2], q[3]); }) };
+      ART = {};
+      list.forEach(function (a) {
+        ART[a.c] = { file: a.f, w: a.w, h: a.h, uv: a.a.map(function (q) { return [q[0], q[1]]; }), v: a.a.map(function (q) { return catalogueVec(q[2], q[3]); }) };
       });
+      ART.Pup = ART.Vel = ART.Car;                    // the stern and sails belong to the ship Argo
       if (!running) draw(performance.now());
     }).catch(function () { artLoading = false; });
   }
-  function drawArt(F, alpha) {
-    if (alpha < 0.02) return;
+  function drawArt(abbr, alpha) {
     if (!ART) { loadArt(); return; }
+    var a = ART[abbr];
+    if (!a) return;
+    if (!a.img) {
+      a.img = new Image();
+      a.img.decoding = 'async';
+      a.img.onload = function () { a.ready = performance.now(); if (!running) draw(a.ready); };
+      a.img.src = 'assets/img/constellations/' + a.file;
+    }
+    if (!a.ready) return;
+    if (running && !reduceMotion.matches) alpha *= clamp01((performance.now() - a.ready) / 500);
+    if (alpha < 0.01) return;
+    var p0 = project(a.v[0]), p1 = project(a.v[1]), p2 = project(a.v[2]);
+    if (!p0 || !p1 || !p2) return;
+    // The affine map that takes the three anchor points in the image to the three stars on screen
+    var u0 = a.uv[0][0], v0 = a.uv[0][1], u1 = a.uv[1][0], v1 = a.uv[1][1], u2 = a.uv[2][0], v2 = a.uv[2][1];
+    var det = u0 * (v1 - v2) - v0 * (u1 - u2) + (u1 * v2 - u2 * v1);
+    if (Math.abs(det) < 1e-6) return;
+    function solve(t0, t1, t2) {
+      return [(t0 * (v1 - v2) - v0 * (t1 - t2) + (t1 * v2 - t2 * v1)) / det,
+              (u0 * (t1 - t2) - t0 * (u1 - u2) + (u1 * t2 - u2 * t1)) / det,
+              (u0 * (v1 * t2 - v2 * t1) - v0 * (u1 * t2 - u2 * t1) + t0 * (u1 * v2 - u2 * v1)) / det];
+    }
+    var X = solve(p0[0], p1[0], p2[0]), Y = solve(p0[1], p1[1], p2[1]);
+    // Skip figures squashed to nothing or blown up (anchors nearly in a line on screen)
+    var scale = Math.abs(X[0] * Y[1] - X[1] * Y[0]);
+    if (scale < 1e-4 || scale > 400) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';         // the drawings are light on black: black adds nothing
     ctx.globalAlpha = alpha;
-    for (var i = 0; i < ART.length; i++) {
-      var a = ART[i];
-      if (!a.img.complete || !a.img.naturalWidth) continue;
-      if (dot(a.v[0], F.U) < -0.25 && dot(a.v[1], F.U) < -0.25 && dot(a.v[2], F.U) < -0.25) continue;   // well below the horizon
-      var p0 = project(a.v[0]), p1 = project(a.v[1]), p2 = project(a.v[2]);
-      if (!p0 || !p1 || !p2) continue;
-      if (!onScreen(p0, W * 0.6) && !onScreen(p1, W * 0.6) && !onScreen(p2, W * 0.6)) continue;
-      // The affine map that takes the three anchor points in the image to the three stars on screen
-      var u0 = a.uv[0][0], v0 = a.uv[0][1], u1 = a.uv[1][0], v1 = a.uv[1][1], u2 = a.uv[2][0], v2 = a.uv[2][1];
-      var det = u0 * (v1 - v2) - v0 * (u1 - u2) + (u1 * v2 - u2 * v1);
-      if (Math.abs(det) < 1e-6) continue;
-      function solve(t0, t1, t2) {
-        return [(t0 * (v1 - v2) - v0 * (t1 - t2) + (t1 * v2 - t2 * v1)) / det,
-                (u0 * (t1 - t2) - t0 * (u1 - u2) + (u1 * t2 - u2 * t1)) / det,
-                (u0 * (v1 * t2 - v2 * t1) - v0 * (u1 * t2 - u2 * t1) + t0 * (u1 * v2 - u2 * v1)) / det];
-      }
-      var X = solve(p0[0], p1[0], p2[0]), Y = solve(p0[1], p1[1], p2[1]);
-      // Skip figures squashed to nothing or blown up (anchors nearly in a line on screen)
-      var scale = Math.abs(X[0] * Y[1] - X[1] * Y[0]);
-      if (scale < 1e-4 || scale > 400) continue;
-      ctx.save();
-      ctx.transform(X[0], Y[0], X[1], Y[1], X[2], Y[2]);
-      ctx.drawImage(a.img, 0, 0, a.w, a.h);
-      ctx.restore();
-    }
+    ctx.transform(X[0], Y[0], X[1], Y[1], X[2], Y[2]);
+    ctx.drawImage(a.img, 0, 0, a.w, a.h);
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------
+  // As in Stellarium, only one constellation is drawn at a time: the one in front of the viewer,
+  // or the one last clicked while it stays in view. The others keep just their stars.
+  // ---------------------------------------------------------------
+  var front = null, chosenFigure = null, figureLight = {}, lookedAt = -1e9, litAt = 0;
+  // How far a figure is from the middle of the visible sky, in pixels. Infinity when none of it shows.
+  function figureDistance(lines, F, x, y, floor) {
+    var sx = 0, sy = 0, n = 0, all = 0, near = Infinity;
+    lines.forEach(function (l) {
+      var ends = l.map(function (v) {
+        all++;
+        if (dot(v, F.U) < 0) return null;
+        var p = project(v);
+        if (!p || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > floor) return null;
+        sx += p[0]; sy += p[1]; n++;
+        return p;
+      });
+      if (!ends[0] || !ends[1]) return;
+      var dx = ends[1][0] - ends[0][0], dy = ends[1][1] - ends[0][1], q = dx * dx + dy * dy;
+      var k = q ? clamp01(((x - ends[0][0]) * dx + (y - ends[0][1]) * dy) / q) : 0;
+      near = Math.min(near, Math.hypot(ends[0][0] + k * dx - x, ends[0][1] + k * dy - y));
+    });
+    if (!n) return Infinity;
+    var middle = Math.hypot(sx / n - x, sy / n - y);
+    return (middle + Math.min(near, 2 * middle + 40)) / 2 + (1 - n / all) * .4 * Math.min(W, floor);
+  }
+  function findFront(F, floor) {
+    var x = W / 2, y = (80 + floor) / 2, best = null, bestD = Infinity;
+    CAT.allCons.forEach(function (c) {
+      var lines = CAT.figures[c.abbr], d = lines ? figureDistance(lines, F, x, y, floor) : Infinity;
+      if (d === Infinity) { if (c.abbr === chosenFigure) chosenFigure = null; return; }
+      d *= 1 + .12 * (c.rank - 1);                    // the well-known figures win a close call
+      if (c.abbr === front) d = d * .8 - 8;           // and the current one stays until another is clearly nearer
+      if (d < bestD) { bestD = d; best = c.abbr; }
+    });
+    return chosenFigure || best;
+  }
+  function drawConstellation(F, night, horizon) {
+    var now = performance.now(), still = !running || reduceMotion.matches;
+    if (travelling()) front = chosenFigure = null;
+    else if (still || now - lookedAt > 120) { lookedAt = now; front = findFront(F, Math.min(horizon, viewportHeight() - 20)); }
+    var step = still ? 1 : Math.min(1, (now - litAt) / 450);
+    litAt = now;
+    if (front && !figureLight[front]) figureLight[front] = 0;
+    Object.keys(figureLight).forEach(function (abbr) {
+      var on = abbr === front, a = figureLight[abbr] = clamp01(figureLight[abbr] + (on ? step : -step));
+      if (!a) { if (!on) delete figureLight[abbr]; return; }
+      a = night * a * a * (3 - 2 * a);
+      if (artOn) drawArt(abbr, .44 * a);
+      ctx.strokeStyle = 'rgba(160,190,240,' + .42 * a + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      CAT.figures[abbr].forEach(function (ln) {
+        // Figures set behind the ground rather than vanishing line by line
+        if (Math.min(dot(ln[0], F.U), dot(ln[1], F.U)) < -.3 || Math.max(dot(ln[0], F.U), dot(ln[1], F.U)) < 0) return;
+        var p1 = project(ln[0]), p2 = project(ln[1]);
+        if (!p1 || !p2 || (!onScreen(p1, 40) && !onScreen(p2, 40))) return;
+        var dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 12 || len > W * 1.5) return;
+        var ux = dx / len * 4, uy = dy / len * 4;
+        ctx.moveTo(p1[0] + ux, p1[1] + uy); ctx.lineTo(p2[0] - ux, p2[1] - uy);
+      });
+      ctx.stroke();
+    });
+  }
+  function nameConstellation(F, a) {
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.font = FONT_CON;
+    CAT.allCons.forEach(function (c) {
+      var light = figureLight[c.abbr], p = light && dot(c.v, F.U) > .05 && project(c.v);
+      if (!p || !onScreen(p)) return;
+      var w = ctx.measureText(c.name).width, x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, p[0]));
+      // Beside the usual place when a star's name is already there
+      var y = [0, 20, -20, 40, -40, 62, -62].map(function (d) { return p[1] + d; }).find(function (y) {
+        return y > 80 && y < H - 40 && claim(x - w / 2 - 3, y - 13, w + 6, 18);
+      });
+      if (y === undefined) return;
+      ctx.fillStyle = 'rgba(190,208,244,' + .8 * light * a + ')';
+      ctx.fillText(c.name, x, y);
+    });
     ctx.restore();
   }
   function setArt(on, remember) {
@@ -681,24 +762,7 @@
         ctx.fillStyle = 'rgba(200,208,240,' + (0.0065 * m.l * night * (1 + 1.6 * band)) + ')';
         ctx.beginPath(); ctx.arc(mp[0], mp[1], mwr * (0.8 + 0.1 * m.l), 0, 6.2832); ctx.fill();
       }
-      // Constellation art, when switched on, under the lines
-      if (artOn) drawArt(F, 0.36 * night);
-      // Constellation lines
-      ctx.strokeStyle = 'rgba(160,190,240,' + 0.24 * night + ')';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (var l = 0; l < CAT.lines.length; l++) {
-        var ln = CAT.lines[l];
-        // Figures set behind the ground rather than vanishing line by line
-        if (Math.min(dot(ln[0], F.U), dot(ln[1], F.U)) < -.3 || Math.max(dot(ln[0], F.U), dot(ln[1], F.U)) < 0) continue;
-        var p1 = project(ln[0]), p2 = project(ln[1]);
-        if (!p1 || !p2 || (!onScreen(p1, 40) && !onScreen(p2, 40))) continue;
-        var dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.sqrt(dx * dx + dy * dy);
-        if (len < 12 || len > W * 0.5) continue;
-        var ux = dx / len * 4, uy = dy / len * 4;
-        ctx.moveTo(p1[0] + ux, p1[1] + uy); ctx.lineTo(p2[0] - ux, p2[1] - uy);
-      }
-      ctx.stroke();
+      drawConstellation(F, night, gy);
     }
 
     // Stars
@@ -786,19 +850,7 @@
           var np = project(n.v); if (!onScreen(np)) return;
           label(np, n.text, n.sub, 0.92 * la);
         });
-        if (CAT) {
-          ctx.textAlign = 'center';
-          CAT.cons.forEach(function (c) {
-            if (dot(c.v, F.U) < 0.12) return;
-            var cp = project(c.v); if (!onScreen(cp) || cp[1] < 80 || cp[1] > H - 40) return;
-            ctx.font = FONT_CON;
-            var w = ctx.measureText(c.name).width;
-            if (!claim(cp[0] - w / 2, cp[1] - 12, w, 16)) return;
-            ctx.fillStyle = 'rgba(170,190,230,' + (c.rank === 1 ? 0.55 : 0.4) * la + ')';
-            ctx.fillText(c.name, cp[0], cp[1]);
-          });
-          ctx.textAlign = 'left';
-        }
+        if (CAT) nameConstellation(F, la);
       }
     }
   }
@@ -830,7 +882,8 @@
     ctx.save();
     ctx.translate(p[0], p[1]); ctx.rotate(ang);
     var glow = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 4);
-    glow.addColorStop(0, 'rgba(235,240,255,' + 0.25 * k * (1 - dayFade * 0.7) + ')'); glow.addColorStop(1, 'rgba(235,240,255,0)');
+    glow.addColorStop(0, 'rgba(235,240,255,' + 0.25 * k * (1 - dayFade * 0.7) + ')');
+    glow.addColorStop(.4, 'rgba(235,240,255,' + 0.075 * k * (1 - dayFade * 0.7) + ')'); glow.addColorStop(1, 'rgba(235,240,255,0)');
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, r * 4, 0, 6.2832); ctx.fill();
     ctx.fillStyle = 'rgba(40,46,64,' + (0.96 - 0.76 * dayFade) + ')';
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
@@ -1623,17 +1676,17 @@
   function updateSunInfo(up, ll, t) {
     if (!sunBox) return;
     var polar = polarDay(ll.lat, sunDeclination());
-    sunBox.hidden = !up && !exploring;
+    sunBox.hidden = !up || chosenTheme !== 'light';      // it belongs to the day view alone
     if (sunBox.hidden) return;
     var st = polar ? null : sunTimes(ll.lat, ll.lon, t), end = polar && fmtDate(polarEnd(ll.lat, polar, t));
     function fmt(ms) { return ms ? fmtTime(ms, observerClock(ms).hours) : '—'; }
-    var left = polar === 'night' ? 'None' : polar ? 'All day' : !up ? 'Sun is down' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - t) : '24 h+';
+    var left = polar ? 'All day' : !st ? 'Unavailable' : st.set ? fmtLeft(st.set - t) : '24 h+';
     sunBox.querySelector('.sun-box-left').textContent = left;
-    sunBox.querySelector('.sun-rise').textContent = polar === 'night' ? end : fmt(st && st.rise);
-    sunBox.querySelector('.sun-set').textContent = polar === 'day' ? end : fmt(st && st.set);
+    sunBox.querySelector('.sun-rise').textContent = fmt(st && st.rise);
+    sunBox.querySelector('.sun-set').textContent = polar ? end : fmt(st && st.set);
     sunBox.querySelector('.sun-box-zone').textContent = (latitude !== null ? latitudeText(latitude) : place.mumbai ? 'Mumbai' : place.opposite ? 'Opposite side of Earth' : 'Your sky') +
-      ', ' + (polar === 'night' ? 'polar night' : polar ? 'midnight Sun' : observerClock(t).label.trim() || 'local time');
-    var fraction = up && st && st.rise && st.set ? clamp01((t - st.rise) / (st.set - st.rise)) : +(polar === 'day');
+      ', ' + (polar ? 'midnight Sun' : observerClock(t).label.trim() || 'local time');
+    var fraction = st && st.rise && st.set ? clamp01((t - st.rise) / (st.set - st.rise)) : +!!polar;
     sunBox.querySelector('.sun-box-bar span').style.setProperty('--day', 100 * fraction + '%');
   }
   function listJoin(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
@@ -1796,7 +1849,7 @@
   var AREA = 0.2;       // a constellation covers an area, so it has no single altitude
   function candidates(F) {
     var list = [];
-    function push(v, info, pr) { if (dot(v, F.U) < 0) return; var p = project(v); if (onScreen(p)) list.push({ v: v, p: p, info: info, pr: pr }); }
+    function push(v, info, pr, con) { if (dot(v, F.U) < 0) return; var p = project(v); if (onScreen(p)) list.push({ v: v, p: p, info: info, pr: pr, con: con }); }
     var sunAlt = altOf(eph.sun, F);
     push(eph.sun, function () { return { title: 'The Sun', kind: 'Our star', rows: [['Distance', (eph.sunDist * 8.317).toFixed(1) + ' light-minutes']], wiki: WIKI['The Sun'] }; }, 3);
     var mv = moonFor(F);
@@ -1812,7 +1865,7 @@
     NOTES.forEach(function (n) { push(n.v, function () { return { title: n.text, kind: n.kind, rows: [['Distance', n.dist]], wiki: WIKI[n.text] || n.text }; }, 1.5); });
     if (CAT && sunAlt < -6) CAT.stars.forEach(function (st) { if (st.mag < 4.2) push(st.v, function () { return describeStar(st); }, 1 - st.mag * 0.1); });
     // Constellations, by their names in the sky (stars and planets near a name still win)
-    if (CAT && sunAlt < -6) CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, AREA); });
+    if (CAT && sunAlt < -6) CAT.allCons.forEach(function (c) { push(c.v, function () { return describeConstellation(c); }, AREA, c.abbr); });
     return list;
   }
   function pick(x, y) {
@@ -1825,8 +1878,15 @@
     });
     return best;
   }
+  // The constellation something lies in: that of the nearest star
+  function constellationOf(v) {
+    var best = null, d = -1;
+    if (CAT) CAT.stars.forEach(function (st) { var q = dot(st.v, v); if (st.abbr && q > d) { d = q; best = st.abbr; } });
+    return best;
+  }
   function showCard(hit) {
     if (!card) return;
+    chosenFigure = hit.con || constellationOf(hit.v); lookedAt = -1e9;
     var info = hit.info();
     card.querySelector('.sky-card-title').textContent = info.title;
     card.querySelector('.sky-card-kind').textContent = info.kind || '';
@@ -2107,6 +2167,7 @@
       exploreBtn.querySelector('span').textContent = on ? 'Done exploring' : 'Explore the sky';
     }
     if (!on) {
+      openLatitude(false);
       setZoom(0);
       selectPath(null);
       hideCard();
@@ -2238,6 +2299,7 @@
 
   var slider=document.getElementById('latitude');
   var latLabel=document.getElementById('latitude-value');
+  var latToggle=document.getElementById('latitude-toggle');
   function latitudeText(lat) {
     return lat===0?'Equator':Math.abs(lat).toFixed(1).replace(/\.0$/,'')+'° '+(lat>0?'N':'S');
   }
@@ -2246,7 +2308,16 @@
     slider.value=-lat;
     slider.setAttribute('aria-valuetext',latitudeText(lat));
     latLabel.textContent=latitudeText(lat);
+    latToggle.querySelector('span').textContent=latitudeText(lat);
+    latToggle.setAttribute('aria-label','Change latitude, now '+latitudeText(lat));
   }
+  // On phones and upright tablets the slider waits behind a small button.
+  function openLatitude(on) {
+    latToggle.setAttribute('aria-expanded',String(on));
+    latToggle.parentNode.classList.toggle('open',on);
+    resize();
+  }
+  latToggle.addEventListener('click',function(){ openLatitude(latToggle.getAttribute('aria-expanded')!=='true'); });
   function restoreLatitude() { latitude = spokenLatitude = null; syncLatitude(); }
   slider.addEventListener('input', function () {
     if (travelling()) { view = tween.v1; endTween(); }
