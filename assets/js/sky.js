@@ -195,7 +195,8 @@
     [80.89, -69.76, 'Large Magellanic Cloud', 'a neighbouring galaxy', 'A satellite galaxy of the Milky Way', '160,000 light-years'],
     [13.19, -72.83, 'Small Magellanic Cloud', '', 'A satellite galaxy of the Milky Way', '200,000 light-years'],
     [201.697, -47.48, 'Omega Centauri', 'the largest globular cluster', 'The largest globular cluster of the Milky Way, about 10 million stars', '17,000 light-years'],
-    [37.95, 89.26, 'Polaris', 'the pole star', 'A yellow supergiant and Cepheid variable near the north celestial pole', 'about 430 light-years']
+    [37.95, 89.26, 'Polaris', 'the pole star', 'A yellow supergiant and Cepheid variable near the north celestial pole', 'about 430 light-years'],
+    [317.195, -88.957, 'Sigma Octantis', 'the southern pole star, very faint', 'A yellow-white giant, the closest star to the south celestial pole that the naked eye can see', 'about 290 light-years']
   ].map(function (n) { return { v: catalogueVec(n[0], n[1]), text: n[2], sub: n[3], kind: n[4], dist: n[5] }; });
 
   // Facts for the brightest named stars (approximate distances)
@@ -247,11 +248,15 @@
           con: (data.conNames && data.con && data.conNames[data.con[idx]]) || '',
           wiki: (data.wiki && data.wiki[idx]) || '' });
       }
-      var lines = [];
+      // The southern pole star is just too faint for the catalogue
+      stars.push({ v: catalogueVec(317.195, -88.957), mag: 5.4, bv: .27, col: 'rgba(248,247,255,', tw: 1, name: 'Sigma Octantis', desig: 'σ Oct', con: 'Octans', wiki: 'Sigma Octantis' });
+      var lines = [], figures = {};
       Object.keys(data.lines).forEach(function (k) {
+        var first = lines.length;
         data.lines[k].forEach(function (seg) {
           for (var j = 1; j < seg.length; j++) lines.push([catalogueVec(seg[j - 1][0], seg[j - 1][1]), catalogueVec(seg[j][0], seg[j][1])]);
         });
+        figures[k] = lines.slice(first);
       });
       var cons = data.cons.filter(function (c) { return c[4] <= 2; }).map(function (c) { return { v: catalogueVec(c[2], c[3]), name: c[1], rank: c[4] }; });
       var mw = [];
@@ -264,7 +269,7 @@
         return { v: catalogueVec(c[2], c[3]), abbr: c[0], name: c[1], rank: c[4],
           english: (data.conEnglish && data.conEnglish[c[0]]) || '', wiki: (data.conWiki && data.conWiki[c[0]]) || '' };
       });
-      CAT = { stars: stars, lines: lines, cons: cons, allCons: allCons, mw: mw };
+      CAT = { stars: stars, lines: lines, figures: figures, cons: cons, allCons: allCons, mw: mw };
       if (!tween && !exploring) view = viewFor();
       draw(performance.now());
     }).catch(function () { /* the Sun, Moon and planets still render without the catalogue */ });
@@ -668,12 +673,12 @@
 
     if (CAT && night > 0.02) {
       // Milky Way
-      var mwr = P.k * 0.045;
+      var mwr = P.k * 0.045, band = spotlight('Milky Way');
       for (var i = 0; i < CAT.mw.length; i++) {
         var m = CAT.mw[i];
         if (dot(m.v, F.U) < -0.02) continue;
         var mp = project(m.v); if (!onScreen(mp, mwr)) continue;
-        ctx.fillStyle = 'rgba(200,208,240,' + (0.0065 * m.l * night) + ')';
+        ctx.fillStyle = 'rgba(200,208,240,' + (0.0065 * m.l * night * (1 + 1.6 * band)) + ')';
         ctx.beginPath(); ctx.arc(mp[0], mp[1], mwr * (0.8 + 0.1 * m.l), 0, 6.2832); ctx.fill();
       }
       // Constellation art, when switched on, under the lines
@@ -768,8 +773,7 @@
     drawHovered(F);
     drawPathPoint();
     drawCompass(F, hz);
-
-
+    drawMarks(F, sunAlt);
 
     // Labels: desktop only; the phone layout keeps the sky as a backdrop
     if (!narrow() || exploring) {
@@ -1219,10 +1223,178 @@
     'Canopus': [95.99,-52.7], 'Southern Cross': [187.5,-60], 'Alpha Centauri': [219.9,-60.83], 'Omega Centauri': [201.7,-47.48],
     'Large Magellanic Cloud': [80.89,-69.76], 'Arcturus': [213.92,19.18], 'Cygnus X-1': [299.59,35.2], 'Polaris': [37.95,89.26],
     'Mizar': [200.98,54.93], 'Big Dipper': [183.86,57.03], 'Regulus': [152.09,11.97], 'Spica': [201.3,-11.16], 'Libra': [222.72,-16.04],
-    'Hercules cluster': [250.42,36.46], 'Crab Nebula': [83.63,22.01], 'Fomalhaut': [344.41,-29.62] };
+    'Hercules cluster': [250.42,36.46], 'Crab Nebula': [83.63,22.01], 'Fomalhaut': [344.41,-29.62], 'Sigma Octantis': [317.195,-88.957],
+    'Small Magellanic Cloud': [13.19,-72.83], 'Little Dog': [113.31,6.76], 'Boötes': [217.5,31], 'Cassiopeia': [15,60.2], 'Hydra': [160,-16], 'Sagittarius': [285,-28], 'Perseus': [52,45] };
   function landmark(name, F) {
     var planet = eph.planets.find(function (p) { return p.name === name; });
     return name === 'Sun' ? eph.sun : name === 'Moon' ? moonFor(F) : planet ? planet.v : catalogueVec(LANDMARKS[name][0], LANDMARKS[name][1]);
+  }
+  // Whatever they are talking about lights up in the sky for a while, and so does a pole star when the latitude changes.
+  // Each thing has a ring as wide as itself (in degrees), or the lines of its figure, or both.
+  var FIGURES = { 'Orion': 'Ori', 'Southern Cross': 'Cru', 'Little Dog': 'CMi', 'Libra': 'Lib', 'Boötes': 'Boo', 'Cassiopeia': 'Cas', 'Big Dipper': 'UMa',
+    'Hydra': 'Hya', 'Sagittarius': 'Sgr', 'Perseus': 'Per' };
+  var WIDTHS = { 'Pleiades': 2, 'Andromeda': 3, 'Orion Nebula': 1.2, 'Omega Centauri': 1, 'Galactic centre': 4, 'Large Magellanic Cloud': 6, 'Small Magellanic Cloud': 4 };
+  var TITLES = { 'Andromeda': 'Andromeda Galaxy', 'Galactic centre': 'Centre of the Milky Way', 'Mizar': 'Mizar and Alcor', 'Little Dog': 'Canis Minor', 'Libra': 'Zubenelgenubi' };
+  var MARK_IN = 750, MARK_OUT = 700, marks = {};
+  // `main` is what the talk is really about, or a pole star: if it is off the screen, a tag at the edge shows the way
+  function mark(name, time, source, main) {
+    var now = performance.now(), m = marks[name];
+    if (!m || now > m.until) m = marks[name] = { since: now, until: 0, side: 0 };
+    m.until = Math.max(m.until, now + time); m.source = source; m.main = main || m.main;
+  }
+  function unmark(source) {
+    Object.keys(marks).forEach(function (name) { if (marks[name].source === source) marks[name].until = Math.min(marks[name].until, performance.now()); });
+  }
+  // How brightly something is marked right now, from 0 to 1
+  function spotlight(name) {
+    var m = marks[name], now = performance.now();
+    if (!m) return 0;
+    if (now > m.until + MARK_OUT) { delete marks[name]; return 0; }
+    return reduceMotion.matches ? +(now < m.until) : clamp01((now - m.since) / 350) * clamp01(1 - (now - m.until) / MARK_OUT);
+  }
+  // On the opening page the introduction shades the sky behind it, so there the marks get a layer of their own:
+  // above that shade and behind the words. `words` are the lines of text, to keep the names clear of them.
+  var layer = document.createElement('canvas'), words = null, inked = false, page = ctx;
+  layer.className = 'sky-marks'; layer.setAttribute('aria-hidden', 'true');
+  skySurface.querySelector('.hero-text').appendChild(layer);
+  function openLayer() {
+    var c = canvas.getBoundingClientRect(), t = layer.parentNode.getBoundingClientRect();
+    if (layer.width !== canvas.width || layer.height !== canvas.height) { layer.width = canvas.width; layer.height = canvas.height; }
+    var at = 'width:' + W + 'px;height:' + H + 'px;left:' + (c.left - t.left).toFixed(1) + 'px;top:' + (c.top - t.top).toFixed(1) + 'px';
+    if (layer.at !== at) { layer.at = at; layer.style.cssText = at; }
+    if (!words) {
+      words = [];
+      skySurface.querySelectorAll('h1,.hero-lead,.hero-sub,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
+        var range = document.createRange(); range.selectNodeContents(el);
+        Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width) words.push([r.left - c.left - 6, r.top - c.top - 1, r.width + 12, r.height + 2]); });
+      });
+    }
+    ctx = layer.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  }
+  function drawMarks(F, sunAlt) {
+    var any = Object.keys(marks).length > 0, others = labelBoxes;
+    if (!exploring && any || inked) openLayer();
+    inked = !exploring && any;
+    if (exploring) ctx = page; else labelBoxes = barBoxes.concat(words || []);
+    if (any) paintMarks(F, sunAlt);
+    ctx = page;
+    if (!exploring) labelBoxes = others.concat(labelBoxes.slice(barBoxes.length + (words || []).length));
+  }
+  // The name goes to the right of the ring, or wherever there is room
+  function nameMark(p, r, text, sub, a, day) {
+    ctx.save(); ctx.font = FONT;
+    var w = ctx.measureText(text).width;
+    if (sub) { ctx.font = FONT_SUB; w = Math.max(w, ctx.measureText(sub).width); }
+    var h = sub ? 32 : 17, gap = r + (day ? 15 : 9);
+    var spot = [[p[0] + gap, p[1] - h / 2], [p[0] - gap - w, p[1] - h / 2], [p[0] - w / 2, p[1] - gap - h], [p[0] - w / 2, p[1] + gap]].find(function (q) {
+      return q[0] > 8 && q[0] + w < W - 8 && q[1] > (exploring ? 8 : 84) && q[1] + h < H - 30 && claim(q[0] - 3, q[1], w + 6, h);
+    });
+    if (spot) {
+      // Against a bright sky it needs a dark plate, like their speech bubbles
+      if (day) { ctx.fillStyle = 'rgba(12,20,36,' + .8 * a + ')'; ctx.beginPath(); ctx.roundRect(spot[0] - 9, spot[1] - 5, w + 18, h + 9, 8); ctx.fill(); }
+      ctx.font = FONT; ctx.fillStyle = 'rgba(255,221,166,' + a + ')'; ctx.fillText(text, spot[0], spot[1] + 12);
+      if (sub) { ctx.font = FONT_SUB; ctx.fillStyle = 'rgba(214,222,240,' + .95 * a + ')'; ctx.fillText(sub, spot[0], spot[1] + 27); }
+    }
+    ctx.restore();
+  }
+  function paintMarks(F, sunAlt) {
+    var now = performance.now();
+    Object.keys(marks).forEach(function (name) {
+      var a = spotlight(name), m = marks[name];
+      if (m) m.tag = null;
+      if (!a || name === 'Milky Way') return;
+      var v = landmark(name, F), alt = altOf(v, F), p = project(v), planet = eph.planets.find(function (q) { return q.name === name; });
+      if (alt < -1) { m.since = now; return; }                  // it has set, and lights up again if it rises
+      var margin = name === 'Moon' || name === 'Sun' ? -4 : -10;
+      if (!onScreen(p, margin)) { if (exploring && m.main && !travelling()) drawTag(name, m, v, p, a, F); return; }
+      var lines = FIGURES[name] && CAT && CAT.figures[FIGURES[name]], ringed = !lines || name === 'Libra';
+      if (name === 'Big Dipper' && lines) lines = lines.slice(0, 7);
+      var grow = reduceMotion.matches ? 1 : settleEase(clamp01((now - m.since) / MARK_IN));
+      var hidden = sunAlt > (planet ? planet.mag < -3 ? 4 : -4 : -6) && name !== 'Sun' && name !== 'Moon';
+      var r = name === 'Sun' ? Math.max(9, P.k * .017) + 9 : name === 'Moon' ? Math.max(7, P.k * .02) + 8 : Math.max(14, P.k * (WIDTHS[name] || 0) * D2R / 2 + 6);
+      var bright = clamp01((sunAlt + 6) / 10), gold = 'rgba(255,' + Math.round(lerp(205, 200, bright)) + ',' + Math.round(lerp(128, 84, bright)) + ',', at = p;
+      ctx.save(); ctx.lineCap = 'round';
+      if (lines) {
+        // The figure draws itself, line after line
+        var right = null;
+        ctx.beginPath();
+        lines.forEach(function (l, i) {
+          var from = project(l[0]), to = project(l[1]), k = clamp01(grow * lines.length - i);
+          if (!from || !to || !k || dot(l[0], F.U) < 0 && dot(l[1], F.U) < 0) return;
+          ctx.moveTo(from[0], from[1]); ctx.lineTo(lerp(from[0], to[0], k), lerp(from[1], to[1], k));
+          [from, to].forEach(function (q) { if (!right || q[0] > right[0]) right = q; });
+        });
+        ctx.strokeStyle = bright > .3 ? 'rgba(6,14,32,' + .4 * a + ')' : gold + .16 * a + ')'; ctx.lineWidth = bright > .3 ? 3.6 : 6; ctx.stroke();
+        ctx.strokeStyle = gold + .85 * a + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+        lines.forEach(function (l) { l.forEach(function (star) { var q = project(star); if (q && dot(star, F.U) > 0) disc(q, 2, 'rgba(255,240,214,' + .95 * a * grow + ')'); }); });
+        if (right && !ringed) at = right;
+      }
+      if (ringed) {
+        var glow = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 1.9);
+        glow.addColorStop(0, gold + .3 * a + ')'); glow.addColorStop(1, gold + '0)');
+        disc(p, r * 1.9, glow);
+        // By day, or when it is too faint to notice, show where it is
+        if (hidden || name === 'Sigma Octantis' || name === 'Crab Nebula' || name === 'Hercules cluster') disc(p, 2, 'rgba(255,246,228,' + .95 * a + ')');
+        // The ring closes in on it, like finding something in an eyepiece
+        var wide = r * (1 + 1.3 * (1 - grow)) + (reduceMotion.matches ? 0 : .9 * Math.sin((now - m.since) * .0032));
+        [['rgba(6,14,32,', 3.6, .3 + .25 * bright], [gold, 1.5 + .4 * bright, .95]].forEach(function (s) {
+          ctx.strokeStyle = s[0] + s[2] * a + ')'; ctx.lineWidth = s[1]; ctx.beginPath();
+          for (var i = 0; i < 4; i++) {
+            var q = i * Math.PI / 2, x = Math.cos(q), y = Math.sin(q);
+            ctx.moveTo(p[0] + wide * Math.cos(q + .16), p[1] + wide * Math.sin(q + .16)); ctx.arc(p[0], p[1], wide, q + .16, q + Math.PI / 2 - .16);
+            ctx.moveTo(p[0] + x * (wide - 3), p[1] + y * (wide - 3)); ctx.lineTo(p[0] + x * (wide + 4), p[1] + y * (wide + 4));
+          }
+          ctx.stroke();
+        });
+      }
+      ctx.restore();
+      var title = TITLES[name] || name, note = NOTES.find(function (n) { return n.text === title; });
+      var sub = name === 'Polaris' ? 'the pole star' : note ? note.sub : '';
+      if (hidden) sub = ({ 'Polaris': 'the pole star, ', 'Sigma Octantis': 'the southern pole star, ' }[name] || '') + 'hidden by daylight';
+      if (name === 'Moon') sub = Math.round(eph.moonLit * 100) + '% lit';
+      nameMark(at, ringed ? r : 4, title, sub, a, bright > .3);
+      if (ringed) labelBoxes.push([p[0] - r, p[1] - r, 2 * r, 2 * r]);
+    });
+  }
+  function disc(p, r, colour) { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.2832); ctx.fill(); }
+  // A tag at the edge of the screen, on the side to turn to. Clicking it turns the view there.
+  function drawTag(name, m, v, p, a, F) {
+    var turn = rev(azOf(v, F) - view.az + 180) - 180, above = Math.abs(turn) < 75 && p && p[1] < 10;
+    if (!m.side || Math.abs(turn) < 150) m.side = turn < 0 ? -1 : 1;
+    var text = TITLES[name] || name, h = 34, step = above ? 0 : 1;
+    ctx.save(); ctx.font = '500 14px "Sneaky Times", Georgia, serif'; ctx.textBaseline = 'middle';
+    var w = ctx.measureText(text).width + 40, x = above ? Math.max(12, Math.min(W - w - 12, p[0] - w / 2)) : m.side < 0 ? 12 : W - w - 12, y = above ? 92 : Math.round(groundLevel() * .56);
+    for (var tries = 0; tries < 30 && barBoxes.some(function (b) { return x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]; }); tries++) y += 10;
+    while (labelBoxes.some(function (b) { return b.tag && Math.abs(b[0] - x) < 90 && Math.abs(b[1] - y) < h + 4; })) y += h + 8;
+    var box = [x, y, w, h]; box.tag = true; labelBoxes.push(box); m.tag = box;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(12,20,36,.86)'; ctx.strokeStyle = 'rgba(255,205,128,.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(x + .5, y + .5, w - 1, h - 1, 17); ctx.fill(); ctx.stroke();
+    var left = step && m.side < 0, ax = left ? x + 16 : x + w - 16, ay = y + h / 2;
+    ctx.strokeStyle = '#ffcd80'; ctx.lineWidth = 1.7; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath();
+    if (above) { ctx.moveTo(ax - 4.5, ay + 2.5); ctx.lineTo(ax, ay - 2.5); ctx.lineTo(ax + 4.5, ay + 2.5); }
+    else { ctx.moveTo(ax - 2.5 * m.side, ay - 4.5); ctx.lineTo(ax + 2.5 * m.side, ay); ctx.lineTo(ax - 2.5 * m.side, ay + 4.5); }
+    ctx.stroke();
+    ctx.fillStyle = '#ffe3b4'; ctx.textAlign = 'left'; ctx.fillText(text, left ? x + 27 : x + 13, ay + .5);
+    ctx.restore();
+  }
+  function tagAt(q) {
+    return Object.keys(marks).find(function (name) { var b = marks[name].tag; return b && q[0] > b[0] - 6 && q[0] < b[0] + b[2] + 6 && q[1] > b[1] - 6 && q[1] < b[1] + b[3] + 6; });
+  }
+  // Turn the view until it is comfortably on the screen
+  function turnTo(name) {
+    var F = currentFrame(currentGmst()), v = landmark(name, F), turn = rev(azOf(v, F) - view.az + 180) - 180;
+    var next = Object.assign({}, view, { az: rev(view.az + turn), pan: rev(view.pan + turn) });
+    for (next.alt = Math.min(view.alt, Math.max(0, altOf(v, F))); next.alt < 90; next.alt += 3) {
+      setupProjection(F, next);
+      var p = project(v);
+      if (p && p[1] > Math.min(190, H * .3)) break;
+    }
+    next.alt = Math.min(90, next.alt);
+    mark(name, 7000, marks[name].source, true);
+    resetBtn.hidden = false;
+    tweenView(next, 1300);
   }
   function campState() {
     var t = Date.now(), lat = targetLatitude(), lon = rev(place.lon + 180) - 180, F = frameAt(lat, currentGmst());
@@ -1253,7 +1425,8 @@
       inView: function (name) {
         if (name === 'meteor') return this.meteor;
         var v = landmark(name, F);
-        return altOf(v, F) > 2 && onScreen(project(v), -12);
+        var p = project(v);
+        return altOf(v, F) > 2 && onScreen(p, -12) && (exploring || p[1] > 88);      // the menu bar covers the top
       }
     };
   }
@@ -1264,7 +1437,7 @@
   function readingTime(text) { return 1500 + text.length * 55; }
   function silence() { camper.classList.remove('speaking'); player.classList.remove('speaking'); }
   function hush() { clearTimeout(playing); silence(); talk = null; }
-  function converse(next) { hush(); talk = next; talk.began = performance.now(); turn = -1; carryOn(); }
+  function converse(next) { hush(); unmark('talk'); talk = next; talk.began = performance.now(); turn = -1; carryOn(); }
   function begin(button) { converse(window.CampTalk.start(button === camper ? 'him' : 'her', campState())); }
   // On to the next line. Someone inside the tent gets a few seconds to come out.
   function carryOn(waited) {
@@ -1279,6 +1452,8 @@
     button.classList.add('speaking');
     said.textContent = (line.who === 'him' ? 'He' : 'She') + ': ' + line.text;
     playing = setTimeout(breathe, readingTime(line.text));
+    line.names.forEach(function (name) { mark(name, readingTime(line.text) + 3000, 'talk', name === talk.about); });
+    if (line.point && talk.about) mark(talk.about, readingTime(line.text) + 4500, 'talk', true);
   }
   // A short breath between two lines: longer before a hesitant answer, shorter when one cuts in on the other
   function breathe() {
@@ -1338,7 +1513,7 @@
     });
     button.addEventListener('focus',function(){ if (!talk && button.matches(':focus-visible')) begin(button); });
   });
-  document.addEventListener('keydown',function(e){ if (e.key === 'Escape' && talk) hush(); });
+  document.addEventListener('keydown',function(e){ if (e.key === 'Escape' && talk) { hush(); unmark('talk'); } });
   function greeted(button) { return button.matches('.pointing,:focus-visible,.speaking') ? 1 : 0; }
   // What the two of them are doing while they talk, for the drawing: 1 greets with a wave, 2 talks
   function manner() {
@@ -1791,8 +1966,8 @@
   window.addEventListener('pointermove', function (e) {
     if (!drag) {
       if (exploring && e.target === canvas && e.pointerType === 'mouse') {
-        var q = canvasXY(e), hit = pick(q[0], q[1]);
-        canvas.style.cursor = preview || hit ? 'pointer' : 'grab';
+        var q = canvasXY(e), hit = tagAt(q) ? null : pick(q[0], q[1]);
+        canvas.style.cursor = preview || hit || tagAt(q) ? 'pointer' : 'grab';
         hovered = hit && hit.pr !== AREA ? { v: hit.v, name: hit.info().title.replace(/^The /, ''), at: q } : null;
       } else hovered = null;
       return;
@@ -1826,7 +2001,8 @@
     canvas.style.cursor = '';
     if (wasDrag) return;
     if (e.target !== canvas) return;
-    var q = canvasXY(e), hit = pick(q[0], q[1]);
+    var q = canvasXY(e), tag = tagAt(q), hit = !tag && pick(q[0], q[1]);
+    if (tag) { hideCard(); turnTo(tag); return; }
     if (hit) {
       selectPath(null);
       showCard(hit);
@@ -2081,6 +2257,7 @@
     if (reduceMotion.matches || !running) shownLatitude = latitude;
     resetBtn.hidden = false;
     noticed('latitude');
+    mark('Polaris', 7000, 'pole', true); mark('Sigma Octantis', 7000, 'pole', true);
     pathKey = ''; hideCard(); updateCaption();
     if (!running) draw(performance.now());
   });
@@ -2121,7 +2298,7 @@
     }
   }
   function resize() {
-    tipLayout = null;
+    tipLayout = words = null;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (canvas.width !== Math.round(W * dpr)) canvas.width = Math.round(W * dpr);

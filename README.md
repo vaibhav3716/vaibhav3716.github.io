@@ -77,6 +77,9 @@ Hovering, tapping or focusing one of them starts a conversation, which then play
 and Escape stops it. An entry is `[who starts, condition, line, line, ...]`, and the two take turns. A condition keeps a line about the sky
 for when it is true of the sky on screen. A line may end in marks: `*` makes the other one laugh, `^` makes both look up, and `>` makes the
 speaker point at the star, planet or constellation named by `sees('...')` (those names are listed in `LANDMARKS` in `sky.js`).
+Whatever a line names (`mentions()` in `campfire.js`) lights up in the sky for a few seconds while it is above the horizon: a ring, or the
+lines of a constellation, drawn by `drawMarks` in `sky.js`. A new name also needs an entry in `LANDMARKS`. Moving the latitude lights up
+Polaris or Sigma Octantis, whichever is up. If it is off the screen, a tag at the edge turns the view to it.
 `reactions` holds what they say when the visitor switches day and night, keeps switching, or moves to another latitude, and at a real
 sunrise or sunset.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
