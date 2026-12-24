@@ -912,10 +912,10 @@
   background: rgba(12,20,36,.9); color: #eef2fa; border-radius: .5rem; padding: 6px 11px;
   font: 500 14px/1.35 var(--serif); box-shadow: 0 4px 18px #09152740;
 }
-.friend:is(.pointing,.speaking,:focus-visible) span { opacity: 1; transform: translate(calc(-50% + var(--bubble-x)),0); }
+.friend.speaking span { opacity: 1; transform: translate(calc(-50% + var(--bubble-x)),0); }
 @media (prefers-reduced-motion:no-preference) {
   /* Only appearing is animated, so two bubbles never overlap */
-  .friend:is(.pointing,.speaking,:focus-visible) span { transition: opacity .18s ease-out, transform .22s ease-out; }
+  .friend.speaking span { transition: opacity .18s ease-out, transform .22s ease-out; }
 }
 @media (max-width:819px) {
   #home.exploring .latitude-panel { top: 112px; width: min(22rem,calc(100% - 40px)); }

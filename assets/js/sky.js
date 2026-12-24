@@ -580,10 +580,11 @@
   // Occasional shooting stars. Each follows a great circle on the sky. In the days around a
   // major shower most of them stream away from its radiant: solar longitude, RA, declination.
   var SHOWERS = [
-    [283.2, 230, 49.5], [32.3, 272, 33.3], [45.5, 338, -1], [140, 48, 58],
-    [208, 95.9, 15.7], [235.3, 152.3, 21.6], [262.2, 112.5, 32.6], [270.7, 217, 75.6]
-  ].map(function (s) { return { longitude: s[0], v: catalogueVec(s[1], s[2]) }; });
-  var nextMeteor = 0, meteor = null;
+    ['Quadrantids', 283.2, 230, 49.5], ['Lyrids', 32.3, 272, 33.3], ['Eta Aquariids', 45.5, 338, -1], ['Perseids', 140, 48, 58],
+    ['Orionids', 208, 95.9, 15.7], ['Leonids', 235.3, 152.3, 21.6], ['Geminids', 262.2, 112.5, 32.6], ['Ursids', 270.7, 217, 75.6]
+  ].map(function (s) { return { name: s[0], longitude: s[1], v: catalogueVec(s[2], s[3]) }; });
+  function activeShower() { return SHOWERS.find(function (s) { return Math.abs(rev(eph.sunLongitude - s.longitude + 180) - 180) < 4; }); }
+  var nextMeteor = 0, meteor = null, meteorSeen = -1e6;
   function clearMeteors() {
     nextMeteor = 0;
     meteor = null;
@@ -592,9 +593,8 @@
   function newMeteor(t, F) {
     var az = view.az + lerp(-48, 48, Math.random()), alt = lerp(28, 62, Math.random()) + view.alt * .3;
     var start = norm(add(mul(horizonDir(F, az), cosd(alt)), mul(F.U, sind(alt))));
-    var shower = SHOWERS.find(function (s) {
-      return Math.abs(rev(eph.sunLongitude - s.longitude + 180) - 180) < 4 && dot(s.v, F.U) > .1 && dot(s.v, start) < .97;
-    });
+    var shower = activeShower();
+    if (shower && (dot(shower.v, F.U) < .1 || dot(shower.v, start) > .97)) shower = null;
     // Along the great circle away from the radiant; sporadic meteors choose any falling direction.
     var fall = lerp(-65, 65, Math.random());
     var away = shower && Math.random() < .75 ? sub(mul(start, dot(shower.v, start)), shower.v)
@@ -610,7 +610,7 @@
       return;
     }
     if (!nextMeteor) nextMeteor = t + meteorGap();
-    if (t >= nextMeteor) { meteor = newMeteor(t, F); nextMeteor = t + meteorGap(); }
+    if (t >= nextMeteor) { meteor = newMeteor(t, F); meteorSeen = t; nextMeteor = t + meteorGap(); }
     if (!meteor) return;
     var progress = (t - meteor.start) / meteor.duration;
     if (progress >= 1) { meteor = null; return; }
@@ -1212,66 +1212,98 @@
     if(button.style.getPropertyValue('--bubble-x')!==bubbleX)button.style.setProperty('--bubble-x',bubbleX);
     if(button.style.getPropertyValue('--rise')!==rise)button.style.setProperty('--rise',rise);
   }
-  // Everything the camp's lines need to know about the sky on screen
+  // Everything the camp's conversations need to know about the sky on screen
   var LANDMARKS = { 'Sirius': [101.29,-16.72], 'Procyon': [114.83,5.22], '40 Eridani': [63.82,-7.65], 'Algol': [47.04,40.96],
-    'Betelgeuse': [88.79,7.41], 'Orion': [84.05,-1.2], 'Andromeda': [10.68,41.27], 'Vega': [279.23,38.78], 'Antares': [247.35,-26.43],
-    'Galactic centre': [266.42,-29.01], 'Pleiades': [56.75,24.12], 'Aldebaran': [68.98,16.51], 'Capella': [79.17,46], 'Canopus': [95.99,-52.7],
-    'Southern Cross': [187.5,-60], 'Alpha Centauri': [219.9,-60.83], 'Arcturus': [213.92,19.18], 'Cygnus X-1': [299.59,35.2] };
+    'Betelgeuse': [88.79,7.41], 'Orion': [84.05,-1.2], 'Orion Nebula': [83.82,-5.39], 'Andromeda': [10.68,41.27], 'Vega': [279.23,38.78],
+    'Antares': [247.35,-26.43], 'Galactic centre': [266.42,-29.01], 'Pleiades': [56.75,24.12], 'Aldebaran': [68.98,16.51], 'Capella': [79.17,46],
+    'Canopus': [95.99,-52.7], 'Southern Cross': [187.5,-60], 'Alpha Centauri': [219.9,-60.83], 'Omega Centauri': [201.7,-47.48],
+    'Large Magellanic Cloud': [80.89,-69.76], 'Arcturus': [213.92,19.18], 'Cygnus X-1': [299.59,35.2], 'Polaris': [37.95,89.26],
+    'Mizar': [200.98,54.93], 'Big Dipper': [183.86,57.03], 'Regulus': [152.09,11.97], 'Spica': [201.3,-11.16], 'Libra': [222.72,-16.04],
+    'Hercules cluster': [250.42,36.46], 'Crab Nebula': [83.63,22.01], 'Fomalhaut': [344.41,-29.62] };
+  function landmark(name, F) {
+    var planet = eph.planets.find(function (p) { return p.name === name; });
+    return name === 'Sun' ? eph.sun : name === 'Moon' ? moonFor(F) : planet ? planet.v : catalogueVec(LANDMARKS[name][0], LANDMARKS[name][1]);
+  }
   function campState() {
     var t = Date.now(), lat = targetLatitude(), lon = rev(place.lon + 180) - 180, F = frameAt(lat, currentGmst());
     var dec = sunDeclination(), polar = polarDay(lat, dec), sunAlt = altOf(eph.sun, F), isDay = sunUpAt(lat, lon);
     var times = isDay && !polar ? sunTimes(lat, lon, t) : null, left = times && times.set ? times.set - t : 0;
+    var moonAlt = altOf(moonFor(F), F), shower = activeShower();
+    // The direction of something at least this high up
+    function direction(name, lowest) {
+      var v = landmark(name, F);
+      return altOf(v, F) < lowest ? '' : 'in the ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(azOf(v, F) / 45) % 8];
+    }
     return {
-      day: isDay, dark: sunAlt < -12, sunAlt: sunAlt, noon: 90 - Math.abs(lat - dec), lat: lat,
+      time: t, year: 1970 + t / 31556952000, day: isDay, dark: sunAlt < -12, sunAlt: sunAlt, noon: 90 - Math.abs(lat - dec), midnight: Math.abs(lat + dec) - 90, lat: lat,
       chosen: latitude !== null, spot: latitude !== null ? latitudeText(latitude) : place.mumbai ? 'Mumbai' : Math.abs(lat).toFixed(0) + '° ' + (lat < 0 ? 'S' : 'N'),
-      opposite: !!place.opposite && latitude === null, hour: new Date(t + observerClock(t).hours * 3600000).getUTCHours(),
-      polar: polar, polarEnd: polar && fmtDate(polarEnd(lat, polar, t)), minutesLeft: left / 60000, timeLeft: left ? fmtLeft(left) : '',
-      sunLongitude: eph.sunLongitude, season: land.seasonName(lat, eph.sunLongitude), temp: land.climate(lat, eph.sunLongitude).temp,
-      snow: land.climate(lat, eph.sunLongitude).snow, moonUp: altOf(moonFor(F), F) > 3, moonLit: eph.moonLit,
+      opposite: !!place.opposite && latitude === null, ocean: !!place.opposite && !!origin.mumbai && latitude === null,
+      hour: new Date(t + observerClock(t).hours * 3600000).getUTCHours(),
+      polar: polar, polarEnd: polar && new Date(polarEnd(lat, polar, t)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+      minutesLeft: left / 60000, sunLongitude: eph.sunLongitude, season: land.seasonName(lat, eph.sunLongitude),
+      temp: land.climate(lat, eph.sunLongitude).temp, snow: land.climate(lat, eph.sunLongitude).snow,
+      moonAlt: moonAlt, moonUp: moonAlt > 3, moonLit: eph.moonLit, meteor: performance.now() - meteorSeen < 5000, shower: shower ? shower.name : '',
       up: function (name) {
-        var planet = eph.planets.find(function (p) { return p.name === name; }), v = planet ? planet.v : catalogueVec(LANDMARKS[name][0], LANDMARKS[name][1]);
-        if (altOf(v, F) < 10 || sunAlt > (planet ? -4 : -10)) return '';
-        return 'in the ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(azOf(v, F) / 45) % 8];
+        if (name === 'Sun') return isDay ? direction(name, -1) : '';
+        if (name === 'Moon') return direction(name, 3);
+        return sunAlt > (LANDMARKS[name] ? -10 : -4) ? '' : direction(name, 10);
+      },
+      above: function (name) { return direction(name, 15); },
+      // Whether the visitor can see it, too
+      inView: function (name) {
+        if (name === 'meteor') return this.meteor;
+        var v = landmark(name, F);
+        return altOf(v, F) > 2 && onScreen(project(v), -12);
       }
     };
   }
-  var said = document.getElementById('camp-said'), quiet, reply;
-  function readingTime(text) { return 1900 + text.length * 55; }
-  function other(button) { return button === camper ? player : camper; }
-  function speak(button) { return show(button, window.CampTalk[button === camper ? 'him' : 'her'](campState())); }
-  function show(button, text) {
-    clearTimeout(reply); clearTimeout(quiet);
-    other(button).classList.remove('speaking','pointing');
-    camper.classList.remove('replying'); player.classList.remove('replying');
-    button.querySelector('span').textContent = text;
-    if (hasAnswer(button)) reply = setTimeout(function () { answer(button); }, readingTime(text));
-    return text;
-  }
-  // Say it for as long as it takes to read
-  function sayAloud(button, line) {
-    var text = said.textContent = line ? show(button, line) : speak(button);
+
+  // A conversation plays by itself, one line at a time. `talk.turns[turn]` is the line on the screen, or the last one that was.
+  var said = document.getElementById('camp-said'), talk = null, turn = -1, saidAt = 0, playing, over = false;
+  function voice(line) { return line.who === 'him' ? camper : player; }
+  function readingTime(text) { return 1500 + text.length * 55; }
+  function silence() { camper.classList.remove('speaking'); player.classList.remove('speaking'); }
+  function hush() { clearTimeout(playing); silence(); talk = null; }
+  function converse(next) { hush(); talk = next; talk.began = performance.now(); turn = -1; carryOn(); }
+  function begin(button) { converse(window.CampTalk.start(button === camper ? 'him' : 'her', campState())); }
+  // On to the next line. Someone inside the tent gets a few seconds to come out.
+  function carryOn(waited) {
+    clearTimeout(playing); silence();
+    var line = talk.turns[turn + 1], button = voice(line);
+    if (button.hidden || !running) {
+      if ((waited || 0) < 12) playing = setTimeout(function () { carryOn((waited || 0) + 1); }, 500); else hush();
+      return;
+    }
+    turn++; over = false; saidAt = performance.now();
+    button.querySelector('span').textContent = line.text;
     button.classList.add('speaking');
-    quiet = setTimeout(function () { button.classList.remove('speaking'); }, readingTime(text));
+    said.textContent = (line.who === 'him' ? 'He' : 'She') + ': ' + line.text;
+    playing = setTimeout(breathe, readingTime(line.text));
   }
-  function hasAnswer(button) { return window.CampTalk.answers[button === camper ? 'her' : 'him']; }
-  function answer(button, tries) {
-    if (!hasAnswer(button)) return;
-    // Still inside the tent: wait a little for an answer
-    if (other(button).hidden) { if ((tries || 0) < 12) reply = setTimeout(function () { answer(button, (tries || 0) + 1); }, 500); return; }
-    button.classList.remove('speaking','pointing');
-    sayAloud(other(button));
-    other(button).classList.add('replying');          // a reply needs no wave
+  // A short breath between two lines: longer before a hesitant answer, shorter when one cuts in on the other
+  function breathe() {
+    var line = talk.turns[turn], next = talk.turns[turn + 1];
+    if (next) {
+      silence();
+      playing = setTimeout(carryOn, /^…/.test(next.text) ? 800 : /…$/.test(line.text) ? 150 : 350);
+      return;
+    }
+    // The last line stays for as long as the mouse rests on whoever said it
+    over = true;
+    if (voice(line).matches('.pointing')) return;
+    // The visitor has pointed at someone since it began: they would like to say something
+    var waiting = [camper, player].find(function (button) { return button.matches('.pointing') && pointedAt > talk.began; });
+    if (waiting) begin(waiting); else hush();
   }
   // They notice when the visitor changes the time of day or the latitude.
   var changes = { sky: [], latitude: [] }, noticing, spokenLatitude = null;
   function noticed(kind) {
     clearTimeout(noticing);
     noticing = setTimeout(function () {
-      var button = document.querySelector('.friend.pointing:not(#camp-dog)');
-      if (button || document.hidden || !running || kind === 'latitude' && latitude === null) return;
+      if (document.hidden || !running || kind === 'latitude' && latitude === null) return;
       var state = campState(), sky = kind !== 'latitude', now = Date.now(), list = changes[sky ? 'sky' : 'latitude'];
       // Only a Sun on the horizon is a real sunrise or sunset. Travelling can change the theme too.
-      if ((kind === 'dawn' || kind === 'dusk') && Math.abs(state.sunAlt + .8) > 2) return;
+      if ((kind === 'dawn' || kind === 'dusk') && (talk || Math.abs(state.sunAlt + .8) > 2)) return;
       if (kind === 'theme') { list.push(now); kind = state.polar ? 'stuck' : state.day ? 'day' : 'night'; }
       else if (!sky) {
         // A nudge is not a journey
@@ -1285,31 +1317,45 @@
       if ((kind === 'day' || kind === 'night') && state.flips > 2) kind = 'often';
       if (kind === 'latitude' && state.flips > 5) kind = 'wander';
       state.away = camper.hidden ? 'him' : player.hidden ? 'her' : '';
-      var line = window.CampTalk.react(kind, state);
-      button = line && (line.who === 'him' ? camper : player);
-      if (button && !button.hidden) sayAloud(button, line.text);
-      else window.CampTalk.answers.him = window.CampTalk.answers.her = null;
+      var next = window.CampTalk.react(kind, state);
+      if (next && !voice(next.turns[0]).hidden) converse(next);
     }, kind === 'latitude' ? 1100 : 700);
   }
+  var pointedAt = 0;
   [camper,player].forEach(function(button){
     button.addEventListener('pointerenter',function(e){
-      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen' || button.matches('.speaking')) return;
-      speak(button);
-      button.classList.add('pointing');
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      button.classList.add('pointing'); pointedAt = performance.now();
+      if (!talk) begin(button);
     });
-    function leave() {
-      if (!button.matches('.pointing')) return;
-      button.classList.remove('pointing');
-      if (button.matches('.speaking') || !hasAnswer(button)) return;
-      clearTimeout(reply);                          // the answer follows as soon as the mouse moves away
-      reply = setTimeout(function () { answer(button); }, 350);
-    }
-    button.addEventListener('pointerleave',leave);
-    button.addEventListener('pointercancel',leave);
-    button.addEventListener('click',function(){ sayAloud(button); });
-    button.addEventListener('focus',function(){ if (button.matches(':focus-visible')) said.textContent = speak(button); });
+    ['pointerleave','pointercancel'].forEach(function(type){
+      button.addEventListener(type,function(){ button.classList.remove('pointing'); if (talk && over) hush(); });
+    });
+    // A tap starts them off. Another one is for the impatient: it moves on to the next line, or to a new conversation.
+    button.addEventListener('click',function(){
+      if (talk && performance.now() - talk.began < 450) return;
+      if (talk && talk.turns[turn + 1]) carryOn(); else begin(button);
+    });
+    button.addEventListener('focus',function(){ if (!talk && button.matches(':focus-visible')) begin(button); });
   });
-  function greeted(button) { return button.matches('.pointing,:focus-visible,.speaking') ? button.matches('.replying') ? 2 : 1 : 0; }
+  document.addEventListener('keydown',function(e){ if (e.key === 'Escape' && talk) hush(); });
+  function greeted(button) { return button.matches('.pointing,:focus-visible,.speaking') ? 1 : 0; }
+  // What the two of them are doing while they talk, for the drawing: 1 greets with a wave, 2 talks
+  function manner() {
+    var line = talk && turn >= 0 && voice(talk.turns[turn]).matches('.speaking') ? talk.turns[turn] : null, age = performance.now() - saidAt;
+    var acts = { him: 0, her: 0, dog: greeted(dog), busy: !!talk, laugh: '', look: false, aim: null };
+    if (!line) return acts;
+    var length = readingTime(line.text);
+    acts[line.who] = talk.hello && !turn ? 1 : 2;
+    if (line.laugh && age > .4 * length && age < length + 400) acts.laugh = line.who === 'him' ? 'her' : 'him';
+    acts.look = line.look && age < length;
+    // An arm towards the real thing, if it is on the screen
+    if (line.point && talk.about && age < 3400) {
+      var p = project(landmark(talk.about, P.F));
+      if (onScreen(p)) acts.aim = { who: line.who, x: p[0], y: p[1] };
+    }
+    return acts;
+  }
   // The dog says nothing. He is simply delighted.
   var delight;
   dog.addEventListener('pointerenter',function(e){ if (e.pointerType === 'mouse' || e.pointerType === 'pen') dog.classList.add('pointing'); });
@@ -1340,7 +1386,7 @@
     var camp=landscapePoint(campBearing()), size=camp ? campScale()*landscapeLens(camp[2]) : 1;
     var people=land.draw({ W:W, H:H, t:t, sunAlt:sunAlt, sunBearing:sunFromCamp(F), haze:skyColours(sunAlt)[2], ground:top, climate:climate,
       point:landscapePoint, onScreen:onScreen, lens:landscapeLens, radius:P.radius, cx:P.cx, center:P.center,
-      camp:camp, scale:size, greet:{ him:greeted(camper), her:greeted(player), dog:greeted(dog) } });
+      camp:camp, scale:size, greet:manner() });
     placeFriend(camper,people && people.him,size,22);
     placeFriend(player,people && people.her,size,22);
     if(people && people.dog) {

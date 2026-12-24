@@ -1,590 +1,537 @@
-/* What the two people at the camp say.
-   Each line is [condition, text], or [condition, text, answer] where the other person replies. A line is used only when its condition holds for the sky on screen,
-   so every fact is true of the place, date and time the visitor is looking at. `null` always holds.
-   `s` is the state built by campState() in sky.js. s.up('Sirius') gives a direction such as
-   "in the south-east", or '' if it is down or the sky is too bright. */
+/* What the two people at the camp say to each other.
+
+   Every entry is one short conversation: [who starts, condition, line, line, ...]. The two take turns.
+   It is used only when its condition holds for the sky on screen, so every fact is true of the place, date and
+   time the visitor is looking at; `null` always holds. A line is text, or a function of `s`, the state built by
+   campState() in sky.js. s.up('Sirius') gives a direction such as "in the south-east", or '' if it is down or the
+   sky is too bright; s.above('Sirius') ignores the daylight.
+   Marks at the end of a line say what happens while it is spoken:
+     *  the other one laughs     ^  both look up     >  the speaker points at the thing they are talking about */
 (function () {
   'use strict';
   function night(s) { return !s.day; }
   function day(s) { return s.day; }
-  function sees(name) { return function (s) { return s.up(name); }; }
-  function fromNorth(s) { return s.sunLongitude >= 270 || s.sunLongitude < 80; }
-
-  // The tone: dry, bold, and safe to read aloud in a department meeting. No swearing, politics or religion,
-  // and the jokes about real people are true stories, and none are about anyone alive.
-
-  // The observer, usually at the telescope
-  var observer = {
-    hello: [
-      [function (s) { return s.day && s.hour < 12; }, 'Good morning. For an astronomer this is the middle of the night. Please speak softly.'],
-      [function (s) { return s.day && s.hour >= 12; }, 'Good afternoon. The nearest star is out, and it is ruining my view of all the others.'],
-      [night, 'Good evening. Mind the tripod. It has ended longer collaborations than ours.'],
-      [null, 'Hello. Before you ask: astronomer, not astrologer. I cannot fix your Tuesday.'],
-      [null, 'Welcome. No booking needed. The Universe has been open access for 13.8 billion years, and it still has fewer paywalls than journals.'],
-      [function (s) { return s.chosen; }, function (s) { return 'Welcome to ' + s.spot + '. You dragged an entire planet to get here. Some people just take a taxi.'; }],
-      [function (s) { return s.opposite; }, 'Hello from the opposite side of Earth. Nobody has fallen off. I check hourly.'],
-      [function (s) { return s.snow > .5; }, 'Come near the fire. Frostbite is not a recognised research output. I asked.']
-    ],
-    sky: [
-      [function (s) { return s.chosen; }, 'Keep moving that slider. I have now levelled this tripod at every latitude on Earth, and I am not bitter.'],
-      [function (s) { return !s.day && s.snow > .5; }, 'Frosty air holds very little water, so the sky is clearer. The Universe charges extra for quality.'],
-      [sees('Capella'), 'Capella is about 43 light-years away. That light set out before the web existed. I envy it.'],
-      [sees('Pleiades'), 'The Pleiades are called the Seven Sisters. Most people count six. It is our longest-running clerical error.'],
-      [day, 'There is a safe way to look at the Sun, and it is never the one you were about to try.'],
-      [sees('Sirius'), function (s) { return 'Sirius, ' + s.up('Sirius') + ', gets all the attention. Its small white dwarf companion has the mass of a Sun. Every group project has one.'; }],
-      [sees('Procyon'), function (s) { return 'Procyon, ' + s.up('Procyon') + ', lives with the core of a dead star and seems perfectly happy. I do not judge. I take spectra.'; }],
-      [sees('40 Eridani'), function (s) { return '40 Eridani is up ' + s.up('40 Eridani') + '. It hosts the first white dwarf ever found. The data looked so wrong that it had to be right.'; }],
-      [sees('Algol'), 'Algol is up. One of its stars grew old by giving its mass to the other, which now looks younger. Parents will understand.'],
-      [sees('Betelgeuse'), 'In 2019 Betelgeuse went dim and we all cancelled our plans for a supernova. It was mostly dust. I have not forgiven it.'],
-      [sees('Andromeda'), 'The Andromeda Galaxy is up. It may merge with ours in a few billion years. I would still answer emails before then.'],
-      [sees('Vega'), 'Vega is up. It becomes our pole star in about 12,000 years. Still faster than some appointments.'],
-      [sees('Antares'), 'Antares is up. The name means rival of Mars. Mars has never mentioned it.'],
-      [sees('Galactic centre'), function (s) { return 'The Milky Way\u2019s black hole is ' + s.up('Galactic centre') + '. Four million Suns, and it barely eats. Hundreds of us are paid to watch it diet.'; }],
-      [function (s) { return !s.day && s.moonUp && s.moonLit > .6; }, function (s) { return 'The Moon is ' + Math.round(s.moonLit * 100) + '% lit. Poets adore it. Observers have a different vocabulary, which I will not use here.'; }],
-      [function (s) { return s.dark && !s.moonUp; }, 'Dark sky, no Moon, no meetings. If I look emotional, it is the cold.'],
-      [sees('Jupiter'), function (s) { return 'Jupiter is up ' + s.up('Jupiter') + '. Galileo saw its moons and was eventually put under house arrest. My reviews have been kinder.'; }],
-      [sees('Saturn'), function (s) { return 'Saturn is up ' + s.up('Saturn') + '. Show someone the rings once and you have ruined a sensible career in finance.'; }],
-      [sees('Mars'), 'Mars is up. It is the only planet known to be inhabited entirely by robots. They publish more than I do.'],
-      [sees('Venus'), 'Venus is named after the goddess of love. It is 460 °C with clouds of acid. Whoever named it had been through something.'],
-      [function (s) { return !s.day && s.lat > 8; }, function (s) { return 'Polaris is only about the 48th brightest star. It is famous for standing in the right place, ' + Math.round(s.lat) + '° up. That is called networking.'; }],
-      [function (s) { return !s.day && s.lat < -8; }, 'There is no bright pole star down here. The southern sky trusts you to work it out like an adult.'],
-      [function (s) { return s.polar === 'night'; }, function (s) { return 'The Sun is gone until ' + s.polarEnd + '. Most people call this bleak. I call it unlimited telescope time.'; }],
-      [function (s) { return s.polar === 'day'; }, function (s) { return 'The Sun will not set until ' + s.polarEnd + '. I brought a telescope. I would like to speak to whoever planned this trip.'; }],
-      [function (s) { return s.sunAlt > 8 && s.sunAlt < 80; }, function (s) { return 'The Sun is ' + Math.round(s.sunAlt) + '° up, so your shadow is ' + (1 / Math.tan(s.sunAlt * Math.PI / 180)).toFixed(1) + ' times your height. Go on, measure it. I will wait.'; }],
-      [day, 'The stars are all still up there. One of them is just being very loud about it.'],
-      [day, 'Yes, I know why the sky is blue. No, you cannot leave before I get to the fourth power of the wavelength.'],
-      [day, 'If the Sun went out, we would not know for eight minutes. Longer, if we formed a committee.'],
-      [function (s) { return s.minutesLeft > 5 && s.minutesLeft < 150; }, function (s) { return 'About ' + s.timeLeft + ' until sunset. You call it the end of the day. I call it clocking in.'; }],
-      [function (s) { return Math.abs(s.lat) < 85; }, function (s) { return 'You are moving east at about ' + Math.round(167.4 * Math.cos(s.lat * Math.PI / 180)) * 10 + ' km/h right now. So nobody can say you did nothing today.'; }],
-      [function (s) { return s.sunLongitude > 271 && s.sunLongitude < 298; }, 'Horoscopes put the Sun in Capricorn today. It is actually in Sagittarius. Astrology is 2,000 years behind on its updates.'],
-      [function (s) { return s.sunLongitude > 262 && s.sunLongitude < 305; }, 'Earth is closest to the Sun in early January. If distance made the seasons, Europe would be at the beach by now.'],
-      [function (s) { return s.chosen; }, 'You moved the slider and the whole sky tilted. The flat Earth has no comment at this time.'],
-      [function (s) { return s.day && s.season === 'Winter' && !s.polar && s.noon < 35; }, function (s) { return 'Winter at ' + s.spot + '. The Sun gets ' + Math.round(s.noon) + '° up at noon and gives up. Relatable, but not publishable.'; }],
-      [function (s) { return s.season === 'Summer' && !s.polar && Math.abs(s.lat) > 45; }, 'Summer up here means almost no night. Everyone is delighted. I am coping.'],
-      [night, 'Stars twinkle because our air is badly behaved. The star is completely innocent.'],
-      [function (s) { return s.temp < 3; }, function (s) { return 'Roughly ' + Math.round(s.temp).toString().replace('-', '\u2212') + ' °C out here. I have a warm bed and a degree, and I chose this.'; }],
-      [function (s) { return !s.day && s.temp > 19; }, 'A warm night. The mosquitoes report excellent seeing, and an all-you-can-eat observer.']
-    ],
-    // PhD life, academia as it is now, and people in general
-    life: [
-      [null, 'A PhD makes you the world expert in something so narrow that nobody can check.'],
-      [null, 'Never ask how long a PhD takes. It is like asking a star its age. The answer depends on the model.'],
-      [null, 'In one study, students expected to finish their thesis in 34 days. It took 56. The other 22 were called tomorrow.'],
-      [null, 'A thesis is never finished. At some point somebody kind takes it away from you.'],
-      [null, 'In 1975 a physicist listed his cat as co-author, because he had typed \u201cwe\u201d throughout. The cat later published alone.'],
-      [null, 'Krebs\u2019s paper on how cells get energy was turned away because of a backlog. He won the Nobel Prize. Keep your rejection letters.'],
-      [null, 'Peter Higgs said he would not be productive enough for academia today. All he did was predict a particle.'],
-      [null, 'Scientists in Australia once spent five centuries of combined time on one year\u2019s grant proposals. Most were not funded.'],
-      [null, 'Radio astronomers chased a mystery signal for years. It was the kitchen microwave. Someone kept opening it before the beep.'],
-      [null, 'One laboratory has watched tar drip since 1927. A drop falls about once a decade. One was missed because someone went for a drink.'],
-      [null, 'In 1974 a psychologist published a paper on writer\u2019s block. The page was blank. The reviewer asked for no changes.'],
-      [null, 'Between 2016 and 2022 the number of papers per year grew by almost half. The number of evenings did not.'],
-      [null, 'We measure scientists by counting papers. It is like measuring rain by counting umbrellas.'],
-      [null, '\u201cFurther research is needed\u201d is the one result in science that has always been reproduced.'],
-      [null, '\u201cData available on request\u201d is the academic way of saying good luck.'],
-      [null, 'Reviewer 1 liked the paper. Reviewer 2 wanted a different paper, ideally one by Reviewer 2.'],
-      [null, 'A postdoc is a quantum state: employed, until somebody looks at the contract.'],
-      [null, 'Many PhD students, fewer postdocs, very few professors. We see this in stars as well. We call it mass loss.'],
-      [null, 'A poster session is speed dating for people who brought graphs.'],
-      [null, 'An abstract is the trailer for a film that most people will never watch.'],
-      [null, 'Everyone in the room thinks they are the only impostor. Statistically, they cannot all be right.'],
-      [null, '\u201cAs is well known\u201d means the author has lost the reference.'],
-      [null, '\u201cLeft as an exercise for the reader\u201d means the author tried it too.'],
-      [null, 'Academic freedom means you may work any seventy hours of the week you like.'],
-      [null, 'A chatbot once invented a paper for me to read. It was better organised than most of the real ones.'],
-      [null, 'Being wrong is most of the job. The skill lies in being wrong by smaller and smaller amounts.'],
-      [null, 'I trust anyone who can say \u201cI do not know\u201d. It is the shortest honest paper there is.'],
-      [null, 'We can weigh a star we will never visit. We still cannot agree on a time for the group meeting.']
-    ],
-    talk: [
-      [null, 'I have dragged her to eleven dark sites. She complained at every one and missed none of them.',
-        'The complaining is my contribution to the project.'],
-      [null, 'She learned three constellations just to be polite. Now she corrects me.',
-        'You were pointing at a crane.'],
-      [null, 'The dog has brought back the same ball nineteen times. That is what I call reproducible.',
-        'He also has the only complete dataset at this camp.'],
-      [null, 'The dog runs after the ball without asking what it is for. That is pure research.',
-        'And he is paid on time. In biscuits.'],
-      [null, 'She asked what a thesis is about. I said you find out when it is finished.',
-        'I asked for one sentence. I was given a literature review.'],
-      [null, 'I told her I was almost done.',
-        'In astronomy, almost means within a factor of ten.'],
-      [null, 'I explained impostor syndrome over dinner. Then I worried that I had explained it badly.',
-        'It was a flawless demonstration.'],
-      [null, 'I wrote one sentence today. Then I removed it.',
-        'Net progress: zero. Character development: enormous.'],
-      [null, 'I said I would answer one email and come straight back. The fire had gone out.',
-        'The email said \u201cthanks\u201d.'],
-      [null, 'According to my calculations, we are exactly on the path.',
-        'We were in the lake.'],
-      [null, 'She read my draft and found it very clear. I am adding three equations.',
-        'I understood it. Apparently that was the problem.'],
-      [null, 'I explained my work to a six-year-old, who asked better questions than any referee.',
-        'The six-year-old also wanted a snack. So did the referee.'],
-      [null, 'I do have a plan B. It is plan A with a bigger telescope.',
-        'Plan C is an apology to the bank.'],
-      [null, 'She asked what I do for fun. I showed my spreadsheet.',
-        'It has a tab called fun. It is empty.'],
-      [null, 'I was told to network at the conference. I spoke to one person for two hours.',
-        'It was the person who runs the cloakroom. We still get a card every year.'],
-      [null, 'I told her we would pack up after one more observation. That was three hours ago.',
-        'One more observation. I have met glaciers with better time management.'],
-      [null, 'She says I prefer the telescope to people. I asked for a larger sample.',
-        'The sample is me. I have been here the whole time.'],
-      [null, 'I said the tea was about right, within errors. Nobody has spoken to me since.',
-        'The error was four spoons of sugar. I stand by the silence.'],
-      [null, 'She wished on a shooting star. I explained that it was a grain of dust. Apparently that was not the moment.',
-        'My wish was for one evening without an explanation.'],
-      [null, 'I put up the tent myself. It is structurally sound, to first order.',
-        'To second order, it is a blanket with ambitions.'],
-      [null, 'We disagreed about who snores. I offered to publish the spectrogram.',
-        'I have seen the spectrogram. We agreed never to speak of it.'],
-      [null, 'She asked for a quick explanation of binary stars. We are now on page four of the assumptions.',
-        'I asked at breakfast.'],
-      [null, 'I promised not to mention white dwarfs at dinner. Dinner lasted eleven minutes.',
-        'Eleven minutes and four seconds. I keep records too.'],
-      [null, 'I was asked what I wanted for my birthday. I said photons.',
-        'I bought socks. They reflect photons.'],
-      [null, 'We were not lost on the way here. I knew our position relative to the galactic centre.',
-        'We were in a field with a cow. The cow knew the way.'],
-      [null, 'She says all my images are just dots. They are extremely important dots.',
-        'I was shown four hundred dots. I clapped at the wrong one.'],
-      [null, 'I once used the word trivially during an argument. I would not repeat the experiment.',
-        'The argument was about who forgot the tent pegs. It was not trivial.']
-    ],
-    wit: [
-      [null, 'The dog stares at nothing for an hour, hears a noise and runs off. I have had observing sessions exactly like that.'],
-      [null, 'The dog has no publications, no funding and no plan, and he is the happiest person here.'],
-      [null, 'Stars are simple. Two stars are complicated. Three stars are a conference.'],
-      [null, 'I have met more than five thousand binary stars, and not one has asked how my day was.'],
-      [null, 'The Universe is expanding. My desk is the strongest evidence I have.'],
-      [null, 'There are two kinds of astronomer: those who have observed with the lens cap on, and those who deny it.'],
-      [null, 'We measure in parsecs, magnitudes and solar masses, because normal units would let other people join in.'],
-      [null, 'A light-year is a distance. I will say this once, calmly. Then I will say it again, less calmly.'],
-      [null, 'Someone asked if I had ever met an alien. I said I had been to a poster session at five in the evening.'],
-      [null, 'Planetary nebulae have nothing to do with planets. We found that out quite early and changed nothing.'],
-      [null, 'If the Sun became a black hole, Earth would keep orbiting as before. Dark, frozen, but punctual.'],
-      [null, 'Cosmologists once disagreed on the expansion rate by a factor of two. Now it is about eight percent, and much louder.'],
-      [null, 'Space begins about 100 kilometres up. It is closer than most airports feel.'],
-      [null, 'The first planets outside the Solar System were found around a dead star. We had checked nowhere sensible.'],
-      [null, 'The first pulsar was nicknamed LGM-1, for little green men. Someone in that office was fun.'],
-      [null, 'Cecilia Payne worked out what stars are made of in her PhD thesis and was told she was wrong. She was not.'],
-      [null, 'Tycho Brahe lost part of his nose in a duel, reportedly over mathematics. Peer review has improved. Slightly.'],
-      [null, 'Le Gentil waited eight years in Asia for one transit of Venus. It was cloudy. At home he had been declared dead.'],
-      [null, 'The afterglow of the Big Bang was first blamed on pigeon droppings in the antenna. Always rule out the pigeons.'],
-      [null, 'Galileo\u2019s finger is on display in a museum in Florence. It is the middle one. History has a sense of humour.'],
-      [null, 'Kepler paused his research to defend his mother in a witch trial. He won. So yes, I do accept extension requests.'],
-      [null, 'A white dwarf that takes too much from its partner can explode. I study this professionally. I also give relationship advice.'],
-      [null, 'One star swells, swallows its partner, and they spiral together. We call it a common envelope. Films call it a red flag.'],
-      [null, 'Most of the matter in the Universe is dark matter. We have never detected a particle of it. We are, however, very confident.'],
-      [null, 'In astronomy, being right to within a factor of two is a triumph. Never let us split the bill.'],
-      [null, 'Every faint smudge is a discovery until you clean the eyepiece. I have discovered my own thumbprint twice.'],
-      [null, 'A teaspoon of white dwarf weighs about five tonnes. Nobody has ever asked for a second spoon.'],
-      [null, 'Brighter stars get smaller magnitudes. It made sense to someone 2,000 years ago and we were too polite to say anything.'],
-      [null, 'My error bars are large because I am honest. Be suspicious of anyone with tiny ones.'],
-      [null, 'She has played one song since we got here. I have catalogued it as a periodic source.'],
-      [null, 'She asked if I ever look at anything on Earth. I said I was building up to it.'],
-      [null, 'The Sun will end as a white dwarf: small, hot and slowly cooling, telling everyone it used to be a star.']
-    ]
-  };
-
-  // The one with the guitar. The two have known each other for years. Nobody says so, but it should show.
-  var companion = {
-    hello: [
-      [function (s) { return s.day && s.hour < 12; }, 'Good morning. Here comes the Sun. I am legally required to play it.'],
-      [function (s) { return s.day && s.hour >= 12; }, 'Good afternoon. Sit down. He is useless until dark, so you get me.'],
-      [night, 'Good evening. The stars are free, the tea is hot, and he is already explaining something.'],
-      [null, 'Hello. Tea is ready. It has been ready for an hour, because someone found a galaxy.'],
-      [null, 'Welcome. You came to a physicist\u2019s website and poked the scenery. I like you already.'],
-      [function (s) { return s.chosen; }, function (s) { return 'So this is ' + s.spot + '. No visa, no luggage, no middle seat. This is how travel should work.'; }],
-      [function (s) { return s.opposite; }, 'Greetings from the far side of Earth. Same Sun, other shift, no overtime.'],
-      [function (s) { return s.snow > .5; }, 'Hello. I packed for a pleasant evening under the stars. The stars did not mention this.']
-    ],
-    sky: [
-      [sees('Venus'), 'Venus is hotter than Mercury, even though Mercury is closer to the Sun. Never underestimate atmosphere.'],
-      [sees('Antares'), 'Antares is so large that it would swallow the orbit of Mars. That is one way to end a rivalry.'],
-      [function (s) { return s.chosen; }, 'Another latitude? I had just got the last tent peg in.'],
-      [function (s) { return s.snow > .5; }, 'There is snow in my boot. I have given it a name, because it is clearly staying.'],
-      [function (s) { return s.temp > 19; }, 'No jacket needed. I packed four. I do not trust anyone who describes the weather as mild.'],
-      [day, 'Shade is only a small piece of night. I like the travel size.'],
-      [function (s) { return s.moonUp; }, 'The Moon reflects about 12% of the light it gets and takes full credit for the evening. We have all worked with someone like that.'],
-      [function (s) { return s.moonUp; }, 'The Moon moves 3.8 centimetres further away every year. No argument, no explanation. Just space.'],
-      [function (s) { return !s.day && s.moonUp && s.moonLit > .95; }, 'Full Moon tonight. Studies keep finding that it does not make people strange. They manage that on their own.'],
-      [function (s) { return !s.day && s.moonUp && s.moonLit < .3; }, 'See the dim part of that Moon? That is Earth, reflecting on it. We should all reflect more.'],
-      [sees('Pleiades'), function (s) { return 'The Pleiades are up ' + s.up('Pleiades') + '. Those stars are younger than the first dinosaurs. Hot, blue and living far too fast.'; }],
-      [sees('Orion'), function (s) { return 'Orion is up ' + s.up('Orion') + '. Thousands of years of hunting and he has caught nothing. The belt still looks good.'; }],
-      [sees('Orion'), 'Rigel is hot, blue and burning out fast. Betelgeuse is huge, red and about to blow. You have now met my first band.'],
-      [sees('Aldebaran'), 'Aldebaran looks like one of the Hyades but is not even close to them. It is just standing near a cooler group.'],
-      [sees('Capella'), 'Capella looks like one star. It is four, in two pairs. That is not a star, that is a dinner party.'],
-      [sees('Canopus'), function (s) { return 'Canopus is up ' + s.up('Canopus') + '. Second brightest star at night, and most of Europe has never met it. Their loss.'; }],
-      [sees('Southern Cross'), 'The Southern Cross is up. The smallest constellation, and it is on several national flags. Know your worth.'],
-      [sees('Alpha Centauri'), 'Alpha Centauri is up: the nearest star system, four light-years away. Finally, a neighbour who respects boundaries.'],
-      [sees('Arcturus'), 'Arcturus is up. In 1933 its light was used to switch on the Chicago World\u2019s Fair. My living room light still needs two tries.'],
-      [sees('Cygnus X-1'), function (s) { return 'Somewhere ' + s.up('Cygnus X-1') + ' is the black hole Cygnus X-1. Stephen Hawking bet against it and lost. Never bet against the X-rays.'; }],
-      [sees('Jupiter'), 'Jupiter would need about 80 times its mass to become a star. It is fine. It does not want to talk about it.'],
-      [sees('Saturn'), 'Saturn would float in water, if you could find a bath that size. It would leave a ring.'],
-      [sees('Mars'), 'Mars is up. A whole planet of rust. Somewhere out there is a very disappointed owner.'],
-      [day, 'The Sun turns four million tonnes of itself into light every second and has never once posted about it.'],
-      [day, 'Sunlight takes many thousands of years to get out of the Sun, then eight minutes to get here. It is always the paperwork.'],
-      [day, 'The Sun rings like a bell, far too low to hear. 4.6 billion years of humming, and not one neighbour has complained.'],
-      [function (s) { return s.day && !s.polar && s.noon > 40; }, function (s) { return 'The Sun peaks at ' + Math.round(s.noon) + '° here today. I peak shortly after lunch and then decline sharply.'; }],
-      [function (s) { return s.day && s.snow > .5; }, 'Snow reflects most sunlight back into space, which keeps it cold, which keeps the snow. Winter runs entirely on spite.'],
-      [function (s) { return Math.abs(s.lat) < 6; }, 'From the equator you can see every star in the sky over a year. Everyone else gets the free version.'],
-      [function (s) { return Math.abs(s.lat) < 6; }, 'Twelve hours of day, twelve of night, all year. The equator is the only place on Earth with work-life balance.'],
-      [function (s) { return s.polar === 'night'; }, 'No sunrise for weeks. I said I would do the dishes in the morning. I love it here.'],
-      [function (s) { return s.polar === 'day'; }, 'The Sun never sets here. I have had three breakfasts today and nobody can prove which was wrong.'],
-      [function (s) { return s.dark && Math.abs(s.lat) > 75; }, 'This close to the pole, hardly any star sets. They go round and round all night. It is basically a department meeting.'],
-      [function (s) { return s.season === 'Autumn'; }, 'Autumn. The trees drop everything, look spectacular doing it, and rest for months. I have questions about my own schedule.'],
-      [function (s) { return s.season === 'Spring'; }, 'Spring here. Everything is blooming and full of hope. It must be before the results come out.'],
-      [function (s) { return s.season === 'Summer'; }, 'It is summer here because Earth leans 23.4 degrees. Best posture mistake anyone ever made.'],
-      [function (s) { return s.season === 'Winter' && !s.day && !s.polar; }, 'Long winter night, brilliant stars, no feeling in my toes. Two out of three. I have accepted worse holidays.'],
-      [function (s) { return s.sunLongitude >= 270 || s.sunLongitude >= 90 && s.sunLongitude < 180; }, function (s) {
-        return 'Right now ' + (fromNorth(s) ? 'Europe is in coats and Australia is in sunscreen' : 'Australia is in coats and Europe is in sunscreen') + '. Same planet. It just refuses to sit up straight.'; }]
-    ],
-    // PhD life, academia as it is now, and people in general
-    life: [
-      [null, 'A study of 531 conference talks found that two thirds of the jokes got only a polite chuckle. So take your time. I can wait.'],
-      [null, 'Left alone for fifteen minutes with a button that gave electric shocks, many people pressed it. We now carry the button in our pockets.'],
-      [null, 'People say they want the truth. Then you show them the error bars.'],
-      [null, 'You walk into a room and forget why. Psychologists call it the doorway effect. Academics call it a career.'],
-      [null, '\u201cAny questions?\u201d is how a teacher measures the exact length of silence.'],
-      [null, 'One student asks the simple question, and thirty others quietly breathe out. That student is a public service.'],
-      [null, 'We open the fridge twice, hoping the contents have changed. In science this is called replication.'],
-      [null, 'Pressing the lift button again does nothing. Physicists know this. We press it anyway, with better notation.'],
-      [null, 'Humans can predict an eclipse a thousand years ahead, but not whether they will be on time for dinner.'],
-      [null, 'Everyone apologises for a late reply. Nobody has ever apologised for the email itself.'],
-      [null, 'A quick meeting is like a frictionless pulley. Useful in theory. Never seen in a building.'],
-      [null, 'I put \u201cwrite a list\u201d on my list, so I could cross something out. In a grant report, that is called a milestone.'],
-      [null, 'Academics have a fine work-life balance. They think about work at home and about life at work.'],
-      [null, 'The cleanest kitchen in any city belongs to someone with a chapter due tomorrow.'],
-      [null, 'Never ask a PhD student what comes next. Ask whether they have eaten.'],
-      [null, 'Free samosas are the only proven way to fill a seminar. I have seen very dignified people run.'],
-      [null, '\u201cAs per my last email\u201d is the strongest language permitted in a university.'],
-      [null, 'Nobody will remember the typo on slide twelve. Everybody will remember that you ran into lunch.'],
-      [null, 'There is no final version. There is only final_2_REAL_use_this_one.'],
-      [null, 'We compare our first draft with other people\u2019s published work. It is not a fair experiment.'],
-      [null, 'People ask me what astronomy is for. Then they show me forty photographs of a sunset.'],
-      [null, 'Most people stop asking why at about ten years old. Scientists are the ones nobody told.'],
-      [null, 'A rude review hurts for a day. A kind and correct one hurts for a week.'],
-      [null, 'A stipend is a truly scientific quantity: small, with a large uncertainty.'],
-      [null, 'You never really understand a subject until you teach it. Then you find out that you still do not.'],
-      [null, 'A machine can write an essay in four seconds. Students will still submit it at 11:59.'],
-      [null, 'In every group project one person works, one person apologises, and one is discovered during the presentation.'],
-      [null, 'We are all very busy. If you look closely, much of it is telling each other how busy we are.']
-    ],
-    talk: [
-      [null, 'He knows the brightness of four hundred stars and forgot my birthday. Twice.',
-        'I remembered it. I was using the wrong epoch.'],
-      [null, 'He asks for my honest opinion after every talk. I always clap first.',
-        'The clapping is how I know it is going to hurt.'],
-      [null, 'The dog greets everyone as if they had been away for years. Every department needs one.',
-        'He did it when I came back from the car.'],
-      [null, 'The dog can hear a biscuit packet from half a kilometre away.',
-        'That is better than the signal-to-noise I get.'],
-      [null, 'I asked whether he was tired. I was told the data were inconclusive.',
-        'I had slept for two hours. It was a small sample.'],
-      [null, 'He applied for a grant to replace this chair.',
-        'They offered half a chair and asked for a report on it.'],
-      [null, 'Peer review at this camp is simple. I taste the soup and request major revisions.',
-        'I addressed every comment. It is now a stew.'],
-      [null, 'There are forty browser tabs open on that laptop. I am not allowed to close any of them.',
-        'It is not a mess. It is a literature review.'],
-      [null, 'I asked for a compliment. I was told that I am significant at three sigma.',
-        'In my field that is practically a poem.'],
-      [null, 'Someone asked us both for career advice. We looked into the fire for quite a long time.',
-        'Then I recommended learning statistics.'],
-      [null, 'He practised a ten-minute talk on me. We missed the last bus.',
-        'You said you had no questions. I answered them anyway.'],
-      [null, 'I asked for one evening off from science. He agreed, and then asked for a control evening.',
-        'Otherwise, how would we know that it worked?'],
-      [null, 'My mother asked what an astronomer does. I said: looks up, sighs, writes it down.',
-        'That is also my abstract.'],
-      [null, 'He says that failure is just data. We have a great deal of data.',
-        'It is a beautifully sampled disaster.'],
-      [null, 'I asked what the point of it all is. He said nobody knows, and then made me tea.',
-        'It seemed like the most useful result available.'],
-      [null, 'I asked him for the time. I was given sidereal time.',
-        'It was correct. The restaurant was simply in the wrong frame.'],
-      [null, 'I asked whether the milk was still good. The answer came with a confidence interval.',
-        'And the milk was within it. Barely.'],
-      [null, 'He says we are all stardust, so whose turn it is to wash up is a philosophical question.',
-        'I stand by that. The plates are also stardust.'],
-      [null, 'I said the sky looked nice. I received a forty-minute lecture and, somehow, homework.',
-        'The homework was optional. The deadline was not.'],
-      [null, 'He packed two telescopes, nine eyepieces and no spoons.',
-        'You can stir tea with a tent peg. You cannot see Saturn with a spoon.'],
-      [null, 'Astronomers call a site seeing-limited when the air is the problem. This one is astronomer-limited.',
-        'That is fair. I will cite it.'],
-      [null, 'We named the kettle after a space telescope, because it also takes forever to launch.',
-        'It is over budget as well.'],
-      [null, 'I suggested a beach holiday. He asked about the beach\u2019s light pollution.',
-        'It was a fair question. The beach had a lighthouse.'],
-      [null, 'There is a spreadsheet for loading the car. It has an appendix.',
-        'The appendix explains the biscuits. Read it before you judge.'],
-      [null, 'He can find a galaxy from memory and cannot find the car keys.',
-        'The galaxy stays where I left it.'],
-      [null, 'I fell asleep during a story about dust. I was told it was very interesting dust.',
-        'You woke up for the best part. There was more dust.'],
-      [null, 'He waves at satellites. I laughed. Then one flared, and I waved too.',
-        'It is only polite. They are at work.']
-    ],
-    wit: [
-      [null, 'The dog was supposed to guard the food. We should have thought about conflicts of interest.'],
-      [null, 'The dog turns round three times before he lies down. It is the only sky survey he takes part in.'],
-      [null, 'The Universe has no centre and no edge. I explained this to an aunt, who asked when I am getting married.'],
-      [null, 'Nothing travels faster than light, except news in a physics department.'],
-      [null, 'Astronauts grow a few centimetres in space. I have never wanted a career change more.'],
-      [null, 'There are clouds in space full of alcohol. Astronomers insist they were looking for something else.'],
-      [null, 'Astronauts say space smells of burnt metal. So does my cooking. I could be a training facility.'],
-      [null, 'The day gets about two milliseconds longer every century. I have felt all of them on Mondays.'],
-      [null, 'Gravity is the weakest of the four forces. Kindly explain that to my suitcase.'],
-      [null, 'Physicists still argue over whether hot water can freeze faster than cold. Meanwhile, I would like my tea.'],
-      [null, 'Voyager carries greetings to aliens in 55 languages. My last text is still on one tick.'],
-      [null, 'The Space Station is the most expensive thing ever built, and its toilet has broken down. I feel better about my flat.'],
-      [null, 'Students ask if this will be in the exam. It is the Universe. It is in every exam.'],
-      [null, 'Every camping trip has two phases: this is so peaceful, and what was that noise.'],
-      [null, 'The observable Universe is 93 billion light-years across, and I still could not find parking.'],
-      [null, 'The best thing about a tent is how much it makes you love your house.'],
-      [null, 'Herschel wanted to name Uranus \u201cGeorge\u201d. We said no, and then we chose worse.'],
-      [null, 'The Royal Society could not afford to print Newton\u2019s Principia. It had spent the money on a book about fish.'],
-      [null, 'Newton once pushed a blunt needle in beside his own eye to study colour. This is why we have ethics forms.'],
-      [null, 'Teaching physics is easy. You say \u201cassume no friction\u201d and thirty people stop trusting you at once.'],
-      [null, 'I asked how long the kettle would take. I was given an order of magnitude.'],
-      [null, 'A black hole in Perseus hums 57 octaves below middle C. My neighbours complain about far less.'],
-      [null, 'Astronomers call everything heavier than helium a metal. Oxygen is a metal. Do not let them near a record shop.'],
-      [null, 'The calcium in your bones came from dying stars. So technically you are well connected.'],
-      [null, 'Entropy always increases. I am not messy, I am in agreement with the second law.'],
-      [null, 'A neutron star packs more than a Sun into the width of a city. Mumbai at rush hour is a fair approximation.'],
-      [null, 'Quantum mechanics holds up white dwarfs without any fuel at all. I need three teas and a chair.'],
-      [null, 'He talks to the telescope. It has never answered. It is his longest relationship.'],
-      [null, 'He says the telescope is nearly aligned. I have finished two novels and a biryani.'],
-      [null, 'Physicists say two objects cannot occupy the same place. They have never taken the 8:47 local.'],
-      [null, 'Pluto lost its planet status in 2006 and kept orbiting anyway. Be like Pluto.'],
-      [null, 'In theory, this chord is correct. In practice, three birds have left.']
-    ]
-  };
-
-  // A line in `talk` has an answer, which the other person gives next.
-  var answers = { him: null, her: null };
-  function talker(who, lines) {
-    var used = [], turn = 0, last = null, other = who === 'him' ? 'her' : 'him';
-    // The order mixes greetings, talk, sky, life and jokes, and repeats nothing until a group has been used up.
-    return function (state) {
-      var answer = answers[who];
-      answers.him = answers.her = null;
-      if (answer) return answer;
-      var group = turn === 0 ? 'hello' : ['talk', 'sky', 'life', 'talk', 'wit', 'sky', 'life', 'talk', 'sky', 'wit', 'life', 'hello'][(turn - 1) % 12];
-      turn++;
-      var fits = lines[group].filter(function (line) { return !line[0] || line[0](state); });
-      if (!fits.length) fits = lines[group = 'wit'];
-      var fresh = fits.filter(function (line) { return used.indexOf(line) < 0; });
-      if (!fresh.length) {
-        used = used.filter(function (line) { return lines[group].indexOf(line) < 0; });
-        fresh = fits.filter(function (line) { return line !== last; });
-        if (!fresh.length) fresh = fits;
-      }
-      last = fresh[Math.floor(Math.random() * fresh.length)];
-      used.push(last);
-      answers[other] = last[2] || null;
-      return typeof last[1] === 'function' ? last[1](state) : last[1];
-    };
-  }
-  // What they say when the visitor changes something: [who, condition, text, answer].
-  // `s.flips` counts how often it has been changed in the last minute. For a new latitude, `s.moved` is the
-  // distance in degrees, `s.north` its direction, and `s.crossed` is true if it passed the equator.
+  function dark(s) { return s.dark; }
+  function morning(s) { return s.day && s.hour < 12; }
+  function afternoon(s) { return s.day && s.hour >= 12; }
+  function chosen(s) { return s.chosen; }
+  function snowy(s) { return s.snow > .5; }
+  function fireside(s) { return s.temp < 11.5; }
+  function polarNight(s) { return s.polar === 'night'; }
+  function polarDay(s) { return s.polar === 'day'; }
   function far(s) { return Math.abs(s.lat); }
+  // About something in the sky: it has to be up, and then they can point at it
+  function sees(name, also) {
+    function condition(s) { return s.up(name) && (!also || also(s)); }
+    condition.about = name;
+    return condition;
+  }
+  // Something bright that is up there behind the blue
+  function hidden(s) { return s.day && ['Orion', 'Sirius', 'Vega', 'Antares', 'Arcturus'].find(function (name) { return s.above(name); }) || ''; }
+  hidden.about = hidden;
+  function meteor(s) { return s.dark && s.meteor; }
+  meteor.about = 'meteor';
+  // A fist at arm's length covers about ten degrees
+  function fists(lat) {
+    var halves = Math.round(lat / 5);
+    return ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][Math.floor(halves / 2)] + (halves % 2 ? ' and a half' : '') + (halves === 2 ? ' fist' : ' fists');
+  }
+
+  // A time as somebody would say it: "25 minutes", "An hour and 10 minutes"
+  function roughly(minutes) {
+    var m = 5 * Math.round(minutes / 5), h = Math.floor(m / 60);
+    return h ? (h === 1 ? 'An hour' : 'Two hours') + (m % 60 ? ' and ' + m % 60 + ' minutes' : '') : m + ' minutes';
+  }
+
+  // The tone: two astrophysicists who have known each other for years and love the sky. They get carried away,
+  // interrupt, tease and look after each other, and neither of them ever says so. No swearing, politics or religion.
+  // Stories about real people are true, and no joke is about anyone alive.
+  // He observes in visible and ultraviolet light and adores white dwarfs. She times pulsars with radio telescopes and plays the guitar.
+  var talks = {
+    // The first thing a visitor hears
+    hello: [
+      ['him', night, 'Oh, hello! Mind the tripod. It took me an hour to get it level.', 'It took ten minutes. You talked to it for the other fifty.', 'It works better when it feels appreciated. *'],
+      ['him', morning, 'Morning! Sorry, this is late for us. We’re usually asleep by now.', 'You are asleep. Your eyes are just open.', 'That’s dark adaptation. I’m saving them for tonight. *'],
+      ['him', afternoon, 'Hello! You’ve come at a bad time, I’m afraid. There’s only one star out.', 'It’s a good one, though.', 'It’s fine. It’s a bit close. *'],
+      ['him', chosen, function (s) { return 'Oh, hello. Welcome to ' + s.spot + '. You moved us, didn’t you?'; }, 'I like it here.', 'You said that about the last place.', 'I’m very easy to please. You’re the one with the tripod. *'],
+      ['him', function (s) { return s.ocean; }, 'Hello! You’re exactly on the other side of the Earth from Mumbai.', 'Which is the middle of the Pacific Ocean.', 'Not so loud. The tent doesn’t know. *'],
+      ['him', snowy, 'Hello! Come in by the fire. Bring your hands.', 'Ignore him. He’s about ninety percent scarf.', 'And ten percent tea. We’ve measured. *'],
+      ['him', null, 'Hi! Quick question, and there’s no wrong answer. Favourite star?', 'There is a wrong answer. He’ll go quiet and then send you a paper.', 'One paper. With a very readable introduction. *'],
+      ['him', null, 'Hello! Before you ask, it’s astronomy. Not astrology.', 'Somebody asked him for a horoscope once. He gave them a table of planet positions.', 'To six decimal places! It was far more accurate. *'],
+      ['her', night, 'Hi! Grab a blanket. He’s about to point at something.', 'I wasn’t going to… okay, but look at that. ^', 'There it is. New record. *'],
+      ['her', morning, 'Good morning! There’s tea. There’s also toast, but it’s had a journey.', 'I got distracted. It’s mostly carbon now.', 'Small, dense, full of carbon and slowly going cold. You study those.', '…Give me the toast. *'],
+      ['her', function (s) { return afternoon(s) && !s.polar; }, 'Hello! Pull up a chair. He’s waiting for it to get dark.', 'I’m enjoying the afternoon.', 'You’ve looked at your watch nine times.', 'It’s a very nice watch. *'],
+      ['her', chosen, function (s) { return 'Welcome to ' + s.spot + '! No luggage, no passport, no middle seat.'; }, 'And not one gram of carbon.', 'This is how all conferences should work. *'],
+      ['her', function (s) { return s.opposite; }, 'Hello! It’s the opposite time of day at home. My body has questions.', 'Your body had questions before we left.', 'It had one question. It was about lunch. *'],
+      ['her', snowy, 'Hello! Don’t mind the snow. We’ve decided it’s character building.', 'You decided. I was asleep.', 'You were building character. *'],
+      ['her', null, 'Oh, nice, somebody new! Quick, ask him about white dwarfs.', 'You don’t have to do that.', 'Look at his face, though.', '…I’ve got a short version. *'],
+      ['her', null, 'Hello! We do stars, tea, and arguments about units.', 'They’re not arguments. She’s wrong in metres and I’m right in parsecs.', 'A parsec’s a silly thing to be right in. *']
+    ],
+    // The sky the visitor is looking at
+    sky: [
+      // Stars
+      ['him', sees('Sirius'), 'See Sirius? Brightest star in the night sky. Now ignore it. >', 'It’s got a white dwarf, hasn’t it?', 'It’s got a white dwarf! A whole Sun, squashed smaller than the Earth.', 'You’re the only person who looks at Sirius and cheers for the other one. *'],
+      ['her', sees('Sirius'), function (s) { return 'That light left Sirius in ' + Math.floor(s.year - 8.6) + '. >'; }, function (s) { return 'What were we doing in ' + Math.floor(s.year - 8.6) + '?'; }, 'I was telling you to bring a spare battery.', 'And it’s only just got here.', 'The light has. I’m still waiting for the battery. *'],
+      ['her', sees('Sirius'), 'That’s the Dog Star. And there’s the dog, fast asleep underneath it. >', 'He doesn’t know it’s the Dog Star.', 'You don’t know that he doesn’t know.', '…That’s fair. I’ve no data on that. *'],
+      ['him', sees('Procyon'), 'Over there’s the Little Dog. Canis Minor. >', 'That’s two stars.', 'It’s a small dog.', 'That isn’t a dog. That’s a stick.', 'Ours would still bring it back. *'],
+      ['him', sees('40 Eridani'), 'That faint one’s got the first white dwarf anybody ever noticed. >', 'What did they make of it?', 'That it couldn’t be right. Hot, white, and far too faint.', 'So it went under “check the equipment”.', 'All the best things do. *'],
+      ['him', sees('Algol'), 'That’s Algol. Two stars, and the small one looks older than the big one. >', 'Big stars age faster, though. So that’s backwards.', 'Right! Because it used to be the big one. It’s been handing its mass over for ages.', 'So one got old and the other got bigger.', 'It’s called the Algol paradox.', 'It’s called having children. *'],
+      ['her', sees('Algol'), 'Every 2.87 days that star dims for a few hours, and then it comes back. >', 'That’s one star going in front of the other.', 'It’s the slowest drummer I’ve ever loved.', 'And it’s never dropped a beat. *'],
+      ['her', sees('Betelgeuse'), 'Has it gone yet?', 'Betelgeuse? No. Still there. >', 'You’d tell me, wouldn’t you?', 'You’d see it in broad daylight. You wouldn’t need me.', 'I’d still want you to tell me.', 'I’d call you first.'],
+      ['him', sees('Betelgeuse'), 'If Betelgeuse had already gone off, we wouldn’t know for centuries. >', 'Has it?', 'Almost certainly not. It’s probably got a hundred thousand years.', 'Then why d’you check it every single night?', 'Because of the “almost”. *'],
+      ['her', sees('Betelgeuse'), 'If you put Betelgeuse where the Sun is, we’d be inside it. >', 'Well inside. But it’s so puffed up that most of it’s thinner than air.', 'So it’s enormous, it’s red, and it’s mostly nothing.', 'I’ve been to talks like that. *'],
+      ['him', sees('Orion'), 'You know Orion isn’t really a thing? Those stars are nowhere near each other. >', 'Don’t ruin Orion.', 'I’m not! I’m saying they only line up from here.', 'So it only works from where we’re standing.', 'Only from here.', 'Then we’ve got very good seats.'],
+      ['her', sees('Orion Nebula'), 'See the fuzzy bit by Orion’s belt? Stars are being born in there. Right now. >', 'Thirteen hundred years ago.', 'I know.', 'Sorry.', '…Are they all right?', 'They’re doing really well. *'],
+      ['him', sees('Pleiades'), 'How many can you count? >', 'In the Pleiades? Six. You?', 'Six. Everybody gets six.', 'And we all just agreed to call them the Seven Sisters.', 'For thousands of years. Nobody wanted to be the one to bring it up. *'],
+      ['her', sees('Pleiades', function (s) { return s.year < 2032; }), 'That light left the Pleiades in about 1582. >', 'That’s the year they dropped ten days from the calendar.', 'People went to bed on the fourth and woke up on the fifteenth.', 'I’d have missed so many deadlines.', 'You’d have missed them anyway. You’d just have had a reason. *'],
+      ['her', sees('Aldebaran'), 'That orange one looks like part of the cluster. It isn’t. >', 'Aldebaran. It’s less than half as far away. It just wandered into the photo.', 'Every group photo has one.', 'Usually it’s me.', 'It’s always you. *'],
+      ['her', sees('Capella'), 'That looks like one star. Guess how many it is. >', 'Four. Two pairs.', 'You could’ve let me have that.', '…Is it two?', 'It’s four!', 'No! Really? *'],
+      ['her', sees('Canopus'), 'Second brightest star at night, and most of Europe’s never seen it. >', 'Spacecraft use it to work out which way they’re facing.', 'So it gives directions to robots, and nobody’s written it a song.', 'Are you writing it a song?', 'I’ve got the first line.'],
+      ['him', sees('Southern Cross'), 'That’s the smallest constellation in the whole sky. >', 'And it’s on five national flags.', 'Hydra’s the biggest, and it isn’t on any.', 'Nobody can draw Hydra. *'],
+      ['her', sees('Alpha Centauri'), 'There’s our nearest neighbour. Four light-years. >', 'Voyager would need over seventy thousand years to get that far.', 'And you moan about popping round to your aunt’s.', 'My aunt asks harder questions. *'],
+      ['him', sees('Omega Centauri'), 'That smudge is ten million stars. >', 'Isn’t it meant to be what’s left of a galaxy we ate?', 'Probably. The Milky Way had the rest and left the middle.', 'Like an apple core.', '…I’m never going to un-see that. *'],
+      ['her', sees('Large Magellanic Cloud'), 'In 1987 a star blew up in that little cloud, and the neutrinos got here before the light did. >', 'They walk straight out. The light has to wait for the blast to reach the surface.', 'So after a hundred and sixty thousand years…', '…they won by about three hours.', 'Best photo finish ever. *'],
+      ['him', function (s) { return !s.day && s.lat < -15; }, 'Up north you get heroes, lions and a dragon. Know what’s down here?', 'Go on.', 'An air pump, a furnace, a clock and a set square.', 'That isn’t mythology. That’s an equipment list.', 'An astronomer named them. Honestly, I’d have done the same. *'],
+      ['him', sees('Vega'), 'That’s the first star anyone ever photographed. 1850. >', 'How did it come out?', 'As a dot.', 'So nothing’s changed.', 'It was a very good dot. *'],
+      ['her', sees('Vega'), 'Vega gets to be the Pole Star one day. In about twelve thousand years. >', 'The Earth’s axis wobbles. Polaris is only filling in.', 'Does Polaris know?', 'I think it suspects. *'],
+      ['him', sees('Polaris', function (s) { return s.lat >= 13 && s.lat < 75; }), 'Want our latitude? No phone. Hold out your fist.', 'Is this maths or a fight?', function (s) { return 'A fist’s about ten degrees. Polaris is ' + fists(s.lat) + ' up, so we’re about ' + 5 * Math.round(s.lat / 5) + ' degrees north. >'; }, function (s) { return 'And the phone says ' + s.lat.toFixed(1) + '.'; }, 'The phone needed satellites. I needed a hand. *'],
+      ['her', sees('Polaris'), 'Everyone thinks the Pole Star’s the brightest. >', 'It’s about the forty-eighth.', 'It just stands in the right place and never moves.', 'That’s how you get tenure. *'],
+      ['her', sees('Mizar'), 'At weddings back home they point out those two. Vashistha and Arundhati. >', 'Mizar and Alcor. There are six stars in there, actually. A four and a two.', 'So it isn’t a couple.', 'No.', 'It’s a joint family. *'],
+      ['her', sees('Big Dipper'), 'Those are the Saptarishi. The seven sages. >', 'Or a saucepan.', 'Or a plough, or a wagon, or a bear with a ridiculous tail.', 'Seven stars, and nobody’s ever agreed on anything.', 'So it’s a committee. *'],
+      ['him', sees('Arcturus'), 'In 1933 they used the light from Arcturus to switch on the World’s Fair. >', 'A star turned the lights on?', 'A telescope caught it, a photocell made a current, and Chicago lit up.', 'That’s the most romantic light switch I’ve ever heard of. *'],
+      ['her', sees('Arcturus'), 'Arcturus is only passing through. In 150,000 years you won’t even be able to see it. >', 'It’s about as close as it ever gets right now.', 'So this is the good bit.', 'This is exactly the good bit. ^'],
+      ['him', sees('Spica'), 'Spica’s two stars, so close that they pull each other egg-shaped. >', 'Round and round, every four days.', 'They’ll never be properly round again.', 'I’ve had lunches like that. *'],
+      ['him', sees('Antares'), '“Antares” means “rival of Mars”. >', 'Antares would swallow Mars. The whole orbit.', 'So it’s not much of a rivalry.', 'Has anyone told Mars?', 'We keep sending robots. None of them wants to bring it up. *'],
+      ['her', sees('Galactic centre'), 'There’s a black hole down there as heavy as four million Suns. Who took its picture? >', '…Radio telescopes.', 'Sorry, it’s windy. Who?', 'Radio telescopes. Eight of them. Working together. It was very impressive.', 'Thank you. I just like hearing it. *'],
+      ['him', sees('Galactic centre'), 'There’s a cloud near the middle of the galaxy with the stuff that makes raspberries taste of raspberries. >', 'Ethyl formate. It smells of rum, too.', 'So the centre of the galaxy is…', 'Dessert.', 'And we’re out here in the suburbs with half a packet of biscuits. *'],
+      ['her', sees('Galactic centre'), 'The first person to hear that was only trying to find out why phone calls hissed. >', 'Jansky, in the thirties. He ruled out everything on Earth.', 'And it was the middle of the Milky Way. On the phone.', 'What did the phone company say?', '“Lovely, thanks.” And they gave him another job. *'],
+      ['him', sees('Cygnus X-1'), 'There’s a black hole up there. Hawking bet that it wasn’t one. >', 'He bet against black holes?', 'As insurance. If they didn’t exist, he’d wasted years, but at least he’d win the bet.', 'That’s the most scientist thing I’ve ever heard.', 'He was delighted to lose. *'],
+      ['her', sees('Andromeda'), 'That smudge is about the furthest thing you can see with just your eyes. >', 'Two and a half million light-years. That light’s older than our whole species.', 'And it came all this way and landed in your eye.', 'After a trip like that, the least I can do is look up. ^'],
+      ['him', sees('Andromeda'), 'They’ve redone the sums on Andromeda. It might miss us. >', 'I thought we were definitely colliding!', 'It’s about fifty-fifty now. Some time in the next ten billion years.', 'So the fate of two galaxies is a coin toss. I’ll pencil it in. *'],
+      ['her', sees('Hercules cluster'), 'In 1974 we sent a message to a cluster up there in Hercules. >', 'When does it arrive?', 'In about 25,000 years.', 'And if they answer?', 'Another 25,000.', 'And I thought journals were slow. *'],
+      ['him', sees('Libra'), 'That one’s called Zubenelgenubi. >', 'Bless you.', 'It means “the southern claw”. Libra used to be part of the scorpion.', 'So the scales are stolen property.', 'And the scorpion’s right behind them. *'],
+      ['her', sees('Fomalhaut'), 'There’s nothing bright near Fomalhaut, so they call it the lonely star. >', 'It’s got two companions, actually. One of them’s two and a half light-years out.', 'So it isn’t lonely. It’s just bad at answering messages.', '…Is this about my phone? *'],
+      ['him', sees('Regulus'), 'Regulus spins so fast it’s squashed. Once round every sixteen hours. >', 'The Sun takes nearly a month.', 'Something spun it up. Something small, that gave it most of its mass.', '…It’s a white dwarf, isn’t it?', 'It’s nearly a white dwarf! Give it time!', 'You were so calm about it this time. *'],
+      ['him', sees('Crab Nebula'), 'In 1054 a star blew up over there. You could see it in the daytime for three weeks. >', 'Chinese astronomers called it a guest star.', 'It turned up without warning, it was very bright, it stayed for ages…', '…and it left a mess that’s still there.', 'So, exactly like a guest. *'],
+      ['her', sees('Crab Nebula'), 'There’s a pulsar over there in the Crab Nebula, doing thirty turns a second. >', 'What note is that?', 'A very low B flat. Nearly the bottom of a piano.', 'So an exploded star’s up there spinning in B flat.', 'I’d go and see that band. *'],
+      // The Moon
+      ['her', sees('Moon', function (s) { return !s.day && s.moonLit > .5; }), 'You’re doing the sigh.', 'It isn’t a sigh. It’s a background measurement.', 'It’s the Moon! It’s gorgeous! >', 'It’s scattered light across half my sky.', 'And it’s gorgeous.', '…It’s a bit gorgeous. ^'],
+      ['her', sees('Moon', function (s) { return s.sunAlt < 4 && s.moonAlt < 14 && s.moonLit > .6; }), 'Look at the size of that Moon! >', 'It’s the same size as always. You can cover it with your little finger.', 'Let me have this.', '…It’s enormous.', 'Thank you. *'],
+      ['her', sees('Moon', function (s) { return !s.day && s.moonLit > .25; }), 'The Moon’s about as dark as an old road, you know. >', 'It only reflects about twelve percent.', 'And look at it.', 'It’s amazing what a bit of light does.', 'That’s all any of us need, really. Decent lighting. *'],
+      ['him', sees('Moon', function (s) { return !s.day && s.moonLit < .3; }), 'See the dark part of the Moon, glowing a little? That’s our light. >', 'So we’re lighting up the Moon?', 'Right now, yes. Oceans, clouds, all of it.', 'I feel oddly proud.', 'Everyone does. Nobody admits it.'],
+      ['him', sees('Moon', night), 'There are mirrors up there. We bounce lasers off them. >', 'And?', 'It’s moving away. Nearly four centimetres a year.', 'Did we do something?', 'Tides.', 'It’s always tides. *'],
+      ['her', sees('Moon'), 'One of the Apollo astronauts got hay fever on the Moon. >', 'There aren’t any plants on the Moon.', 'It was the dust. It smells like gunpowder and gets into everything.', 'So he went nearly four hundred thousand kilometres from the nearest flower…', '…and sneezed. *'],
+      ['him', sees('Moon', day), 'Somebody wrote to ask me why the Moon’s out in the daytime. >', 'What did you tell them?', 'That it’s allowed.', 'That’s your whole answer?', 'And a diagram. And then a second diagram. *'],
+      ['him', sees('Moon', function (s) { return !s.day && s.moonLit > .97; }), 'Full Moon. So the Sun’s exactly behind us, on the other side of the Earth. >', 'Is that meant to be comforting?', 'It means everything’s where it should be.', 'Except the galaxies you wanted to look at.', 'Except the galaxies. *'],
+      ['her', sees('Moon'), 'You could fit every other planet between here and the Moon. >', 'On a good day. It has to be near its furthest.', 'Jupiter, Saturn, all of them, in a row.', 'The tides would be unbelievable.', 'Can I have one fact without the consequences? *'],
+      // The planets
+      ['him', sees('Jupiter'), 'A few dots in a row next to Jupiter. That’s all Galileo saw. >', 'And the next night they’d moved.', 'And suddenly not everything went round the Earth.', 'The whole Universe got rearranged because somebody looked twice.', 'That’s the whole job. Looking twice.'],
+      ['her', sees('Jupiter'), 'In 1955 somebody picked up a strange radio noise and blamed a farmhand driving home from a date.', 'Was it the farmhand?', 'It was Jupiter. >', 'To be fair, they both rumble. *'],
+      ['her', sees('Jupiter'), 'People call Jupiter a failed star. >', 'It’d need about eighty times the mass. It never even applied.', 'It’s not a failed star. It’s a wildly successful planet.', 'Would you write my next reference? *'],
+      ['her', sees('Saturn'), 'You know what everyone says the first time they see Saturn? >', '“Is that real?”', 'And then they go very quiet, and then they ask for another look.', '…Do you want another look?', 'I thought you’d never ask.'],
+      ['him', sees('Saturn'), 'Saturn’s rings would reach most of the way to the Moon. And they’re about ten metres thick. >', 'Ten metres?', 'Make them as thin as paper, and the page is nearly three kilometres wide.', 'So that’s the flattest thing in the Solar System.', 'After this camping mat. *'],
+      ['her', sees('Mars'), 'Sunsets on Mars are blue, you know. >', 'Red days and blue sunsets. It’s our sky backwards.', 'And the only ones who’ve ever seen one are robots.', 'They sent pictures.', 'Of course they did. Nobody can resist photographing a sunset. *'],
+      ['him', sees('Mars'), 'One of the rovers up there once hummed “Happy Birthday” to itself. >', 'On its own?', 'On its own. First song ever played on another planet.', 'Right. This next one’s for the rover.'],
+      ['him', sees('Venus'), 'Venus goes round the Sun quicker than it turns once on its axis. >', 'So it has a birthday before it’s even turned round.', 'And it spins backwards.', 'So it’s slow, it’s going the wrong way, and it’s still the brightest planet in the sky.', 'I’ve worked with people like that. *'],
+      ['her', sees('Venus'), 'For ages people thought the morning star and the evening star were two different things. >', 'And it was Venus both times.', 'Nobody had ever seen them at the same party.', 'That should’ve been a clue. *'],
+      ['her', sees('Venus', function (s) { return s.sunAlt > -10 && s.hour >= 12; }), 'First star! I get to make a wish. >', 'That’s Venus.', 'I’ve already wished.', '…I’ll allow it. With minor corrections. *'],
+      // Any night
+      ['him', dark, 'Who’s got a phone on? My eyes had just adjusted!', 'I’m looking up the thing you’re pointing at.', 'The thing’s right there! ^', 'There’s a much better picture of it on here.', 'I’m going to need another twenty minutes. And an apology. *'],
+      ['him', dark, 'To see something really faint, don’t look straight at it. Look just to the side. ^', 'That’s how I deal with my email.', 'Does that work?', 'For the faint ones. The angry ones are still visible. *'],
+      ['him', dark, 'Why’s the sky dark at night?', 'Because the Sun’s gone down. Is this a trap?', 'If the Universe went on for ever and always had, you’d see a star in every single direction.', 'So the whole sky would be bright.', 'But it’s dark. So there was a beginning.', 'And you can see that from a field. With no telescope. ^'],
+      ['him', meteor, 'Oh! Did you see that? ^', 'See what?', 'Meteor! Right across! Huge!', 'Where?', 'Gone.', 'Three hours I’ve been out here, and I blinked. *'],
+      ['her', meteor, 'There! Did you see that one? ^', 'I was at the eyepiece.', 'It was the best one of the night.', 'You say that every time I’m at the eyepiece.', 'And every time it’s true. *'],
+      ['him', dark, 'We’re inside the galaxy, so nobody’s ever seen it from the outside. ^', 'So every picture of it I’ve ever seen is a drawing?', 'Every single one.', 'Somebody should go out there and take a photo.', 'It’d take a hundred thousand years to get the picture back.', 'Then everyone had better have their eyes open. *'],
+      ['him', dark, 'From the middle of a city you’d see about twenty of these. ^', 'And the other four thousand?', 'Behind the street lights.', 'So we switched off the whole Universe to light up a car park. *'],
+      ['him', night, 'Oh, that’s new. That wasn’t there last night. It’s a pair! One red, one green. ^', 'It’s got its landing gear down.', '…A very close binary.', 'With a drinks trolley. *'],
+      ['him', night, 'Nothing. Completely black. I think I’ve found a void.', 'Is the cap on?', 'There’s a famous one in Boötes. They’re real, voids.', 'Is the cap on?', '…I’ve found the cap. *'],
+      ['him', function (s) { return s.dark && !s.moonUp; }, 'No Moon. No clouds.', 'Say it.', 'If I say it, something’ll happen.', 'Say it.', '…It’s a good night.', 'It’s a really good night. ^'],
+      ['him', night, 'What’s that you’re playing?', 'Nothing. I’m just seeing what goes with the sky.', 'And?', 'It wants something slow.', '…Don’t stop. ^'],
+      ['him', night, 'Got it! It’s right in the middle. Quick, before it drifts.', 'You haven’t looked yet.', 'I’ll go after you.', 'It drifts out in a minute!', 'So look quickly.'],
+      ['him', function (s) { return s.dark && s.shower; }, function (s) { return 'We’re flying through an old dust trail this week. The ' + s.shower + '. ^'; }, 'So the shooting stars are basically crumbs.', 'Very old, very fast crumbs.', 'Best crumbs in the Solar System. *'],
+      ['her', dark, 'How many stars can you actually see, do you think? ^', 'About nine thousand, in the whole sky.', 'That’s all?', 'And half of those are below the horizon.', 'So the rest are under my feet.', 'Somebody else has got those.'],
+      ['her', dark, 'Most shooting stars are about the size of a grain of sand.', 'Hitting the air at up to seventy kilometres a second.', 'So people are out there making wishes on grit.', 'Did you ever make one?', 'Obviously I made one. *'],
+      ['her', night, 'What’s that wispy thing? Is that a nebula? ^', 'Oh, that’s lovely. Look at the structure.', 'It’s moving.', '…It’s a cloud.', 'You’d got your notebook out. *'],
+      ['her', night, 'The stars aren’t really twinkling. That’s just our air wobbling. ^', 'It flies dead straight for centuries and gets ruined in the last ten kilometres.', 'That’s you, carrying tea.', 'Every time. One metre from the table. *'],
+      ['her', function (s) { return !s.day && s.temp < 6; }, 'My toes are at three kelvin.', 'That’s the temperature of deep space.', 'I know what I said.', '…Do you want my spare socks?', 'I’m already wearing your spare socks. *'],
+      ['her', function (s) { return !s.day && s.hour < 4 && !s.polar; }, 'We should sleep.', 'We should.', '…What’s that one? ^', 'Which one? Oh, that’s a good one. Come here.'],
+      ['her', night, 'That’s the Kettle. Those three are the spout. ^', 'You can’t just make up a constellation.', 'Somebody made up all of them.', '…What’s that one, then?', 'The Dog, Waiting For Something.', 'I’m writing that down. *'],
+      ['her', dark, 'It’s not one picture, is it? Everything up there’s a different age. ^', 'Eight years ago. Four hundred years ago. Two million years ago.', 'It’s a family album where nobody’s the right age.', 'And the baby pictures are right at the back.'],
+      ['her', night, 'That bright one that went over last night was the Space Station.', 'There are people in that dot.', 'I waved.', 'They’re doing nearly twenty-eight thousand kilometres an hour.', 'So I waved quickly. *'],
+      ['her', night, 'You said ten more minutes.', 'It’s been ten minutes.', 'It’s been an hour and a half.', '…Ten more minutes?', 'Ten more minutes. Budge up. *'],
+      ['him', function (s) { return !s.day && !s.polar && s.hour < 9 && s.sunAlt > -12; }, 'The birds have started.', 'That’s the end, then.', 'There’s still twenty minutes of dark in the west.', '…You’re going to chase it, aren’t you?', 'I’ve already got my shoes on. *'],
+      // Seasons and latitudes
+      ['him', fireside, 'A fire’s just sunlight coming back out, you know. The tree saved it.', 'How old’s this one?', 'Forty rings. So that’s forty summers.', 'Forty summers, keeping us warm.', '…I was going to say chemical potential energy.', 'I know you were. *'],
+      ['her', fireside, 'Not too hot, not too cold. We’re in the habitable zone.', 'You mean the distance from the fire.', 'Any closer and your boots melt.', 'That was one boot. *'],
+      ['her', function (s) { return far(s) < 6; }, 'From the equator you can see every star there is, if you wait a year.', 'Everyone else gets the edited version.', 'I packed for a weekend.', '…So, a year. *'],
+      ['him', function (s) { return s.dark && far(s) > 80; }, 'Hardly anything rises up here, and hardly anything sets. They just go round and round. ^', 'All night?', 'All winter.', 'That’s either very peaceful or very annoying.', 'Depends how long you’ve been here. *'],
+      ['him', polarNight, function (s) { return 'The Sun isn’t coming back until ' + s.polarEnd + '.'; }, 'You’re smiling.', 'It’s one very, very long observing run.', 'And when are you planning to sleep?', function (s) { return s.polarEnd + '. *'; }],
+      ['her', function (s) { return s.polar === 'night' && s.dark && s.hour > 5 && s.hour < 12; }, 'Is it morning yet?', 'It’s been morning for hours.', 'It’s pitch dark!', 'It’s a very subtle morning. *'],
+      ['her', polarDay, function (s) { return 'You do know it won’t get dark here until ' + s.polarEnd + '?'; }, 'I know that now.', 'You brought three telescopes.', 'I’ve had some excellent views of the Sun. With a filter. *'],
+      ['him', polarDay, 'I’ve worked it out. The Sun isn’t setting. It’s circling.', 'Like a shark.', '…I was calmer before you said that. *'],
+      ['her', function (s) { return s.dark && far(s) > 60 && far(s) < 76; }, 'Come on, Sun. One little eruption. I want an aurora. ^', 'You’re asking it to throw a billion tonnes of plasma at us.', 'Nicely. *'],
+      ['him', function (s) { return !s.day && s.midnight > -17 && s.sunAlt < -6 && s.sunAlt > -12; }, 'It never gets properly dark here this time of year.', 'It’s beautiful.', 'It’s nautical twilight.', 'You say that like it’s a medical condition. *'],
+      ['her', function (s) { return s.temp < 12 && s.lat > 0 && s.sunLongitude > 271 && s.sunLongitude < 298; }, 'It’s freezing, and we’re nearly at our closest to the Sun all year.', 'Five million kilometres closer than in July.', 'It doesn’t feel like it’s making an effort.', 'It’s the angle. It’s always the angle. *'],
+      ['him', function (s) { return s.sunLongitude > 271 && s.sunLongitude < 298; }, 'The horoscopes say the Sun’s in Capricorn. It’s in Sagittarius.', 'So they’re out of date.', 'By about two thousand years. The sky moved, and nobody told the newspapers.', 'So I’ve been reading the wrong one?', 'You’ve been reading them?', '…For research. *'],
+      // By day
+      ['him', day, 'There’s a perfectly good sky up there and I can’t see any of it. ^', 'You can see the Sun.', 'It’s just standing in front of everything.', 'It’s keeping you alive.', 'It could do that a bit further to the left. *'],
+      ['him', hidden, function (s) { var name = hidden(s); return name + (/s$/.test(name) ? ' is' : '’s') + ' up, you know. ' + s.above(name).replace('in the', 'In the') + '. Right behind all that blue. >'; }, 'You’re pointing at nothing.', function (s) { return 'I’m pointing at ' + hidden(s) + '. >'; }, 'You look like a man hailing a taxi. *'],
+      ['him', day, 'Per cubic metre, the middle of the Sun makes about as much heat as a compost heap.', 'That can’t be right.', 'It’s just a very, very big compost heap.', 'So litre for litre, I’m beating the Sun.', 'About five times over.', 'I’m having that printed on a mug. *'],
+      ['him', sees('Sun'), 'That’ll be a white dwarf one day, you know. >', 'The Sun? When?', 'Seven or eight billion years.', 'And you’ve already got that look on your face.', 'I’m just saying. It’s going to be lovely. *'],
+      ['him', day, 'We found helium in the Sun before anyone found it on Earth.', '1868. There was an eclipse, and they were watching it from Guntur.', 'It took another twenty-seven years to find any down here.', 'And now we put it in balloons.', 'We really should be more impressed at birthday parties. *'],
+      ['him', day, 'There’s a sundial in Jaipur so big that you can watch the shadow move.', 'How fast does it go?', 'About a hand’s width a minute.', 'And how long did you stand there?', '…About two metres. *'],
+      ['him', function (s) { return s.sunAlt > 8 && s.sunAlt < 80; }, function (s) { return 'Your shadow should be ' + (1 / Math.tan(s.sunAlt * Math.PI / 180)).toFixed(1) + ' times your height right now.'; }, 'Did you measure my shadow?', function (s) { return 'I worked it out. The Sun’s ' + Math.round(s.sunAlt) + '° up.'; }, 'A normal person would just say “nice weather”.', function (s) { return 'It’s nice weather. One over the tangent of ' + Math.round(s.sunAlt) + '. *'; }],
+      ['him', day, 'The Sun’s light peaks in green, and nobody ever believes me.', 'So why doesn’t it look green?', 'Because it sends all the other colours as well.', 'So green’s its favourite, and it’s just being polite.', '…I’m teaching it like that from now on. *'],
+      ['him', day, 'The Sun’s four hundred times wider than the Moon, and four hundred times further away.', 'So they look exactly the same size.', 'It’s a complete coincidence. And it won’t last. The Moon’s drifting off.', 'So we’re here for the bit where it works.', 'Right place, right time.'],
+      ['him', function (s) { return s.time < Date.UTC(2027, 7, 2); }, 'There’s a total eclipse in August 2027. Over six minutes of it, if you’re in Egypt.', 'You’ve been talking about that for years.', 'I’ve booked.', 'You’ve booked?', 'Two seats. You’d have sulked. *'],
+      ['him', day, 'One sunspot can be bigger than the whole Earth.', 'And it only looks dark because everything round it’s brighter.', 'On its own at night, it’d be about as bright as the full Moon.', 'I’m telling that to every student who thinks they’re the slow one.'],
+      ['him', day, 'The surface of the Sun’s boiling. Every bubble’s bigger than Maharashtra.', 'How long does a bubble last?', 'About ten minutes.', 'So it’s a four-and-a-half-billion-year-old kettle.', 'And still no tea. *'],
+      ['him', sees('Sun'), 'The Sun’s surface is about 5,500 degrees. The thin stuff above it’s over a million.', 'So it gets hotter as you walk away from the fire?', 'And after eighty years, nobody can fully explain it.', 'It’s the nearest star we’ve got!', 'I know! It’s right there! >*'],
+      ['him', function (s) { return s.day && s.hour < 11 && !s.polar; }, 'I’ve just had breakfast. Or dinner. I’ve lost the thread.', 'Observers call it night lunch.', 'That’s the one at midnight.', 'So what’s the one at seven in the morning?', 'Regret. *'],
+      ['her', day, 'You know my telescope’s working right now.', 'Don’t.', 'Broad daylight. Straight through the clouds. In the rain, if it likes.', 'Please don’t.', 'How’s yours?', '…It’s resting. *'],
+      ['her', day, 'If the Sun went out, we wouldn’t know for eight minutes.', 'Eight minutes and twenty seconds.', 'What would you do with them?', 'Nothing. I wouldn’t know.', 'You’d spend them correcting me about the twenty seconds. *'],
+      ['her', day, 'This sunlight spent thousands of years getting out of the Sun, and then eight minutes getting here.', 'It keeps bumping into things on the way out.', 'That’s me leaving a party.', 'You once said goodbye to the same dog three times.', 'He was upset! *'],
+      ['her', day, 'A little girl asked me why the sky’s blue. ^', 'And you said blue light scatters more.', 'And she said, “Then why isn’t it violet?”', '…What did you say?', 'I asked if she was looking for a PhD position. *'],
+      ['her', function (s) { return s.minutesLeft > 5 && s.minutesLeft < 150; }, function (s) { return roughly(s.minutesLeft) + ' till sunset.'; }, 'I know.', 'You’ve set an alarm, haven’t you?', 'Three.', 'What are the other two for?', 'Nautical twilight and astronomical twilight. *'],
+      ['her', sees('Sun'), 'The Sun isn’t yellow, you know. It’s white. >', 'Every child in the world draws it yellow.', 'Every child draws it with a smile, too.', 'That part I can’t rule out. *'],
+      ['her', day, 'The Sun’s humming, you know. One note every five minutes.', 'How far down is that on the guitar?', 'Nearly fifteen octaves below the bottom string.', 'Could you play it?', 'I’d need a guitar seventeen kilometres long.', 'We’d never get it in the car. *'],
+      ['her', day, 'If you photograph the Sun at the same time every day for a year, it draws a figure of eight.', 'That’s the tilt and the orbit together.', 'The astronomy isn’t the hard part.', 'It’s being anywhere at the same time every day. *'],
+      ['her', sees('Sun'), 'Every second, the Sun turns four million tonnes of itself into light. >', 'And it’s done that for four and a half billion years.', 'And it’s never mentioned it once.', 'You mentioned it when you gave up sugar for a day.', 'It was a very long day. *'],
+      ['her', day, 'No two people ever see the same rainbow.', 'Different drops, different eyes. Always at forty-two degrees.', 'So every one I’ve ever seen was just for me.', 'Technically, yes.', 'You could’ve stopped before “technically”. *'],
+      ['her', function (s) { return s.day && s.temp > 18; }, 'Shade’s just a very small night.', 'That’s… actually correct.', 'The real one’s the same thing. It’s only the Earth’s shadow.', 'So I do all my best work in the shade.', 'Under the biggest parasol there is. *']
+    ],
+    // Physics and astronomy, day or night
+    physics: [
+      // Her pulsars and his white dwarfs
+      ['her', null, 'A sugar cube of neutron star weighs about as much as every person on Earth.', 'All of us? In one cube?', 'All of us.', '…Just milk for me, thanks. *'],
+      ['her', null, 'When a pulsar gets old, it slows down. Then sometimes it finds a partner and spins right back up.', 'By stealing the partner’s gas.', 'We call it recycling.', 'And what’s left of the partner?', '…A white dwarf.', 'So that’s who’s been eating my white dwarfs. *'],
+      ['him', null, 'Some of my white dwarfs are so light that the Universe isn’t old enough to have made them.', 'But there they are.', 'A star can’t get that small on its own. It needs a partner to take the outside off.', 'So every one of them had help.', 'Every single one.', 'That’s the nicest thing you’ve ever said about mass transfer. *'],
+      ['her', null, 'There’s a pulsar that does 84 beats a minute. You could walk in time to it.', 'How steady is it?', 'Millions of years, and it’s never sped up for the chorus.', 'You speed up for the chorus.', 'That’s not an error. That’s feeling. *'],
+      ['him', null, 'What’s the fastest pulsar you’ve got?', '716 turns a second. The size of a city, spinning faster than a blender.', 'And what note’s that?', 'Somewhere between F and F sharp.', 'So it’s out of tune.', 'You go and tell it. *'],
+      ['her', null, 'I can tell you when this pulsar’s going to tick, a year from now, to a millionth of a second.', 'That’s better than the trains.', 'It’s better than you.', 'The pulsar doesn’t have to find parking. *'],
+      ['her', null, 'The first pulsar they ever found got the nickname LGM-1.', 'Little Green Men.', 'As a joke. Mostly.', 'And what was it really?', 'A dead star the size of a city, ticking. Which is somehow stranger. *'],
+      ['him', null, 'The first planets anyone found around another star were going round a dead one.', 'A pulsar! One of mine!', 'Nobody had thought of looking there.', 'That’s always where my keys are, too. *'],
+      ['her', null, 'We’re using pulsars as clocks, to feel gravitational waves go past.', 'How long does one wave take?', 'Ten years. Maybe twenty.', 'One wave?', 'And you get bored waiting for the kettle. *'],
+      ['her', null, 'How much would a teaspoon of your white dwarf weigh?', 'About five tonnes.', 'So, an elephant.', 'A very calm elephant. *'],
+      ['him', null, 'Do you know what holds up a white dwarf? Electrons refusing to share.', 'That’s it?', 'No fuel, no fire. Just billions of years of personal space.', 'I’ve seen you do that with a blanket. *'],
+      ['her', null, 'Explain your job to my mother in one sentence.', 'I look for dead stars that are slowly turning into crystal.', 'Like diamonds?', 'A bit. Carbon and oxygen, about the size of the Earth.', 'She’s going to ask why you’re still renting. *'],
+      ['her', null, 'You found five thousand pairs of stars that nobody had ever catalogued.', 'Five thousand and ninety-nine.', 'And where are your keys?', '…Keys don’t show up in the ultraviolet. *'],
+      ['her', null, 'You used a radio telescope once.', 'One project. It was the VLA.', 'And how was it?', '…It was wonderful. There was silicon all round a dying star.', 'I’m not going to say anything.', 'You’re saying it with your face. *'],
+      ['him', null, 'My black hole only wakes up every few years.', 'And you just wait by the phone.', 'I’ve got alerts set up.', 'That’s waiting by the phone. *'],
+      ['him', null, 'One star’s easy. Two stars are complicated.', 'And three?', 'Three’s chaos. Usually one of them gets thrown out.', 'So it’s a flatshare. *'],
+      ['him', null, 'So one star swells up, swallows the other one, and they spiral in together.', 'And what do you call that?', 'A common envelope.', 'I’d call it a red flag. *'],
+      // Black holes
+      ['her', null, 'How small would I have to squash this samosa to make a black hole?', 'Trillions of times smaller than a proton.', 'And then what?', 'It’d evaporate instantly. With the energy of two megatons.', '…I’ll just eat it.', 'Halves? *'],
+      ['him', null, 'If you fell into a small black hole, you’d be stretched into one long thin strand.', 'And you serious people decided to call that…', '…Spaghettification.', 'With a straight face.', 'It’s in the exam. *'],
+      ['her', null, 'What’d happen if I fell into a really big black hole?', 'You’d cross the edge without noticing a thing.', 'That’s quite nice.', 'And then you could never tell anyone.', 'That’s the worst part. *'],
+      ['her', null, 'Want to hear two black holes collide?', 'Go on.', '…Whoop.', 'That’s it?', 'A fifth of a second. It took over a billion years to get here.', 'Do it again. *'],
+      ['her', null, 'There’s a black hole in Perseus humming a B flat. Fifty-seven octaves below middle C.', 'That’s a bit low for me.', 'Each wave takes about ten million years.', 'And people complain about your solos. *'],
+      // Radio against everything else
+      ['her', null, 'A hydrogen atom waits about ten million years, flips over, and sends out one tiny radio wave.', 'And you build a dish the size of a building to catch it.', 'I’d feel terrible if nobody did. *'],
+      ['him', null, 'How much energy does a radio telescope actually catch?', 'Sagan said all of them together, ever, had caught less than one snowflake hitting the ground.', 'Ever?', 'And we got pulsars, quasars and the Big Bang out of it.', 'Best use of a snowflake I’ve ever heard. *'],
+      ['her', null, 'They had a mystery radio signal at Parkes for years. It mostly turned up around lunchtime.', '…Was it the microwave?', 'It was the microwave.', 'How long did that take them?', 'Seventeen years. *'],
+      ['her', null, 'Best note anyone ever wrote on a chart? 1977. They circled the signal in red and wrote “Wow!”', 'Did it ever come back?', 'Never. Seventy-two seconds, once.', 'That’s the shortest peer review in history. And the nicest. *'],
+      ['her', null, 'If your eyes worked in radio, you’d hardly see any stars.', 'So what would I see?', 'Dead ones. And black holes in other galaxies.', 'So your sky’s basically a ghost story.', 'With a really good beat. *'],
+      ['her', null, 'My telescope could pick up a mobile phone on Mars.', 'Could it pick up mine?', 'From the car park. It did. That’s why I ran out shouting.', 'I did wonder about that. *'],
+      ['him', null, 'About one percent of the fuzz on an old TV was left over from the Big Bang.', 'So my grandmother was hitting the Big Bang with her slipper.', 'Did it help?', 'Sometimes! *'],
+      ['him', null, 'When they first picked up the afterglow of the Big Bang, they blamed the pigeons.', 'What pigeons?', 'The ones living in the antenna. They cleaned it all out, and the hiss was still there.', 'So it was either pigeons or the beginning of time.', 'Always rule out the pigeons first. *'],
+      // Relativity and other everyday physics
+      ['her', null, 'You’re late.', 'In my frame of reference I’m exactly on time.', 'The food was in my frame of reference.', '…Is there any left in yours? *'],
+      ['him', null, 'We’re doing 370 kilometres a second right now, compared with the oldest light there is.', 'And you were still twenty minutes late.', '…I was going the other way. *'],
+      ['him', null, 'Time runs a tiny bit faster upstairs, you know.', 'So my neighbour on the tenth floor’s ageing faster than me?', 'About a millionth of a second every ten years.', 'Good. He plays the drums. *'],
+      ['him', null, 'Without Einstein, the map on your phone would drift ten kilometres a day.', 'We drifted ten kilometres yesterday.', 'That wasn’t relativity.', 'No. That was you saying “I know a short cut”. *'],
+      ['him', null, 'I’ve never actually seen you as you are. Only as you were, five nanoseconds ago.', 'And how was I?', 'Younger.', 'Charming. *'],
+      ['her', null, 'How much sugar?', 'One and a half barn-megaparsecs.', '…That’s a teaspoon, isn’t it?', 'A ridiculously small area times a ridiculously large distance.', 'How long have you been waiting to say that?', 'Since my first year. *'],
+      ['her', null, 'How big’s an erg? In real life.', 'About one mosquito, flying.', 'And a supernova?', 'A one with fifty-one noughts after it. Of those.', 'That’s the worst camping trip I can imagine. *'],
+      ['her', null, 'Why do the tea leaves always end up in the middle?', 'Einstein wrote a paper about that. 1926.', 'About tea?', 'About rivers. But he started with the tea.', 'So I’m not procrastinating. I’m following Einstein. *'],
+      ['him', null, 'An electron in an atom’s a bit like your guitar string. Only certain notes fit.', 'That’s actually lovely.', 'That’s the first lecture.', 'What happens in the second one?', 'They stop smiling. *'],
+      ['him', null, 'Every fret on that guitar’s the twelfth root of two.', 'I’ve never once thought about that while I was playing.', 'I’ve never once not. *'],
+      ['him', null, 'In 1991 one single particle hit the air as hard as a cricket ball.', 'One particle?', 'They called it the Oh-My-God particle.', 'Who bowled it?', 'Nobody knows. It’s still with the third umpire. *'],
+      ['her', null, 'Sixty billion neutrinos just went through your thumbnail.', 'And another sixty billion.', 'And not one of them stopped to say hello.', 'There’s about a one in four chance that one will. Once, in your whole life.', 'I hope I’m in. *'],
+      ['him', null, 'The day’s getting longer. About two milliseconds every century.', 'I’ve felt every one of them on a Monday.', 'It’s the Moon. The tides are slowing us down.', 'So I can blame the Moon for Mondays.', 'A bit, yes. *'],
+      // Stars, planets and distances
+      ['her', null, 'From Alpha Centauri, the Sun’s just one extra star in Cassiopeia.', 'A nice bright one, though.', 'I like to think somebody’s out there pointing at us.', 'And somebody next to them’s saying, “It isn’t even a binary.” *'],
+      ['him', null, 'Hold up your thumb. Shut one eye, then the other. See it jump?', 'Parallax.', 'That’s how we measure how far away the stars are.', 'So the whole map of the galaxy started with somebody winking. *'],
+      ['him', null, 'If the Sun was a football, the Earth would be a mustard seed, twenty-four metres away.', 'And the next star?', 'Another football. Six thousand kilometres away.', 'What’s in between?', 'Pretty much nothing.', 'That’s the worst football match I’ve ever heard of. *'],
+      ['him', null, 'When two galaxies collide, the stars almost never hit each other.', 'Hundreds of billions of stars, and nobody bumps into anybody?', 'There’s just that much room.', 'And I can’t get off the train at Dadar without losing a button. *'],
+      ['her', null, 'The smallest stars burn so slowly that not one of them has ever died.', 'The Universe isn’t old enough yet.', 'There’s a little red star out there that’s been going since nearly the beginning.', 'And it hasn’t even reached middle age.', 'I want its doctor. *'],
+      ['him', null, 'Blue stars are the hot ones. Red stars are the cool ones.', 'So every tap in the world’s wrong.', 'Every single one.', 'Has anybody told the plumbers?', 'I’ve started with ours. He was very patient with me. *'],
+      ['him', null, 'We can find a planet from a star dimming by one part in ten thousand.', 'And you didn’t notice I’d cut my hair.', '…Did you?', 'In March.', 'It’s a long-period variation. *'],
+      ['her', null, 'There’s a planet where it rains glass. Sideways.', 'At several thousand kilometres an hour.', 'And you complained about the drizzle.', 'It was going sideways! *'],
+      ['him', null, 'There are planets with two suns. You’d have two shadows.', 'And two sunsets?', 'Every evening.', 'I’d never get you indoors. *'],
+      ['him', null, 'There are more trees on Earth than stars in the Milky Way.', 'No.', 'Three trillion trees. A few hundred billion stars.', 'So you’re studying the smaller sample.', 'Trees don’t explode. *'],
+      ['her', null, 'The iron in your blood was made in a star that blew up.', 'Several, probably.', 'So you’re descended from a series of explosions.', 'You’ve seen my desk. *'],
+      ['her', null, 'A lot of the gold on Earth probably came from neutron stars crashing together.', 'That’d make a good advert for a jeweller.', '“Two dead stars, one terrible accident.”', '“Free engraving.” *'],
+      ['him', null, 'About fifty tonnes of space dust lands on the Earth every day.', 'That explains the tent.', 'That’s crumbs.', 'You can’t rule it out. *'],
+      ['him', null, 'Voyager 1’s about a light-day away now. Say hello, and it’s two days before you hear back.', 'That’s faster than you answer messages.', 'It gets fewer messages.', 'It’s got a better excuse. *'],
+      ['her', null, 'There’s a slide guitar on Voyager. Blind Willie Johnson.', 'And Kesarbai Kerkar, singing Bhairavi.', 'Somebody sat down and chose what to play to the whole galaxy.', 'What would you have sent?', 'Something with an easy chorus. In case they want to join in. *'],
+      ['him', null, function (s) { return 'Our old TV signals are still going out there. ' + Math.floor(s.year - 1983.48) + ' light-years away, it’s 1983.'; }, 'India’s winning the World Cup!', 'Nobody tell them how it ends. *'],
+      ['her', null, 'Are you still upset about Pluto?', 'It’s got five moons and a heart. An actual heart, on the front.', 'So that’s a yes.', 'I’m completely over it.', 'You’re wearing the badge. *'],
+      // The Universe
+      ['him', null, 'The Universe made stars fastest about ten billion years ago. They call it cosmic noon.', 'So what time is it now?', 'Late afternoon, I suppose.', 'That’s the best light, though.'],
+      ['her', null, 'Every distant galaxy’s moving away from us.', 'From everyone. It looks the same wherever you stand.', 'So it isn’t something we said.', 'It isn’t something we said. *'],
+      ['him', null, 'There are two ways to measure how fast the Universe is expanding, and they don’t agree.', 'How far apart are they?', 'About eight percent.', 'That’s not a crisis. That’s splitting a restaurant bill.', 'People have stopped speaking over both. *'],
+      ['him', null, 'Everything we’ve ever seen is about five percent of the Universe.', 'Five percent. After four hundred years of telescopes.', '…With grace marks, we could still scrape a pass. *'],
+      ['her', null, 'Dark matter holds the whole galaxy together, and nobody’s ever seen it.', 'Or caught any. Or worked out what it is.', 'So somebody’s doing all the work, and nobody knows their name.', 'Dark matter’s whoever books the meeting rooms. *'],
+      ['him', null, 'There were two big ideas for dark matter. WIMPs and MACHOs.', 'Somebody enjoyed that.', 'They’ve ruled out most of the MACHOs.', 'And the WIMPs?', 'Still hiding. *'],
+      ['him', null, 'The man who named the Big Bang didn’t believe in it.', 'Hoyle. On the radio, in 1949.', 'And the name stuck.', 'So the biggest thing that ever happened was named by somebody arguing against it.', 'That’s basically peer review. *'],
+      ['him', null, 'We call it the distance ladder. Every step depends on the one below.', 'And every step’s got an error bar.', 'And the whole Universe is at the top.', 'Health and safety would never allow it. *'],
+      ['her', null, 'Gravity bends light, so one galaxy can be a lens for the one behind it.', 'So the thing in the way is the reason you can see it.', 'That’s never once worked with you at a concert. *'],
+      ['him', null, 'Fermi was having lunch one day, and he suddenly said, “Where is everybody?”', 'The aliens or the waiters?', 'It’s been a paradox ever since. *'],
+      // How astronomers talk
+      ['him', null, 'We need a name for the new survey.', 'SAMOSA.', 'You can’t just… what would it even stand for?', 'Survey of Accreting, Magnetic or Otherwise Strange Astrophysics.', '…That’s annoyingly good.', 'And nobody would ever miss a meeting. *'],
+      ['him', null, 'There’s the Very Large Telescope. Then the Extremely Large Telescope.', 'Didn’t they want an Overwhelmingly Large one?', 'A hundred metres across. It got cancelled.', 'Too overwhelming?', 'For the accountants, yes. *'],
+      ['her', null, 'I told a chemist that we call oxygen a metal.', 'You didn’t.', 'And carbon. And neon.', 'What did she do?', 'She put down her fork, very slowly. *'],
+      ['him', null, 'Planetary nebulae have nothing to do with planets. It’s been over two hundred years.', 'Why doesn’t somebody fix it?', 'It’s like calling your neighbour the wrong name. After a while it’s too late.', 'That’s true. You still call yours Suresh.', '…His name isn’t Suresh? *'],
+      ['her', null, 'Go on, then, optical person. Why do brighter stars get smaller numbers?', 'A Greek astronomer called the bright ones “first class”. Two thousand years ago.', 'And nobody’s ever fixed it.', 'We made it logarithmic.', 'You made it worse. *'],
+      ['her', null, 'Uranus was nearly called George, you know.', 'After the king. Herschel was very keen.', 'Mercury, Venus, Earth, Mars, Jupiter, Saturn, George.', '…Honestly, it would’ve saved a lot of trouble. *'],
+      // People who looked up before us
+      ['him', null, 'Raman worked out why the sea’s blue on a ship. Chandrasekhar did the white dwarf limit on a ship.', 'Weren’t they related?', 'Uncle and nephew. And the nephew was nineteen.', 'What is it with that family and boats?', 'I’ve looked up the ferry times. *'],
+      ['him', null, 'Cecilia Payne worked out what stars are made of. In her PhD thesis.', 'And they talked her into writing that it was “almost certainly not real”.', 'It was real.', 'It was most of the Universe.', 'I think about that every time I delete a sentence.'],
+      ['him', null, 'Le Gentil sailed all the way to India to watch Venus cross the Sun.', 'And there was a war, so he was stuck at sea when it happened.', 'So he waited eight years for the next one.', 'And it was cloudy.', 'Then he went home, and they’d declared him dead.', '…Put the kettle on. *'],
+      ['him', null, 'Bose’s paper got rejected, so he posted it to Einstein.', 'Just like that?', 'Einstein translated it himself and sent it in.', 'That’s one way to deal with Reviewer 2. *'],
+      ['him', null, 'Aryabhata said the Earth spins, fifteen hundred years ago. He explained it with a boat.', 'How?', 'From a moving boat, the riverbank looks like it’s going backwards. Same with the stars.', 'That’s much better than yours. You used an orange.', 'You ate the orange. *'],
+      ['him', null, 'Kepler once had to stop work and defend his mother in a witch trial.', 'Did he win?', 'It took six years, but yes.', 'And you couldn’t pick me up from the station. *'],
+      ['him', null, 'Kepler had no money for a New Year’s present once, so he wrote a little book about snowflakes.', 'As the present?', 'About why they’ve all got six corners.', 'So that’s what I’m getting this year.', 'It’s only a draft. *'],
+      ['him', null, 'Tycho Brahe lost part of his nose in a duel. Over maths, supposedly.', 'Who was right?', 'Nobody wrote it down.', 'So he lost his nose and didn’t even get a citation. *'],
+      ['her', null, 'The Royal Society couldn’t afford to print Newton’s Principia. They’d spent the money on a book about fish.', 'Was it a good book about fish?', 'Nobody bought it. They paid Halley his wages in leftover copies.', 'In fish books?', 'And we complain about our stipends. *'],
+      ['him', null, 'Galileo saw Neptune in 1612. He drew it and everything.', 'That’s two hundred years before anyone discovered it!', 'He thought it was just another star.', 'So he had a whole planet in his notes and never noticed.', 'This is why I’m scared of my old notebooks. *'],
+      ['him', null, 'They kept one of Galileo’s fingers. It’s in a museum in Florence.', 'Which finger?', 'The middle one.', 'Good for him. *'],
+      ['him', null, 'A physicist once made his cat a co-author.', 'Why?', 'He’d typed “we” all the way through, and he was on his own.', 'Did the cat ever publish again?', 'Once. In French. *'],
+      ['her', null, 'There’s a lab in Brisbane that’s been watching tar drip since 1927.', 'How often does it drip?', 'About once in ten years. One time they missed it, because somebody went for a drink.', 'That’s observing. That’s exactly what observing’s like. *']
+    ],
+    // Everything else: tea, the dog, teaching, papers and people
+    life: [
+      // The dog
+      ['him', day, 'He’s run about two kilometres, and his displacement’s zero.', 'I’ve had whole years like that. *'],
+      ['her', day, 'He catches them every single time. Look at that.', 'That’s projectile motion. He’s solving it in half a second.', 'You needed a whole whiteboard.', 'I included air resistance. *'],
+      ['him', day, 'He’s brought back the same ball nineteen times.', 'That’s better than most papers.', 'And he hasn’t once asked to be first author. *'],
+      ['her', day, 'He only has to look at you, and you stop working.', 'He had something in his ear.', 'For twenty minutes?', 'It’s a very deep ear. *'],
+      ['him', night, 'Is he asleep?', 'He’s asleep and awake until somebody opens the biscuits.', 'That’s not a measurement. That’s a bribe. *'],
+      ['her', night, 'He’s dreaming.', 'How can you tell?', 'His feet are running.', 'What’s he chasing?', 'Same ball, probably. *'],
+      ['him', null, 'A mathematician timed his dog fetching a ball out of a lake. It took the quickest route nearly every time.', 'So dogs can do calculus.', 'Ours won’t show his working. *'],
+      ['him', null, 'Let’s assume the dog’s a sphere.', 'After last night’s dinner, that’s not an assumption. *'],
+      ['her', null, 'There were six biscuits. Now there are four.', 'Did you see anything?', 'No. I’m inferring it from the missing mass.', 'So, dark matter.', 'It’s got crumbs on its nose. *'],
+      // Camp
+      ['her', null, 'Where did we park?', 'I know exactly how fast we were going.', 'That’s not funny. I’ve got the heavy bag.', 'It’s a little bit funny.', '…It’s a little bit funny. *'],
+      ['her', null, 'Your tea’s gone cold.', 'It hasn’t gone cold. It’s reached equilibrium.', 'So have I. Make another one. *'],
+      ['her', null, 'I tidied the tent.', 'You lowered its entropy! Which means it went up somewhere else.', 'It did. In my back. *'],
+      ['her', null, 'Is the tent level?', 'To first order.', 'I woke up outside it.', '…There were some higher-order terms. *'],
+      ['her', null, 'How long for the rice?', 'Order of ten minutes.', 'Is that ten or a hundred?', '…Yes. *'],
+      ['her', null, 'Is the kettle on?', 'It launched late and it’s over budget, but it’s on.', 'This is why we named it after a space telescope. *'],
+      ['him', null, 'Studies show that people who drink tea are happier.', 'Which studies?', 'This one.', 'What’s the sample size?', 'Two. *'],
+      ['her', null, 'Was it a nice dinner?', 'It was consistent with a nice dinner.', 'You can just say yes.', 'I’d want to go again first. *'],
+      ['her', null, 'You paused the film.', 'The Moon was upside down.', 'It was a love scene.', 'In the wrong hemisphere. *'],
+      ['her', null, 'What do you do when it’s cloudy?', 'I work on the data from when it was clear.', 'And how much have you got left?', 'I could do with a six-year monsoon. *'],
+      // Why they do it
+      ['her', null, 'My aunt bought me a star once. It came with a certificate.', 'That’s not… no. That’s lovely.', 'You can say it.', 'It isn’t official.', 'I know it isn’t.', '…Have you got the coordinates? I’ll find it for you.'],
+      ['him', null, 'A little kid asked me what’s at the edge of the Universe.', 'What did you say?', 'I asked her what she thought.', 'And?', '“A gift shop.” *'],
+      ['him', null, 'People always say all this makes them feel small.', 'Does it make you feel small?', 'No. It makes me feel invited.', '…That was nearly a poem.', 'Don’t tell the department. *'],
+      ['her', null, 'If we ever met aliens, what’d you ask first?', 'What they use for units.', 'Not “where are you from”?', 'You can’t understand the answer without the units.', '…I hate that you’re right. *'],
+      ['her', null, 'Would you go to space, if somebody offered?', 'You can’t boil a proper kettle up there. The bubbles don’t rise.', 'That’s your only objection?', 'It’s a big one.', 'Fine. I’ll stay and have tea, then.'],
+      ['her', null, 'If you could stand next to one thing out there, what would it be?', 'A white dwarf.', 'You’d be crushed. It’s a hundred thousand times our gravity.', 'Happily, though. *'],
+      ['her', null, 'What’s your favourite star?', 'You can’t ask me that. They can hear you.', 'Mine’s the Sun.', 'That’s such a safe answer.', 'It’s the only one that’s ever dried my washing. *'],
+      ['her', null, 'The first thing I ever found with a telescope was the Moon.', 'Everyone starts with the Moon.', 'Then I knocked the tripod and lost it.', 'You lost the Moon?', 'For ten minutes! It’s harder than you’d think! *'],
+      ['her', null, 'Do you think the Universe knows we’re here?', 'We’re made of it. So a bit of it does.', '…Which bit?', 'This bit. The bit with the tea. *'],
+      ['her', null, 'Why do you do this, really?', 'It’s all just up there, every night, for free. Somebody ought to look.', 'We’re looking.', 'Exactly. So that’s covered.'],
+      // Teaching, papers and conferences
+      ['him', null, 'I’m teaching time dilation at nine in the morning.', 'How’s that going?', 'For me it’s fifty minutes. For them it’s about four hours.', 'So it’s a live demonstration. *'],
+      ['him', null, 'I showed them the Andromeda Galaxy.', 'What did they say?', '“Is this in the exam?”', '…Is it?', 'It is now. *'],
+      ['her', null, 'Somebody in class asked the question that everyone was scared to ask.', 'What happened?', 'Thirty people breathed out.', 'Give that one a medal.'],
+      ['him', null, 'It’s a brilliant result. We’re within a factor of two.', 'That’s amazing!', '…Do we ever tell people why that’s amazing?', 'Let’s just never let an engineer hear us. *'],
+      ['him', null, 'The code ran first time.', 'Oh no.', 'I know. I’ve been staring at it for an hour.', 'What did you get?', 'A star with a mass of minus four. *'],
+      ['him', null, 'I worked out the size of that star. It’s bigger than the galaxy.', 'Did you mix up centimetres and kilometres?', 'I might have discovered something enormous.', 'You’ve discovered centimetres. *'],
+      ['him', null, 'They gave me telescope time!', 'That’s brilliant! When?', 'July.', '…In the monsoon?', 'I’m choosing to focus on “they gave me”. *'],
+      ['him', null, 'The referee says my paper needs “a few small changes”.', 'How many?', 'Thirty-one.', 'Are any of them small?', 'One’s a comma. *'],
+      ['him', null, 'There’s a famous paper on writer’s block, and it’s completely blank.', 'What did the referee say?', '“The most concise manuscript I have ever seen.”', 'That’s the nicest thing a referee’s ever said to anyone. *'],
+      ['her', null, 'You set an alarm to submit a paper?', 'The first one on the list gets read more. There are studies.', 'So how did it go?', 'I was second.', 'By how much?', '…One second. *'],
+      ['her', null, 'I’m practising my talk. Pretend you’re the audience.', 'This is more of a comment than a question…', 'That’s very realistic. Stop. *'],
+      ['him', null, 'Never ask somebody when they’ll finish their thesis.', 'What do you ask instead?', 'Whether they’ve eaten.'],
+      ['him', null, 'Everyone at that conference seemed so sure of themselves.', 'I hid in the loo for the whole coffee break.', '…I was in the corridor, pretending to be on the phone.', 'We could’ve hidden together! *'],
+      ['him', null, 'The deadline’s midnight, “anywhere on Earth”. That means the last time zone there is.', 'Who lives there?', 'Nobody. Two empty islands in the Pacific.', 'So it’s only ever midnight for…', '…Academics. *'],
+      ['her', null, 'Somebody told me their new diet’s light-years ahead.', '…A light-year’s a distance.', 'I know.', 'Did you tell them?', 'It was a wedding. I went and stood in the garden for a minute. *']
+    ]
+  };
+
+  // What they say when the visitor changes something. `s.flips` counts how often it has been changed in the last
+  // minute. For a new latitude, `s.moved` is the distance in degrees, `s.north` its direction, and `s.crossed` is
+  // true if it passed the equator.
+  function flips(n) { return function (s) { return s.flips === n; }; }
+  function manyFlips(s) { return s.flips > 5; }
+  function asked(polar, theme) { return function (s) { return s.polar === polar && s.theme === theme; }; }
   var reactions = {
+    // Night to day
     day: [
-      ['him', null, 'I was this close to a discovery. Now I am this close to sunburn.',
-        'It was a moth. I was watching.'],
-      ['her', null, 'Twelve hours in one second, and I will still be asked what I did with the time.',
-        'Say that the night is under review.'],
-      ['him', null, 'Those photons travelled for centuries. You pressed the button just before they arrived.',
-        'They will not mind. They have never experienced time.'],
-      ['her', null, 'That is the fastest end to an observing run since clouds were invented.',
-        'Clouds at least give you a chance to swear first.'],
-      ['him', null, 'Daylight. I will now pretend to enjoy the outdoors.',
-        'We are outdoors. We have been outdoors the whole time.'],
-      ['her', null, 'Morning people have a button now. I was afraid of this.',
-        'I am a night person. I am being discontinued.'],
-      ['him', null, 'The Sun is only an ordinary star that stood too close.',
-        'Every party has one.'],
-      ['her', null, 'The rooster would like a word about the schedule.',
-        'The owl is already in the queue.'],
-      ['him', null, 'I had one hour of telescope time. It has become one hour of sunbathing.',
-        'The proposal did promise broader impact.'],
-      ['her', null, 'You just skipped an entire night. I had plans for that night.', 'I had data in that night.'],
-      ['her', null, 'Good morning, apparently. My sleep schedule will be writing to you.', 'So will my telescope.'],
-      ['her', null, 'Instant sunrise. No alarm, no tea, no warning.', 'I was in the middle of an exposure.'],
-      ['her', null, 'The astronomer has been switched off. Please try again after dark.', 'I can hear you.'],
-      ['her', null, 'That was the shortest night of my life, and I have marked exam papers until dawn.', 'I would call it statistically insignificant.'],
-      ['her', null, 'Welcome to the day side of Earth. Sunscreen is on the table.', 'The stars are still up there. I am simply taking their word for it.']
+      ['him', null, 'Hey! I was that close.', 'To what?', 'I don’t know! That’s why I was looking! *'],
+      ['her', null, '…Did somebody just switch the Sun on?', 'I had forty seconds left on that exposure.', 'It’s going to be a lovely bright one, then. *'],
+      ['him', null, 'That light travelled for centuries to get here…', '…and you turned the Sun on just before it landed.', 'It won’t mind. It’s light. It hasn’t felt a second go by.'],
+      ['her', null, 'Good morning! Apparently!', 'My body thinks it’s two o’clock at night.', 'Your body thinks that at lunch. *'],
+      ['him', null, 'My eyes! I’d just got them properly dark.', 'Twenty minutes, he sat still for that. It was the quietest he’s ever been. *'],
+      ['her', null, 'There goes the night.', 'It’s all still up there. You just can’t see it through this.', 'He says that every single morning. It’s quite sweet, actually.'],
+      ['him', null, 'Right. Well. That’s bedtime.', 'You study stars. You can’t be scared of one.', 'I’m not scared. We just don’t get on. *'],
+      ['her', null, 'Ooh, that’s warm. Can we keep this one?', 'Five minutes. Then I want my stars back.', 'It is a star.', '…My other stars. *'],
+      ['him', null, 'I was just about to find something, you know.', 'You’d found a moth.', 'It was a very bright moth. *'],
+      ['her', null, 'That’s a whole night gone in about a second.', 'And I still haven’t answered that email. *'],
+      ['him', null, 'Okay. Sun’s up. Lens cap on.', 'He’s careful now. We lost a sock once.', 'It was a very small fire. *'],
+      ['her', null, 'Morning! Anyone for breakfast?', 'We’ve only just had dinner.', 'Then we’re making excellent time. *'],
+      ['him', null, 'All those stars, and you’ve picked the nearest one.', 'It’s the only one that does breakfast. *'],
+      ['her', null, 'I can hear birds.', 'They’re as confused as we are. Listen to them.', 'That one’s just shouting “what?” *'],
+      ['him', null, 'Who did that?', 'Don’t look at me. My telescope works in the daytime.', '…You’ve been waiting to say that.', 'All night. *']
     ],
+    // Day to night
     night: [
-      ['him', null, 'Thank you. I have been waiting for this all day.',
-        'You slept through most of it.'],
-      ['her', null, 'Darkness falls. Somewhere, a PhD student has just started the day.',
-        'Somewhere, another has just remembered that it was due today.'],
-      ['him', null, 'Night: the only meeting room in science that nobody has double-booked.',
-        'The clouds have a standing reservation.'],
-      ['her', null, 'The mosquitoes would like to thank you personally.',
-        'They are like reviewers. They arrive late and they want blood.'],
-      ['him', null, 'Now you are looking at the past. That is not poetry, it is the speed of light.',
-        'It can be both. I checked.'],
-      ['her', null, 'The night looks empty until you sit still for twenty minutes.',
-        'That is dark adaptation. It is also good advice.'],
-      ['him', null, 'People are afraid of the dark until they see how much is in it.',
-        'Then they see the price of a telescope.'],
-      ['her', null, 'You ended the working day with one click. Please come and run our department.',
-        'You would be promoted by Friday and exhausted by Monday.'],
-      ['him', null, 'I have always wanted to ask a star to dim the lights.',
-        'It was very professional about it.'],
-      ['her', null, 'Sunset by button. Very romantic, if nobody explains it.', 'I was only going to mention the rotation. Briefly. With slides.'],
-      ['her', null, 'It is dark, and he is already running. I have never seen anyone so happy about a tripod.', 'The sky will not observe itself.'],
-      ['her', null, 'You turned off the Sun. Just like that. Before dinner.', 'It is the best thing anyone has done all day.'],
-      ['her', null, 'Night already? I had just found the good chair.', 'They are the same chair.'],
-      ['her', null, 'Somewhere on the other side of Earth, people just got their daylight back. They will not thank you.', 'I will. Thank you.'],
-      ['her', null, 'Earth normally needs half a day for that, and makes much less fuss.', 'Earth has no deadlines.']
+      ['him', null, 'Oh, finally. Where’s my telescope?', 'You’re leaning on it. *'],
+      ['her', null, 'And… lights out.', 'Nobody look at their phone. Nobody.', 'Twenty minutes, everyone. He means it. *'],
+      ['him', null, 'Thank you! I’ve been waiting for this all day.', 'You slept through most of it.', 'I was waiting lying down. *'],
+      ['her', null, 'Oh, look. There they all are. ^', 'They were there the whole time.', 'I know. It still gets me every single time.'],
+      ['him', null, 'Right. Where did we leave off?', 'You were telling me about white dwarfs.', 'Was I?', 'You always were. *'],
+      ['her', null, 'You just turned the Sun off. Like a bathroom light.', 'If I’d known it was that easy, I’d have done it years ago. *'],
+      ['him', null, 'That’s the nicest thing anybody’s done for me all week.', 'I made you lunch.', '…The nicest astronomical thing. *'],
+      ['her', null, 'That was quick. No sunset, no nothing.', 'No twilight! I’ve got a whole slide about twilight.', 'We know. It’s eleven slides. *'],
+      ['him', null, 'Evening, everyone!', 'Listen to him. He’s only just woken up. *'],
+      ['her', null, 'Give it ten minutes and you’ll see twice as much.', 'Twenty. Your eyes need twenty.', 'He’s right. It’s very annoying. *'],
+      ['him', null, 'Somewhere on the other side of the world, they’ve just got their morning back.', 'Do you think they’ll want to swap?', 'They can’t have it. This one’s mine. *'],
+      ['her', null, 'Shh. The dog’s going to bed.', 'He’s got the right idea.', 'He’s got the good blanket, that’s what he’s got. *'],
+      ['him', null, 'The Earth normally needs half a day to do that.', 'It doesn’t usually have a button. *'],
+      ['her', null, 'Here we go. Look how happy he is.', 'It’s dark! It’s properly dark!', 'I’ve seen people less excited at weddings. *'],
+      ['him', null, 'Best seat in the house. ^', 'There isn’t a house.', 'That’s why it’s the best seat.']
     ],
+    // The button, again and again
     often: [
-      ['her', function (s) { return s.flips === 3; }, 'Is this a decision or an experiment?',
-        'If it is an experiment, I would like to meet the control group.'],
-      ['him', function (s) { return s.flips === 4; }, 'Two whole days have gone by in a minute. I believe my contract has expired.',
-        'That is about how long they are now.'],
-      ['her', function (s) { return s.flips === 5; }, 'The Moon has asked me to ask you to stop.',
-        'The Moon can take it up with the tides.'],
-      ['her', function (s) { return s.flips > 5; }, 'Somewhere, a solar panel is having a breakdown.',
-        'Its output is now a square wave. I am almost impressed.'],
-      ['him', function (s) { return s.flips > 5; }, 'At this speed you could finish a PhD by teatime.',
-        'Not the corrections.'],
-      ['her', function (s) { return s.flips > 5; }, 'I respect the commitment. Most people stop when the jokes repeat.',
-        'They repeat? I was told these were peer reviewed.'],
-      ['him', function (s) { return s.flips > 5; }, 'You are testing whether we will run out of things to say. We are academics.',
-        'We have only ever run out of time.'],
-      ['her', function (s) { return s.flips === 3; }, 'Day, night, day. We are people, not a light bulb.', 'I have now unpacked this telescope three times.'],
-      ['her', function (s) { return s.flips === 4; }, 'At this rate a year will be over by lunch.', 'Finally, a timescale that funding agencies understand.'],
-      ['her', function (s) { return s.flips === 5; }, 'The trees think it is next spring. The birds have filed a complaint.', 'The owl has resigned.'],
-      ['her', function (s) { return s.flips > 5; }, 'Some people pop bubble wrap. You rotate a planet.', 'It weighs six trillion trillion kilograms. Respect the wrist.'],
-      ['her', function (s) { return s.flips > 5; }, 'I have had eleven breakfasts and no sleep. I think I can see time.', 'Time is fine. It is the rest of us I worry about.'],
-      ['her', function (s) { return s.flips > 5; }, 'You know Earth has to turn for this? It is starting to feel dizzy.', 'Angular momentum would like a word with you.']
+      ['her', flips(3), 'On, off, on. Are you looking for something?', 'It’s an experiment. Let them finish.', 'So where’s the control group?', '…I think we’re the control group. *'],
+      ['her', flips(3), 'Day, night, day. I’ve said good morning to him twice.', 'You meant it the first time. *'],
+      ['him', flips(4), 'That’s two whole days gone in under a minute.', 'I’ve had Mondays longer than that. *'],
+      ['him', flips(4), 'Do you mind? I’ve set this telescope up twice now.', 'He’s loving it, really. Look at his face. *'],
+      ['her', flips(5), 'The poor Moon doesn’t know whether it’s coming or going.', 'It’s going. Nearly four centimetres a year. *'],
+      ['her', flips(5), 'The birds have stopped asking.', 'The owl and the rooster are sharing a branch. They’ve got a lot to talk about. *'],
+      ['her', manyFlips, 'The sunflowers have given up.', 'They’re just looking at the ground now.', 'Same, to be honest. *'],
+      ['him', manyFlips, 'At this rate I’ll have finished that paper by lunchtime.', 'Which lunchtime? There’ve been four. *'],
+      ['her', manyFlips, 'You want to see if we’ll run out of things to say, don’t you?', 'We teach. We can do fifty minutes without notes. *'],
+      ['him', manyFlips, 'You’ve turned the Sun into a pulsar.', 'It’s a bit slow, but the timing’s coming along. *'],
+      ['her', manyFlips, 'If anybody’s watching from another star, they’ll think this is a signal.', 'What does it say?', '“Hello. We’ve found the switch.” *'],
+      ['her', manyFlips, 'Some people pop bubble wrap.', 'And some people spin a planet. Six trillion trillion kilos of it.', 'It does look very satisfying.'],
+      ['him', manyFlips, 'I’ve had eleven breakfasts.', 'You had seconds at four of them. *'],
+      ['her', manyFlips, 'I think I can see time.', 'What does it look like?', 'Tired. *']
     ],
     // The button was used where the Sun never rises or never sets
     stuck: [
-      ['him', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'The button works. The tilt of the Earth does not take requests.',
-        'It has been stuck at 23.4 degrees for ages. Nobody will fix it.'],
-      ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'Sunrise is delayed because of orbital mechanics. We apologise for the inconvenience.',
-        'There is no replacement bus.'],
-      ['her', function (s) { return s.polar === 'night' && s.theme === 'dark'; }, 'Night again. And by again, I mean still.',
-        'You call it bleak. I call it an uninterrupted dataset.'],
-      ['him', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, 'The Sun only goes round and round up there. It never reaches a conclusion.',
-        'I have been in that meeting.'],
-      ['her', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, 'You tried to end the day. We have all tried. It does not end.',
-        'It is exactly like marking.'],
-      ['him', function (s) { return s.polar === 'day' && s.theme === 'light'; }, 'It was day. You asked for day. It is day.',
-        'That is what he calls a robust result.'],
-      ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'You asked for daylight. The Sun said no.', function (s) { return 'It said to come back on ' + s.polarEnd + '. It was very firm about it.'; }],
-      ['her', function (s) { return s.polar === 'night' && s.theme === 'light'; }, 'Pressing it harder will not help. I tried in my first week.', 'It is not the button. It is the planet.'],
-      ['her', function (s) { return s.polar === 'night' && s.theme === 'dark'; }, 'It was already dark. You have now made it dark twice.', 'I felt the difference.'],
-      ['her', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, 'You asked for night. At this latitude that button is decorative.', 'I have pressed it nine times. I counted.'],
-      ['her', function (s) { return s.polar === 'day' && s.theme === 'dark'; }, function (s) { return 'No night here until ' + s.polarEnd + '. I have started wearing a blanket on my head.'; }, 'We call it the dome.'],
-      ['her', function (s) { return s.polar === 'day' && s.theme === 'light'; }, 'More daylight? It is the only thing we have not run out of.', 'We are, however, out of biscuits.']
+      ['him', asked('night', 'light'), function (s) { return 'You can press it. It won’t help. The Sun’s not coming up until ' + s.polarEnd + '.'; }, 'So it isn’t the button.', 'It’s the planet. *'],
+      ['her', asked('night', 'light'), 'Nothing? No Sun at all?', 'The Earth’s leaning over, and we’re round the back.', 'So we’re sitting in the shade of the whole world.', '…That’s actually rather lovely.'],
+      ['her', asked('night', 'light'), 'Come on, Sun. Just a little bit.', function (s) { return s.polarEnd + '. It’s very firm about it.'; }, 'It’s worse than my landlord. *'],
+      ['him', asked('night', 'light'), 'I’m afraid we’re out of daylight.', 'Is there a waiting list?', function (s) { return 'Until ' + s.polarEnd + '. *'; }],
+      ['her', asked('night', 'dark'), 'It was already dark. You’ve made it dark twice.', 'I felt the difference. *'],
+      ['him', asked('night', 'dark'), 'Night again. And by “again” I mean “still”.', 'He’s so happy. Look at him. *'],
+      ['him', asked('day', 'dark'), 'You tried to give me a night. That’s really kind.', function (s) { return 'It isn’t going to get dark here until ' + s.polarEnd + '.'; }, 'It’s the thought that counts. *'],
+      ['her', asked('day', 'dark'), function (s) { return 'No night up here. Not until ' + s.polarEnd + '.'; }, 'I’ve been wearing a blanket on my head.', 'He calls it the dome. *'],
+      ['him', asked('day', 'dark'), 'It won’t set. It just goes round and round the edge.', 'Like a guest who’s got their coat on and won’t leave. *'],
+      ['her', asked('day', 'dark'), 'I’m afraid that button’s only for decoration here.', 'I’ve pressed it nine times.', 'I know. I heard you. *'],
+      ['him', asked('day', 'light'), 'It was day. You asked for day. It’s day.', 'Don’t overthink it. We’ll take the win. *'],
+      ['her', asked('day', 'light'), 'More daylight! It’s the one thing we’re not short of.', 'We’re short of biscuits.', 'We weren’t this morning.', 'It’s been this morning for weeks. *']
     ],
     // The real sunrise or sunset, while the page is open
     dawn: [
-      ['her', null, 'A real sunrise. The light is about eight minutes old, and still the freshest thing at this camp.',
-        'I made that bread on Monday.'],
-      ['her', null, 'That was a real sunrise. Nobody pressed anything. I checked.', 'My shift is over. Wake me when it is dark.']],
+      ['her', null, 'Oh, look, look! It’s coming up! ^', 'It isn’t, though. That’s us. We’re turning round to face it.', '…That’s so much better.'],
+      ['her', null, 'That’s a real one, you know. Nobody pressed anything.', 'That light left the Sun eight minutes ago.', 'Worth getting up for.', 'We haven’t been to bed. *'],
+      ['him', null, 'And that’s my shift over.', 'Go to bed. I’ll tell you if anything explodes.', 'Wake me if it’s a good one. *']
+    ],
     dusk: [
-      ['her', null, 'A real sunset. The Sun you just watched had already gone. The air bends its light over the horizon.',
-        'Even the Sun hands things in after the deadline.'],
-      ['her', null, 'That was a real sunset. No buttons. The original version.', 'Finally. Nobody touch anything.']],
+      ['her', null, 'See the Sun, just touching the edge there? It’s already gone.', 'The air bends its light round the corner. We’re looking at a Sun that isn’t there.', 'And it’s still showing off. *'],
+      ['him', null, 'A real sunset. No buttons.', 'Are you getting a bit emotional?', 'It’s about to get dark. Of course I’m emotional. *'],
+      ['her', null, 'Don’t say anything for a minute. Just look. ^', '…', 'Okay. Now tell me about the atmosphere.', 'Thank you. So… *']
+    ],
     // Up and down the slider, again and again
     wander: [
-      ['her', null, 'You are looking for the perfect latitude. People do the same with jobs.',
-        'The sky is good everywhere. It is the chair that matters.'],
-      ['him', null, 'I saw every season in one minute. I felt sorry for autumn.',
-        'It hardly had time to drop anything.'],
-      ['her', null, 'This is not indecision. This is a survey.',
-        'From pole to pole. Even the error bars are seasick.'],
-      ['her', null, 'North, south, north. Pick a hemisphere. The tea is spilling.', 'I have stopped levelling the tripod. It no longer trusts me.'],
-      ['him', null, 'I have changed coats six times in one minute. I am a fashion show with a telescope.', 'The third coat was the best one.']
+      ['her', null, 'North. South. North. Are we lost?', 'They’re looking around. Let them look around.', 'I’m just holding on to the tea, that’s all. *'],
+      ['him', null, 'I’ve seen every season in the last minute.', 'Autumn hardly had time to take its coat off. *'],
+      ['her', null, 'I’ve changed my coat six times.', 'The third one was nice.', 'Wasn’t it? I miss that one. *'],
+      ['him', null, 'I’ve given up levelling the tripod.', 'It flinches now when he comes near it. *'],
+      ['her', null, 'You’re looking for the perfect latitude, aren’t you?', 'There isn’t one. The sky’s good everywhere.', 'It’s the company, really.', '…And the tea. *']
     ],
     latitude: [
-      ['him', function (s) { return s.moved > 40; }, function (s) { return 'You have just moved us about ' + Math.round(s.moved * 1.112) * 100 + ' km. The carbon footprint was one finger.'; },
-        'And the tea did not spill. Put that in the acknowledgements.'],
-      ['her', function (s) { return s.crossed; }, 'We crossed the equator. Sailors hold a ceremony for that. I have a biscuit.',
-        'The biscuit counts.'],
-      ['him', function (s) { return s.crossed; }, 'New hemisphere. The seasons have swapped and nobody updated the calendar.',
-        'I packed for the wrong half of the planet. Again.'],
-      ['him', function (s) { return Math.abs(s.lat - 19.1) < 3; }, 'Mumbai is at this latitude. The sky feels familiar. So does the humidity.',
-        'I can almost hear the train announcements.'],
-      ['him', function (s) { return Math.abs(s.lat - 32.8) < 2.5; }, 'At this latitude, in Ladakh, India has an observatory 4,500 metres up. Superb sky. Breathing is optional.',
-        'I would like to opt in.'],
-      ['him', function (s) { return Math.abs(s.lat + 24.6) < 3; }, 'This is the latitude of Chile\u2019s Atacama Desert. It is so dry that astronomers wept with joy.',
-        'The tears evaporated before anyone could publish.'],
-      ['her', function (s) { return s.lat < -40 && s.lat > -50; }, 'Sailors call this belt the Roaring Forties. It was not named for its quiet evenings.',
-        'I have tied the tent to the telescope, and the telescope to you.'],
-      ['her', function (s) { return s.lat <= -50 && s.lat > -60; }, 'First the Roaring Forties, then the Furious Fifties, then the Screaming Sixties.',
-        'It sounds like an academic career.'],
-      ['him', function (s) { return Math.abs(far(s) - 45) < 2; }, 'Halfway from the equator to the pole. Nearly. Earth bulges, so the true midpoint is 16 km further on.',
-        'I came here for certainty.'],
-      ['him', function (s) { return Math.abs(far(s) - 23.4) < 1.6; }, 'This tropic drifts about 15 metres closer to the equator every year.',
-        'Even lines on a map are slowly moving somewhere warmer.'],
-      ['her', function (s) { return Math.abs(s.lat - 51.5) < 2; }, 'The latitude of Greenwich, where somebody simply decided where east begins.',
-        'They had to put the line somewhere. It was close to the tea.'],
-      ['her', function (s) { return Math.abs(s.lat - 69.6) < 2; }, 'People in Tromsø live at this latitude. They go two months without a sunrise and are still nicer than me before breakfast.',
-        'I have met you before breakfast. That is not a high bar.'],
-      ['him', function (s) { return s.lat > 84; }, 'Every time zone meets at the pole. It is any time you like, and still too late to submit.',
-        'So every deadline is both past and future. I feel at home.'],
-      ['her', function (s) { return s.lat < -84; }, 'The South Pole station keeps New Zealand time, because that is where the flights come from.',
-        'So even here somebody is getting the meeting time wrong.'],
-      ['him', function (s) { return s.lat > 66.5; }, 'Up here, magnetic north and true north do not agree with each other.',
-        'I know couples like that.'],
-      ['her', function (s) { return far(s) > 50 && s.season === 'Summer'; }, 'Summer, this far from the equator. Bedtime has been cancelled.',
-        'So has astronomy.'],
-      ['him', function (s) { return far(s) > 45 && s.season === 'Winter' && !s.polar; }, 'Short days and very long nights. I would like to thank the tilt of the Earth for its support.',
-        'I would like to thank my second pair of socks.'],
-      ['him', function (s) { return s.lat < -25; }, 'Down here the Moon looks upside down. The Moon says it is us.',
-        'I am with the Moon.'],
-      ['him', function (s) { return s.lat > 10 && s.north; }, 'For every degree you go north, the Pole Star climbs by one degree.',
-        'Finally, an exchange rate I can trust.'],
-      ['her', function (s) { return far(s) < 60; }, 'They say that travel changes you. So far it has only changed the trees.',
-        'The trees seem happier.'],
-      ['her', null, 'New latitude, same problems. I checked my inbox.',
-        'Science is universal. So is spam.'],
-      ['him', null, 'Each time you do that, my star chart needs revision.',
-        'Reviewer 2 would like you to move it back.'],
-      ['him', function (s) { return s.lat > 80; }, 'Almost at the North Pole. From here, nearly every road leads south. There are no roads.', 'I asked for somewhere quiet. This is my own fault.'],
-      ['her', function (s) { return s.lat > 66.5; }, 'This is the Arctic. I distinctly said somewhere warm.', 'I heard somewhere with a view.'],
-      ['him', function (s) { return s.lat < -70; }, 'Antarctica is one of the best places on Earth for astronomy. The commute needs work.', 'So does everything else about it.'],
-      ['her', function (s) { return s.lat < -66.5; }, 'Antarctica. No shops, no trees, and no polar bears. They are all at the other end.', 'We have penguins. Penguins respect an early night.'],
-      ['him', function (s) { return far(s) < 6; }, 'You weigh about half a percent less at the equator. No diet has ever been this easy.', 'I am staying.'],
-      ['her', function (s) { return far(s) < 6; }, 'The equator. The Sun goes straight up, straight down, and takes no questions.', 'Twilight here lasts about twenty minutes. I barely have time to panic.'],
-      ['him', function (s) { return s.lat < -15 && s.lat > -60; }, 'Southern hemisphere. Orion stands on his head here and refuses to discuss it.', 'I would also be upset.'],
-      ['her', function (s) { return s.lat < -26 && s.lat > -66; }, 'Down here the midday Sun is in the north. I put the chairs on the wrong side. Again.', 'I drew a diagram. Nobody read the diagram.'],
-      ['her', function (s) { return s.snow > .5; }, 'Snow. You moved one finger, and I need a completely different coat.', 'I packed for this. I packed lenses.'],
-      ['him', function (s) { return s.temp > 23; }, 'Warm again. The telescope prefers the cold, but the telescope was not consulted.', 'I can feel my hands. I vote we stay.'],
-      ['him', function (s) { return s.lat > 12 && s.lat < 80; }, function (s) { return s.spot + '. The Pole Star is now ' + Math.round(s.lat) + '° up. You moved it with one finger. I needed a degree.'; }, 'I needed a map and a bus.'],
-      ['her', function (s) { return !s.snow && far(s) < 60; }, 'Passengers are reminded that this camp has no seat belts.', 'Please keep your eyepieces inside the vehicle.'],
-      ['him', null, 'You moved us, not the stars. They have not noticed. They rarely do.', 'I noticed. My tea noticed.']
+      ['him', function (s) { return s.moved > 40; }, function (s) { return 'That’s about ' + (Math.round(s.moved * 1.112) * 100).toLocaleString('en-US') + ' kilometres. With one finger.'; }, 'And you didn’t spill a drop.', 'I did, actually. *'],
+      ['her', function (s) { return s.crossed; }, 'We just went over the equator! Did anyone feel a bump?', 'There isn’t a bump.', 'There should be a bump. *'],
+      ['him', function (s) { return s.crossed; }, 'New hemisphere. All the seasons have swapped over.', 'And you’ve packed for the other one.', '…And I’ve packed for the other one. *'],
+      ['him', function (s) { return Math.abs(s.lat - 19.1) < 3; }, 'This is Mumbai’s latitude. Same stars as home.', 'Same humidity, too.', 'I can almost hear the trains.'],
+      ['him', function (s) { return Math.abs(s.lat - 32.8) < 2.5; }, 'There’s an observatory at this latitude, up in Ladakh. Four and a half thousand metres.', 'That’s a lot of stairs.', 'Unbelievable sky, though. Just not much air to go with it. *'],
+      ['him', function (s) { return Math.abs(s.lat + 24.6) < 3; }, 'This is the Atacama’s latitude. Some of the best telescopes in the world are down here.', 'Why there?', 'It hardly ever rains.', 'You’d move there tomorrow.', 'I’d have moved there yesterday. *'],
+      ['her', function (s) { return s.lat < -40 && s.lat > -50; }, 'Sailors call this the Roaring Forties.', 'I can hear why.', 'I’ve tied the tent to the telescope and the telescope to you. *'],
+      ['her', function (s) { return s.lat <= -50 && s.lat > -60; }, 'First it’s the Roaring Forties, then the Furious Fifties, then the Screaming Sixties.', 'Who comes up with these?', 'Somebody with a very wet hat. *'],
+      ['him', function (s) { return Math.abs(far(s) - 45) < 2; }, 'Halfway from the equator to the pole. Nearly.', 'Nearly?', 'The Earth bulges. The real halfway’s sixteen kilometres further on.', 'I’m not packing up again for sixteen kilometres. *'],
+      ['him', function (s) { return Math.abs(far(s) - 23.4) < 1.6; }, 'The tropic moves, you know. About fifteen metres closer to the equator every year.', 'Where’s it going?', 'The Earth’s slowly standing up a bit straighter.', 'Good. My mother’s been telling it for years. *'],
+      ['her', function (s) { return Math.abs(s.lat - 51.5) < 2; }, 'This is Greenwich’s latitude. Where somebody just… decided where east starts.', 'You’ve got to start somewhere.', 'They started next to the tea. *'],
+      ['her', function (s) { return Math.abs(s.lat - 69.6) < 2; }, 'There’s a whole city up here. Tromsø. Nearly two months without a sunrise.', 'How do they cope?', 'Candles, coffee, and going outside to look at the aurora.', 'So, perfectly, then. *'],
+      ['him', function (s) { return s.lat > 84; }, 'Every time zone in the world meets at the Pole. It can be any time you like.', 'What time would you like it to be?', 'Night.', 'I should’ve guessed. *'],
+      ['her', function (s) { return s.lat < -84; }, 'They use New Zealand time at the South Pole, because that’s where the planes come from.', 'So is it today or tomorrow?', 'Yes. *'],
+      ['him', function (s) { return s.lat > 66.5; }, 'Up here, magnetic north and true north don’t agree.', 'By how much?', 'It depends where you stand.', 'I know couples like that. *'],
+      ['her', function (s) { return far(s) > 50 && s.season === 'Summer'; }, 'Summer, this far from the equator? Bedtime’s cancelled.', 'So’s astronomy.', 'Oh, your face. *'],
+      ['him', function (s) { return far(s) > 45 && s.season === 'Winter' && !s.polar; }, 'Short days and really, really long nights. I could live here.', 'You’d forget what a vegetable looks like. *'],
+      ['him', function (s) { return s.lat < -25; }, 'The Moon’s upside down from here.', 'Maybe it’s us.', '…It’s definitely us. *'],
+      ['him', function (s) { return s.lat > 10 && s.north; }, 'One degree further north, and the Pole Star goes up by one degree. Every time.', 'That’s the only simple exchange rate in your life. *'],
+      ['her', function (s) { return far(s) < 60; }, 'Ooh, new trees.', 'There’s a whole new bit of sky, and you’re looking at the trees?', 'The trees are closer. *'],
+      ['her', null, 'Has everyone got their things?', 'I’ve got the telescope.', 'Has anyone got the dog? *'],
+      ['him', null, 'Well, that’s my star chart ruined.', 'Turn it round a bit.', '…Oh, that’s annoying. That works. *'],
+      ['him', function (s) { return s.lat > 80; }, 'We’re nearly at the North Pole. From here, almost every direction’s south.', 'So I can’t get lost?', 'You can get spectacularly lost. *'],
+      ['her', function (s) { return s.lat > 66.5; }, 'This is the Arctic. I said somewhere warm.', 'I heard “somewhere with a view”.', 'Those don’t even sound alike. *'],
+      ['him', function (s) { return s.lat < -70; }, 'Antarctica’s one of the best places on Earth for astronomy. Cold, dark, dry and empty.', 'You’ve just described your flat. *'],
+      ['her', function (s) { return s.lat < -66.5; }, 'There aren’t any polar bears down here. They’re all at the other end.', 'So what have we got?', 'Penguins.', 'I can work with penguins. *'],
+      ['him', function (s) { return far(s) < 6; }, 'You weigh about half a percent less on the equator, you know.', 'I’m having the second samosa, then. *'],
+      ['her', function (s) { return far(s) < 6; }, 'The Sun just drops here. It’s day, it’s day, it’s day, and then… thud.', 'Twilight’s only about twenty minutes.', 'That’s not long enough to find the torch. *'],
+      ['him', function (s) { return s.lat < -15 && s.lat > -60; }, 'Orion does a handstand down here.', 'Good for him. At his age. *'],
+      ['her', function (s) { return s.lat < -26 && s.lat > -66; }, 'The midday Sun’s in the north down here. We’ve put the chairs on the wrong side.', 'I drew a diagram.', 'I know. I used it to light the stove. *'],
+      ['him', function (s) { return !s.day && s.lat < -15; }, 'You can see things from down here that we never get at home.', 'Like what?', 'The Magellanic Clouds. Two whole galaxies, just sitting there.', 'And you waited till now to bring me? *'],
+      ['her', snowy, 'Snow! I’ve got completely the wrong shoes.', 'I packed for this.', 'You packed lenses.', 'They’re very warm lenses. *'],
+      ['him', function (s) { return s.temp > 23; }, 'I can feel my hands again.', 'How are they?', 'Grateful. *'],
+      ['him', function (s) { return s.lat > 12 && s.lat < 80; }, function (s) { return 'The Pole Star’s ' + Math.round(s.lat) + '° up now. You moved it with one finger.'; }, 'It used to take sailors weeks to do that.', 'They had to steer. *'],
+      ['her', function (s) { return !s.snow && far(s) < 60; }, 'Seat belts on, please.', 'There aren’t any.', 'Then hold on to something with a handle. *'],
+      ['him', null, 'You moved us, not the stars. They haven’t noticed.', 'My tea noticed. *']
     ]
   };
-  var heard = [];
-  function react(kind, state) {
-    // `state.away` names whoever is inside the tent
-    var fits = reactions[kind].filter(function (line) { return line[0] !== state.away && (!line[1] || line[1](state)); });
-    var fresh = fits.filter(function (line) { return heard.indexOf(line) < 0; });
-    if (!fresh.length) { heard = heard.filter(function (line) { return fits.indexOf(line) < 0; }); fresh = fits; }
-    if (!fresh.length) return null;
-    // Something about this very place comes before a general remark
-    var exact = fresh.filter(function (line) { return line[1]; });
-    if (exact.length && Math.random() < .8) fresh = exact;
-    var line = fresh[Math.floor(Math.random() * fresh.length)];
-    function say(text) { return typeof text === 'function' ? text(state) : text || null; }
-    heard.push(line);
-    answers.him = answers.her = null;
-    answers[line[0] === 'him' ? 'her' : 'him'] = say(line[3]);
-    return { who: line[0], text: say(line[2]) };
+
+  // What a conversation is about, by its name in the sky
+  function topic(entry, state) {
+    var about = entry[1] && entry[1].about;
+    return typeof about === 'function' ? about(state) : about || '';
   }
-  window.CampTalk = { react: react, reactions: reactions, him: talker('him', observer), her: talker('her', companion), answers: answers, lines: { him: observer, her: companion } };
+  // An entry as it will be spoken under this sky
+  function script(entry, state) {
+    return { about: topic(entry, state), turns: entry.slice(2).map(function (line, i) {
+      var text = typeof line === 'function' ? line(state) : line, marks = /[ *^>]*$/.exec(text)[0];
+      return { who: i % 2 ? entry[0] === 'him' ? 'her' : 'him' : entry[0], text: text.slice(0, text.length - marks.length),
+        laugh: marks.indexOf('*') >= 0, look: marks.indexOf('^') >= 0, point: marks.indexOf('>') >= 0 };
+    }) };
+  }
+  var heard = [], last = null, count = 0;
+  // Something that fits this sky and has not been heard yet, preferably one that `best` likes. After all of them, they start again.
+  function pick(list, state, best) {
+    var fits = list.filter(function (entry) { return !entry[1] || entry[1](state); });
+    var fresh = fits.filter(function (entry) { return heard.indexOf(entry) < 0; });
+    if (!fresh.length) {
+      heard = heard.filter(function (entry) { return fits.indexOf(entry) < 0; });
+      fresh = fits.length > 1 ? fits.filter(function (entry) { return entry !== last; }) : fits;
+    }
+    var liked = fresh.filter(best);
+    if (liked.length && Math.random() < .8) fresh = liked;
+    last = fresh[Math.floor(Math.random() * fresh.length)] || null;
+    if (last) heard.push(last);
+    return last;
+  }
+  // The next conversation, begun by `who`: first a hello, then mostly the sky
+  function start(who, state) {
+    var group = count ? ['sky', 'physics', 'sky', 'life'][(count - 1) % 4] : 'hello';
+    function begins(entry) { return entry[0] === who; }
+    count++;
+    var entry = pick(talks[group].filter(begins), state, group === 'sky' ? function (entry) {
+      var about = topic(entry, state);
+      return about && state.inView(about);              // about something the visitor can see right now
+    } : function (entry) { return entry[1]; });
+    var talk = script(entry || pick(talks.physics.filter(begins), state, Boolean), state);
+    talk.hello = group === 'hello';
+    return talk;
+  }
+  // Their answer to a change. `state.away` names whoever is inside the tent. Something about this very place comes first.
+  function react(kind, state) {
+    var entry = pick(reactions[kind].filter(function (entry) { return entry[0] !== state.away; }), state, function (entry) { return entry[1]; });
+    return entry && script(entry, state);
+  }
+  window.CampTalk = { start: start, react: react, script: script, talks: talks, reactions: reactions };
 })();
