@@ -1292,7 +1292,7 @@
     if (layer.at !== at) { layer.at = at; layer.style.cssText = at; }
     if (!words) {
       words = [];
-      skySurface.querySelectorAll('h1,.hero-lead,.hero-sub,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
+      skySurface.querySelectorAll('h1,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
         var range = document.createRange(); range.selectNodeContents(el);
         Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width) words.push([r.left - c.left - 6, r.top - c.top - 1, r.width + 12, r.height + 2]); });
       });
@@ -2325,7 +2325,7 @@
   // Split at a paragraph boundary, never through a line or a tap target.
   function reserveCampSpace() {
     var inner=hero.querySelector('.hero-inner');
-    var parts=Array.from(inner.querySelectorAll('h1,.hero-lead,.hero-sub,.hero-roles,.hero-cta,.hero-links'));
+    var parts=Array.from(inner.querySelectorAll('h1,.hero-roles,.hero-cta,.hero-links'));
     var floor=groundLevel(), scale=campScale();
     var top=floor-78*scale, bottom=floor+46*scale;
     var root=hero.getBoundingClientRect().top;
