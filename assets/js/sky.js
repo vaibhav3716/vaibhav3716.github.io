@@ -475,7 +475,8 @@
       var off = azOf(eph.sun, F) - facing, alt = Math.max(0, altOf(eph.sun, F));
       var factor = 2 / Math.max(.15, 1 + cosd(alt) * cosd(off));
       var size = Math.max(W * .23, Math.min(W * .55, window.innerHeight * .33));
-      size = Math.min(size, Math.max(60, groundLevel() - Math.min(200, window.innerHeight * .29)) / Math.max(.01, factor * sind(alt)));
+      if (stacked.matches) size = Math.min(W * .9, window.innerHeight * .55);      // beside the daylight box, clear of the name
+      size = Math.min(size, Math.max(60, groundLevel() - Math.min(stacked.matches ? 140 : 200, window.innerHeight * .29)) / Math.max(.01, factor * sind(alt)));
       return { az: facing, alt: 0, pan: 0, cx: .81 - size * factor * cosd(alt) * sind(off) / Math.max(1, W), k: size };
     }
     // Night: face the richest part of the sky on the equator's side right now
@@ -511,7 +512,18 @@
   // Projection (stereographic, as planetarium software uses)
   // ---------------------------------------------------------------
   var P = { c: null, r: null, u: null, cx: 0, cy: 0, k: 1, F: null };
+  // On upright phones and tablets the introduction, the camp and the controls stack in that order,
+  // so there the ground is laid between the last link and the controls (see layGround).
+  var stacked = window.matchMedia('(orientation: portrait) and (max-width: 1319.98px)');
+  var laidGround = null, shownGround = null;
+  function layGround() {
+    var top = hero.getBoundingClientRect().top, s = campScale();
+    var from = hero.querySelector('.hero-links').getBoundingClientRect().bottom - top + 14 + 78 * s;
+    var to = hero.querySelector('.sky-bar').getBoundingClientRect().top - top - 8 - 46 * s;
+    laidGround = Math.round(Math.max(from, Math.min(to, Math.max(viewportHeight() * .68, from + (to - from) * .6))));
+  }
   function groundLevel() {
+    if (!exploring && laidGround !== null) return laidGround;
     var vh = Math.min(H, window.innerHeight);
     return Math.round(vh * (vh < 510 ? .62 : W < 1000 ? .68 : .76));
   }
@@ -521,7 +533,7 @@
     P.F = F; P.r = norm(cross(h, F.U));
     P.c = add(mul(h, Math.cos(pitch)), mul(F.U, Math.sin(pitch)));
     P.u = cross(P.r, P.c);
-    P.floor = groundLevel();
+    P.floor = shownGround === null ? groundLevel() : shownGround;
     // Lengthen the lens while tilting up, so the sky always fills the screen.
     var up = Math.sin(pitch), vh = viewportHeight();
     P.k = lerp(zoom * camera.k, Math.max(zoom, 1) * Math.max(camera.k, Math.hypot(W, vh) * .27), up);
@@ -1292,7 +1304,7 @@
     if (layer.at !== at) { layer.at = at; layer.style.cssText = at; }
     if (!words) {
       words = [];
-      skySurface.querySelectorAll('h1,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
+      skySurface.querySelectorAll('h1,.hero-line,.hero-cta a,.hero-links a').forEach(function (el) {
         var range = document.createRange(); range.selectNodeContents(el);
         Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width) words.push([r.left - c.left - 6, r.top - c.top - 1, r.width + 12, r.height + 2]); });
       });
@@ -1691,7 +1703,7 @@
       var polar = polarDay(latitude, sunDeclination());
       also = polar ? ' · ' + (polar === 'night' ? 'Polar night' : 'Midnight Sun') + ' until ' + fmtDate(polarEnd(latitude, polar, t)) : land.seasonName(latitude, eph.sunLongitude).replace(/^./, ' · $&');
     }
-    liveText.textContent = mode + ' · ' + spot + ' · ' + fmtTime(t, clock.hours) + clock.label + (exploring ? also : '');
+    liveText.textContent = mode + '\u00a0· ' + spot + '\u00a0· ' + fmtTime(t, clock.hours) + clock.label + (exploring ? also : '');
     if (also && !exploring) {
       var extra = document.createElement('span');
       extra.textContent = also.replace(' · ', '');
@@ -1724,9 +1736,21 @@
     return true;
   }
 
-  var lastFrame = 0;
+  // The ground sits a little lower on the home page than in the explorer. Slide between the two.
+  function followGround(dt) {
+    var goal = groundLevel();
+    if (shownGround === null || Math.abs(goal - shownGround) < .5 || reduceMotion.matches) { shownGround = goal; return false; }
+    shownGround += (goal - shownGround) * (1 - Math.exp(-dt / 150));
+    return true;
+  }
+
+  var lastFrame = 0, scrolledAt = -1e4;
+  window.addEventListener('scroll', function () { scrolledAt = performance.now(); }, { passive: true });
   function frame(t) {
+    // Hold the picture still while the page itself is moving, so scrolling stays smooth
+    if (!exploring && t - scrolledAt < 120) { raf = requestAnimationFrame(frame); return; }
     var dt = Math.max(0, Math.min(60, t - lastFrame)); lastFrame = t;
+    var sliding = followGround(dt);
     steer(dt);
     glide(dt);
     var turning = latitude !== shownLatitude && followLatitude(dt);
@@ -1735,7 +1759,7 @@
       zoom = lerp(zoomMove.from, zoomMove.to, 1 - Math.pow(1 - progress, 3));
       if (progress === 1) zoomMove = null;
     }
-    var moving = tween || zoomMove || turning || steering || coast || meteor || (drag && drag.moved) || land.moving();
+    var moving = tween || sliding || zoomMove || turning || steering || coast || meteor || (drag && drag.moved) || land.moving();
     if (tween) {
       var k = clamp01((t - tween.t0) / tween.dur), e = (tween.ease || ease)(k);
       tween.e = e;
@@ -2325,13 +2349,15 @@
   // Split at a paragraph boundary, never through a line or a tap target.
   function reserveCampSpace() {
     var inner=hero.querySelector('.hero-inner');
-    var parts=Array.from(inner.querySelectorAll('h1,.hero-roles,.hero-cta,.hero-links'));
-    var floor=groundLevel(), scale=campScale();
-    var top=floor-78*scale, bottom=floor+46*scale;
+    var parts=Array.from(inner.querySelectorAll('h1,.hero-line,.hero-cta,.hero-links'));
     var root=hero.getBoundingClientRect().top;
     var old=inner.querySelector('.camp-gap');
     if(old)old.classList.remove('camp-gap');
+    laidGround=null;
+    if(stacked.matches){ layGround(); return; }
     if(W>=1180)return;
+    var floor=groundLevel(), scale=campScale();
+    var top=floor-78*scale, bottom=floor+46*scale;
     var first=parts.find(function(el){
       return el.getBoundingClientRect().bottom-root>top;
     });
@@ -2350,7 +2376,7 @@
     if (canvas.width !== Math.round(W * dpr)) canvas.width = Math.round(W * dpr);
     if (canvas.height !== Math.round(H * dpr)) canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!exploring && hero) reserveCampSpace();
+    if (!exploring && hero) { reserveCampSpace(); shownGround = groundLevel(); }
     // Labels must not sit under the intro text or the caption
     var cr = canvas.getBoundingClientRect();
     function boxes(sel) {
@@ -2387,6 +2413,8 @@
     stopStick();
     clearTimeout(rt);
     rt = setTimeout(function () {
+      // A phone's toolbar sliding away while scrolling changes nothing here
+      if (!exploring && stacked.matches && canvas.clientWidth === W && canvas.clientHeight === H) return;
       resize();
       if (!tween && !exploring) view = viewFor();
       if (exploring && !tween) {

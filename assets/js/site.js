@@ -78,7 +78,7 @@
   var navToggle = document.querySelector('.nav-toggle');
   var navLinks = document.getElementById('nav-links');
   var compactNav = window.matchMedia('(max-width: 1319.98px)');
-  var menuScrollY = null;
+  var menuScrollY = null, openBar = null, settleBar = null;
   function setMenu(open) {
     if (open && menuScrollY === null) {
       menuScrollY = window.scrollY;
@@ -96,13 +96,17 @@
     navToggle.setAttribute('aria-expanded', String(open));
     navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     navToggle.querySelector('use').setAttribute('href', open ? '#i-close' : '#i-menu');
+    if (settleBar) settleBar();
   }
   function closeMenu() { setMenu(false); }
   if (navToggle && navLinks) {
     setMenu(false);
     compactNav.addEventListener('change', closeMenu);
-    navToggle.addEventListener('click', function () {
-      setMenu(!navLinks.classList.contains('open'));
+    navToggle.addEventListener('click', function (e) {
+      if (compactNav.matches) { setMenu(!navLinks.classList.contains('open')); return; }
+      // On wide screens the button only shows once the bar has broken up. It puts the bar back together.
+      if (openBar) openBar();
+      if (!e.detail) navLinks.querySelector('a').focus({ preventScroll: true });
     });
     navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
     function closeOutside(e) {
@@ -116,6 +120,103 @@
       if (e.key === 'Escape' && navLinks.classList.contains('open')) { closeMenu(); navToggle.focus(); }
     });
   }
+
+  /* ---------------------------------------------------------------
+     The bar breaks into drops
+     Scrolling down draws the glass bar back round the name. The theme
+     button and the menu button stay where they are as two drops, joined
+     to the bar by a neck that thins until it snaps. The bar comes back
+     at the top of the page, or when the menu button is pressed.
+  ---------------------------------------------------------------- */
+  (function () {
+    var bar = document.querySelector('.nav');
+    if (!bar || !navToggle || !navLinks || !themeBtn) return;
+    var brand = bar.querySelector('.brand');
+    var glass = document.createElement('span');
+    glass.className = 'nav-glass';
+    glass.setAttribute('aria-hidden', 'true');
+    glass.innerHTML = '<span><b></b></span><i></i><i></i><i></i>';       // the moving sheet, and the three pieces at rest
+    bar.insertBefore(glass, bar.firstChild);
+    var sheet = glass.querySelector('b'), pieces = glass.querySelectorAll('i');
+    var DROP = 23, PILL = 24;        // radius of a drop and half the height of the name's pill, px
+    var p = 0, speed = 0, target = 0, raf = 0, last = 0, held = null, size = null;
+
+    function measure() {
+      function middle(el) { return el.offsetLeft + el.offsetWidth / 2 + 1; }
+      size = { w: bar.offsetWidth, h: bar.offsetHeight, name: brand.offsetLeft + brand.offsetWidth + 21,
+        drops: [middle(themeBtn), middle(navToggle)].sort(function (a, b) { return a - b; }) };
+      size.snap = Math.max(12, Math.min(84, (size.drops[0] - DROP - size.name) * .7));      // how far a neck stretches before it gives
+      [[size.name / 2, size.name, PILL * 2], [size.drops[0], DROP * 2, DROP * 2], [size.drops[1], DROP * 2, DROP * 2]].forEach(function (m, i) {
+        pieces[i].style.cssText = 'left:' + (m[0] - m[1] / 2) + 'px;width:' + m[1] + 'px;height:' + m[2] + 'px;top:' + (size.h - m[2]) / 2 + 'px';
+      });
+    }
+    function pill(right, half, cy) {
+      return 'M' + half + ' ' + (cy - half) + 'H' + (right - half) + 'A' + half + ' ' + half + ' 0 0 1 ' + (right - half) + ' ' + (cy + half) +
+        'H' + half + 'A' + half + ' ' + half + ' 0 0 1 ' + half + ' ' + (cy - half) + 'Z';
+    }
+    function drop(x, cy) {
+      return 'M' + (x - DROP) + ' ' + cy + 'a' + DROP + ' ' + DROP + ' 0 1 1 ' + 2 * DROP + ' 0a' + DROP + ' ' + DROP + ' 0 1 1 ' + -2 * DROP + ' 0Z';
+    }
+    // The liquid between two round ends. `full` runs from 1, a thick join, to 0, where it snaps.
+    function neck(xa, ra, xb, rb, cy, full) {
+      if (full <= 0 || xb <= xa) return '';
+      var a = .2 + .95 * full, xs = xa + ra * Math.cos(a), ya = ra * Math.sin(a), xe = xb - rb * Math.cos(a), yb = rb * Math.sin(a);
+      if (xe <= xs) return '';
+      var mid = (xs + xe) / 2, bend = 2 * Math.min(ra, rb) * full * .85 - (ya + yb) / 2;
+      return 'M' + xs + ' ' + (cy - ya) + 'Q' + mid + ' ' + (cy - bend) + ' ' + xe + ' ' + (cy - yb) + 'V' + (cy + yb) +
+        'Q' + mid + ' ' + (cy + bend) + ' ' + xs + ' ' + (cy + ya) + 'Z';
+    }
+    function shape() {
+      var cy = size.h / 2, a = size.drops[0], b = size.drops[1];
+      var half = cy + (PILL - cy) * Math.min(1, p), right = size.w + (size.name - size.w) * p;
+      var end = right - half, near = right > a + DROP ? b : a;
+      bar.style.setProperty('--rim', Math.max(0, Math.min(1, (p - .86) / .12)));
+      bar.style.setProperty('--there', Math.max(0, 1 - 2.6 * p));
+      sheet.style.clipPath = sheet.style.webkitClipPath = 'path("' + pill(right, half, cy) + drop(a, cy) + drop(b, cy) +
+        neck(end, half, near, DROP, cy, 1 - Math.max(0, near - DROP - right) / size.snap) +
+        neck(a, DROP, b, DROP, cy, 1 - Math.max(0, b + DROP - right) / (size.snap * 1.4)) + '")';
+    }
+    function rest() {
+      raf = 0; speed = 0; p = target;
+      bar.classList.toggle('split', p === 1);
+      bar.classList.toggle('apart', p === 1);
+      if (p) shape();
+    }
+    function step(now) {
+      var dt = Math.min(.12, (now - last) / 1000 || .016); last = now;
+      // A spring with a trace of give, like surface tension
+      for (var i = 0; i < 10; i++) { speed += (190 * (target - p) - 24 * speed) * dt / 10; p += speed * dt / 10; }
+      if ((Math.abs(target - p) < .002 && Math.abs(speed) < .02) || (!target && p <= 0)) { rest(); return; }
+      shape();
+      raf = requestAnimationFrame(step);
+    }
+    function go(to, atOnce) {
+      if (to === target && !atOnce) return;
+      target = to;
+      if (!raf && to) measure();
+      navLinks.inert = compactNav.matches ? !navLinks.classList.contains('open') : !!to;
+      if (atOnce || reduceMotion.matches || document.hidden) { cancelAnimationFrame(raf); rest(); return; }
+      bar.classList.add('split'); bar.classList.remove('apart');
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+    }
+    // Together at the top, in the sky explorer, with the menu open, and just after the button was pressed
+    function settle(atOnce) {
+      var y = window.scrollY, exploring = root.classList.contains('sky-mode');
+      if (y <= 4 || (held !== null && Math.abs(y - held) > 48)) held = null;
+      if (exploring) go(0, target === 1);
+      else if (menuScrollY !== null || held !== null || y <= 4) go(0);
+      else if (target || y > 48) go(1, atOnce === true);
+    }
+    settleBar = function () { settle(); };
+    openBar = function () { held = window.scrollY; settle(); };
+    window.addEventListener('scroll', settleBar, { passive: true });
+    new MutationObserver(settleBar).observe(root, { attributes: true, attributeFilter: ['class'] });
+    function remeasure() { if (target && !raf) { measure(); shape(); } }
+    window.addEventListener('resize', remeasure);
+    compactNav.addEventListener('change', function () { go(target, true); remeasure(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+    settle(true);
+  })();
 
   /* ---------------------------------------------------------------
      SED explorer: two blackbodies, F_lambda ∝ R² B_lambda(T)
@@ -531,6 +632,7 @@
     return { box: box, img: box.querySelector('.andromeda-img, .quote-panel-img') };
   });
   var scrollTick = false;
+  var scrolledAt = -1e4;
   function onScrollFrame() {
     scrollTick = false;
     var max = document.documentElement.scrollHeight - window.innerHeight;
@@ -553,6 +655,7 @@
     }
   }
   window.addEventListener('scroll', function () {
+    scrolledAt = performance.now();
     if (!scrollTick) { scrollTick = true; requestAnimationFrame(onScrollFrame); }
   }, { passive: true });
   onScrollFrame();
@@ -572,7 +675,7 @@
   var pageStars = document.querySelector('.page-stars');
   var psBase = null, psStars = [], psTwinklers = [], psGrid = null, psCols = 0, psRows = 0;
   var psW = 0, psH = 0, psDpr = 1, psDark = false, psRaf = 0, psLast = 0, psPrev = 0;
-  var psHot = [], psPtr = null;
+  var psHot = [], psPtr = null, homeSky = document.querySelector('.landing-page .hero');
   var PS_CELL = 80;          // spatial grid cell, px
   var PS_REACH = 130;        // how far from the pointer a star starts to glow, px
   var PS_GLOW = 0.7;         // strength of the glow round the pointer: faint, so it never competes with the text
@@ -705,6 +808,8 @@
     if (reduceMotion.matches || !psBase) return;
     var dt = psPrev ? Math.min(100, now - psPrev) : 16;
     psPrev = now;
+    // Rest while the page is moving, and while the home sky covers them
+    if (now - scrolledAt < 140 || (window.scrollY < 2 && homeSky)) { psRaf = requestAnimationFrame(twinkle); return; }
     var lively = psPtr || psHot.length;
     updateHeat(dt);
     // Full frame rate while the cursor is stirring the sky, about 30 a second otherwise
@@ -725,7 +830,10 @@
   window.addEventListener('pointercancel', psLeave);
   drawPageStars();
   var psTimer;
-  window.addEventListener('resize', function () { clearTimeout(psTimer); psTimer = setTimeout(drawPageStars, 200); });
+  window.addEventListener('resize', function () { clearTimeout(psTimer); psTimer = setTimeout(function () {
+    // A phone's toolbar sliding away is not a new size: redrawing would move every star
+    if (!psBase || !pageStars || pageStars.clientWidth !== psW || pageStars.clientHeight !== psH) drawPageStars();
+  }, 200); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawPageStars);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !psBase) drawPageStars(); });
 

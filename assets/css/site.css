@@ -173,6 +173,7 @@ h4 { font-size: var(--step-1); font-weight: 600; }
 p { margin: 0 0 1rem; }
 code { font-family: var(--typeface); font-size: .9em; background: var(--surface-2); padding: .05em .35em; border-radius: var(--radius-s); }
 sub { line-height: 0; }
+.whole { white-space: nowrap; }
 
 .icon { width: 1.15em; height: 1.15em; flex: none; }
 .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--ink); padding: .5rem 1rem; border-radius: var(--radius-s); z-index: 100; }
@@ -277,8 +278,10 @@ sub { line-height: 0; }
 
 @media (min-width: 1320px) {
   .nav-links { display: flex; }
-  .nav-toggle { display: none; }
 }
+/* Phones and tablets: the same comfortable side margin on every page */
+@media (max-width: 1319.98px) { :root { --gutter: clamp(18px, 2.6vw, 34px); } }
+
 @media (max-width: 1319.98px) {
   .site-header { --mobile-menu-top: calc(var(--header-top) + var(--header-h) + 12px); }
   .nav-toggle { order: 3; -webkit-tap-highlight-color: transparent; }
@@ -382,6 +385,41 @@ sub { line-height: 0; }
   }
 }
 
+/* The bar as drops: the name in one, the theme and menu buttons in two more (site.js draws the glass) */
+.nav-glass { position: absolute; inset: -1px; z-index: -1; pointer-events: none; display: none; --edge: color-mix(in srgb, var(--ink) 20%, transparent); }
+/* While it moves, one sheet cut to shape. The shadow follows the whole outline, necks included. */
+.nav-glass > span, .nav-glass b { position: absolute; inset: 0; }
+.nav-glass > span { filter: drop-shadow(0 0 1px var(--edge)) drop-shadow(0 0 1px var(--edge)) drop-shadow(0 7px 9px rgba(0, 0, 0, .2)); }
+.nav-glass b { background: linear-gradient(180deg, var(--glass-sheen), transparent 62%), color-mix(in srgb, var(--bg) 93%, transparent); }
+/* At rest, three pieces of glass that blur what passes beneath */
+.nav-glass > i {
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 62%), color-mix(in srgb, var(--bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+.nav-glass > i {
+  position: absolute; display: none; border-radius: 999px; border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 1px var(--glass-hi), 0 8px 20px -10px rgba(0, 0, 0, .42);
+}
+.nav.apart .nav-glass > i { display: block; }
+.nav.apart .nav-glass > span { display: none; }
+.nav.split { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+.nav.split::before, .nav.split::after { display: none; }
+.nav.split .nav-glass { display: block; }
+.nav.split :is(.brand, .nav-toggle, .theme-toggle, .nav-links.open) { pointer-events: auto; }
+.nav.split .btn-small { opacity: var(--there); transition: none; }
+.nav.apart .btn-small { visibility: hidden; }
+@media (min-width: 1320px) {
+  .nav-toggle { display: inline-grid; visibility: hidden; position: absolute; top: calc(50% - 22px); right: calc(.5rem + var(--nav-btn) + .5rem); }
+  .nav.split .nav-links { opacity: var(--there); }
+  .nav.apart .nav-links { visibility: hidden; }
+  .nav.split .nav-toggle { visibility: visible; opacity: var(--rim, 0); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nav-glass :is(b, i) { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav-glass { --edge: var(--ink-2); }
+}
+
 /* ------------------------------------------------------------------
    Hero: a sky canvas (sunrise in light theme, night in dark theme)
 ------------------------------------------------------------------- */
@@ -406,14 +444,7 @@ sub { line-height: 0; }
 .hero-inner { position: relative; }
 .hero-text { max-width: 36rem; }
 .hero h1 { font-size: var(--step-4); font-weight: 500; letter-spacing: -.025em; line-height: 1; margin-bottom: 1.25rem; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.hero-roles { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: .55rem; color: var(--night-ink-2); font-size: .96rem; max-width: 60ch; }
-.hero-roles li { display: grid; grid-template-columns: 12px 1fr; gap: .75rem; align-items: baseline; }
-.hero-roles .dot { justify-self: center; }
-.hero-roles strong { color: var(--night-ink); font-weight: 500; }
-.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(-1px); }
-.dot-wd { background: var(--night-wd); width: 7px; height: 7px; }
-.dot-ms { background: var(--night-ms); width: 11px; height: 11px; }
-.dot-plain { background: var(--night-ink-2); width: 5px; height: 5px; }
+.hero-line { max-width: 60ch; margin-bottom: 2rem; color: var(--night-ink); }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; }
 .hero-links { list-style: none; display: flex; gap: .25rem; padding: 0; margin: 0 0 0 -10px; }
 .hero-links a { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--night-ink); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .55)); }
@@ -547,6 +578,19 @@ sub { line-height: 0; }
 .about-jump .icon { width: .95em; height: .95em; transition: translate .2s; }
 .about-jump a:hover .icon { translate: 3px 0; }
 @media (prefers-reduced-motion: reduce) { .about-jump a, .about-jump .icon { transition: none; } }
+/* Positions and degree under the About text: three across with a line between, or a short list on phones */
+.about-roles { grid-column: 1 / -1; display: grid; list-style: none; margin: .5rem 0 0; padding: 0; }
+.about-roles li { padding-block: .8rem; border-top: 1px solid var(--rule); }
+.about-roles :is(strong, span) { display: block; text-wrap: balance; }
+.about-roles strong { color: var(--ink); font-weight: 500; }
+.about-roles span { color: var(--ink-2); font-size: .92em; }
+@media (min-width: 720px) {
+  .about-roles { grid-template-columns: 1.3fr 1fr 1fr; }
+  .about-roles li { padding: .2rem clamp(.6rem, 1.5vw, 2rem); border-top: 0; text-align: center; }
+  .about-roles li + li { border-inline-start: 1px solid var(--ink-2); }
+}
+@media (min-width: 720px) and (max-width: 1099px) { .about-roles { font-size: .84em; } }
+
 /* Research interests */
 .interests h3 { margin-bottom: .75rem; }
 .interest-list {
@@ -1136,7 +1180,7 @@ sub { line-height: 0; }
 /* ------------------------------------------------------------------
    Page-wide star field and content cards (solid: glass is only for controls)
 ------------------------------------------------------------------- */
-.page-stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.page-stars { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
 .project, .outreach-list li, .award-list li, .sed-card, .course-feature, .post-card, .coursework, .contact-links a, .chip, .pub-list li, .paper-card {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
