@@ -406,8 +406,6 @@ sub { line-height: 0; }
 .hero-inner { position: relative; }
 .hero-text { max-width: 36rem; }
 .hero h1 { font-size: var(--step-4); font-weight: 500; letter-spacing: -.025em; line-height: 1; margin-bottom: 1.25rem; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.hero-lead { font-family: var(--serif); font-size: clamp(1.3rem, 1.05rem + 1vw, 1.75rem); line-height: 1.35; color: var(--night-ink); max-width: 26ch; margin-bottom: 1rem; text-shadow: 0 1px 16px rgba(0, 0, 0, .4); }
-.hero-sub { color: var(--night-ink-2); max-width: 52ch; margin-bottom: 1.5rem; text-shadow: 0 1px 12px rgba(0, 0, 0, .5); }
 .hero-roles { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: .55rem; color: var(--night-ink-2); font-size: .96rem; max-width: 60ch; }
 .hero-roles li { display: grid; grid-template-columns: 12px 1fr; gap: .75rem; align-items: baseline; }
 .hero-roles .dot { justify-self: center; }
@@ -1360,7 +1358,7 @@ html.mobile-menu-open .nav > .nav-links { touch-action: pan-y; }
    Phones: Liquid Glass controls, even grids, comfortable touch targets
 ------------------------------------------------------------------- */
 /* Headlines break into even lines rather than leaving a word alone */
-h1, h2, h3, .hero-lead, .fact-teaser, .news-title, .post-title { text-wrap: balance; }
+h1, h2, h3, .fact-teaser, .news-title, .post-title { text-wrap: balance; }
 .prose p, .section-intro { text-wrap: pretty; }
 
 /* Small uppercase labels stay readable (Apple's floor for captions is about 11 pt) */
@@ -1399,9 +1397,6 @@ h1, h2, h3, .hero-lead, .fact-teaser, .news-title, .post-title { text-wrap: bala
 }
 
 @media (max-width: 719.98px) {
-  /* The tagline can use the full width instead of a narrow column */
-  .hero-lead { max-width: 30ch; }
-
   /* Sky controls: one Liquid Glass toolbar with equal tiles, like a row of Control Center buttons */
   .sky-bar { right: var(--gutter); justify-items: stretch; gap: .5rem; }
   .sky-caption { border-radius: 16px; padding: .55rem .8rem; }

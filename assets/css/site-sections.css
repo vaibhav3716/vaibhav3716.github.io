@@ -83,18 +83,6 @@
   vertical-align: top;
 }
 .hero-name-word { display: inline-block; transform-origin: 0 100%; }
-.landing-page .hero-lead {
-  max-width: 44ch;
-  margin-inline: auto;
-  font-size: clamp(1.42rem, 1.16rem + 1.15vw, 2.08rem);
-}
-.landing-page .hero-sub {
-  max-width: 64ch;
-  margin-inline: auto;
-  color: #f3f6ff;
-  font-size: clamp(1.14rem, 1.02rem + .56vw, 1.42rem);
-  line-height: 1.58;
-}
 .landing-page .hero-roles { max-width: none; color: #e6edf9; font-size: clamp(1rem, .94rem + .34vw, 1.22rem); }
 .landing-page .hero-roles li { display: block; }
 .landing-page .hero-roles .dot { display: inline-block; margin-inline-end: .55rem; vertical-align: .12em; }
@@ -538,7 +526,6 @@
 .coursework-list li span { color: var(--ink-2); }
 
 @media (max-width: 719.98px) {
-  .landing-page .hero-lead { max-width: 40ch; }
   .landing-page .hero-cta { margin-bottom: .8rem; }
   .landing-page .sky-bar { grid-template-columns: minmax(0, 1fr); }
   .landing-page .sky-caption { max-width: min(100%, 26rem); }
@@ -747,7 +734,7 @@
   width: 1rem;
   margin-right: .32rem;
   vertical-align: middle;
-  border-top: 3px var(--line) var(--track);
+  border-top: 3px solid var(--track);
 }
 .solar-tracks button:is(.lit, :focus-visible) { color: var(--track); }
 .solar-tracks button.lit::before { box-shadow: 0 0 8px var(--track); }

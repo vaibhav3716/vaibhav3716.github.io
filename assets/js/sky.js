@@ -267,7 +267,13 @@
         return { v: catalogueVec(c[2], c[3]), abbr: c[0], name: c[1], rank: c[4],
           english: (data.conEnglish && data.conEnglish[c[0]]) || '', wiki: (data.conWiki && data.conWiki[c[0]]) || '' };
       });
-      CAT = { stars: stars, figures: figures, allCons: allCons, mw: mw };
+      // The middle of each figure and how far it reaches from there, in radians
+      var middles = {};
+      Object.keys(figures).forEach(function (k) {
+        var ends = [].concat.apply([], figures[k]), v = norm(ends.reduce(add, [0, 0, 0]));
+        middles[k] = { v: v, reach: Math.max.apply(null, ends.map(function (e) { return Math.acos(Math.min(1, dot(e, v))); })) };
+      });
+      CAT = { middles: middles, stars: stars, figures: figures, allCons: allCons, mw: mw };
       if (!tween && !exploring) view = viewFor();
       draw(performance.now());
     }).catch(function () { /* the Sun, Moon and planets still render without the catalogue */ });
@@ -277,7 +283,7 @@
   // Constellation art: Stellarium's illustrations (Free Art License), each pinned to the sky by
   // three stars. The drawing is stretched so its three anchor points land on those stars.
   // On by default (a visitor can hide it, and that choice is remembered). Each drawing loads
-  // the first time its constellation comes to the front.
+  // the first time its constellation comes near the middle of the view.
   // ---------------------------------------------------------------
   var ART = null, artOn = true, artLoading = false;
   var artBtn = document.getElementById('sky-art');
@@ -330,55 +336,30 @@
   }
 
   // ---------------------------------------------------------------
-  // As in Stellarium, only one constellation is drawn at a time: the one in front of the viewer,
-  // or the one last clicked while it stays in view. The others keep just their stars.
+  // Every constellation in view has its lines. Only those in the middle half of the visible sky,
+  // and one that was clicked, have their drawing too. It fades in and out at the edge of that half.
   // ---------------------------------------------------------------
-  var front = null, chosenFigure = null, figureLight = {}, lookedAt = -1e9, litAt = 0;
-  // How far a figure is from the middle of the visible sky, in pixels. Infinity when none of it shows.
-  function figureDistance(lines, F, x, y, floor) {
-    var sx = 0, sy = 0, n = 0, all = 0, near = Infinity;
-    lines.forEach(function (l) {
-      var ends = l.map(function (v) {
-        all++;
-        if (dot(v, F.U) < 0) return null;
-        var p = project(v);
-        if (!p || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > floor) return null;
-        sx += p[0]; sy += p[1]; n++;
-        return p;
-      });
-      if (!ends[0] || !ends[1]) return;
-      var dx = ends[1][0] - ends[0][0], dy = ends[1][1] - ends[0][1], q = dx * dx + dy * dy;
-      var k = q ? clamp01(((x - ends[0][0]) * dx + (y - ends[0][1]) * dy) / q) : 0;
-      near = Math.min(near, Math.hypot(ends[0][0] + k * dx - x, ends[0][1] + k * dy - y));
-    });
-    if (!n) return Infinity;
-    var middle = Math.hypot(sx / n - x, sy / n - y);
-    return (middle + Math.min(near, 2 * middle + 40)) / 2 + (1 - n / all) * .4 * Math.min(W, floor);
+  var chosenFigure = null, figureLight = {}, litAt = 0;
+  var HALF = Math.SQRT1_2 / 2;                        // each way from the centre: half the area
+  function inMiddle(abbr, F, floor) {
+    var m = CAT.middles[abbr], p = project(m.v);
+    if (!p || dot(m.v, F.U) < -.1) return 0;
+    var size = m.reach * P.k;
+    // Most of the figure must fit, unless it is zoomed in to more than the region itself.
+    function off(d, room) { return (Math.abs(d) + .45 * Math.min(size, room) - Math.max(0, size - room)) / room * HALF; }
+    var x = off(p[0] - W / 2, HALF * W), y = off(p[1] - floor / 2, HALF * floor);
+    return clamp01((HALF + .03 - Math.max(x, y)) / .06);
   }
-  function findFront(F, floor) {
-    var x = W / 2, y = (80 + floor) / 2, best = null, bestD = Infinity;
-    CAT.allCons.forEach(function (c) {
-      var lines = CAT.figures[c.abbr], d = lines ? figureDistance(lines, F, x, y, floor) : Infinity;
-      if (d === Infinity) { if (c.abbr === chosenFigure) chosenFigure = null; return; }
-      d *= 1 + .12 * (c.rank - 1);                    // the well-known figures win a close call
-      if (c.abbr === front) d = d * .8 - 8;           // and the current one stays until another is clearly nearer
-      if (d < bestD) { bestD = d; best = c.abbr; }
-    });
-    return chosenFigure || best;
-  }
-  function drawConstellation(F, night, horizon) {
-    var now = performance.now(), still = !running || reduceMotion.matches;
-    if (travelling()) front = chosenFigure = null;
-    else if (still || now - lookedAt > 120) { lookedAt = now; front = findFront(F, Math.min(horizon, viewportHeight() - 20)); }
-    var step = still ? 1 : Math.min(1, (now - litAt) / 450);
+  function drawConstellations(F, night, horizon) {
+    var now = performance.now(), floor = Math.min(horizon, viewportHeight() - 20);
+    var step = !running || reduceMotion.matches ? 1 : Math.min(1, (now - litAt) / 450);
     litAt = now;
-    if (front && !figureLight[front]) figureLight[front] = 0;
-    Object.keys(figureLight).forEach(function (abbr) {
-      var on = abbr === front, a = figureLight[abbr] = clamp01(figureLight[abbr] + (on ? step : -step));
-      if (!a) { if (!on) delete figureLight[abbr]; return; }
-      a = night * a * a * (3 - 2 * a);
-      if (artOn) drawArt(abbr, .44 * a);
-      ctx.strokeStyle = 'rgba(160,190,240,' + .42 * a + ')';
+    if (chosenFigure && (travelling() || !onScreen(project(CAT.middles[chosenFigure].v), W * .2))) chosenFigure = null;
+    Object.keys(CAT.figures).forEach(function (abbr) {
+      var goal = travelling() ? 0 : abbr === chosenFigure ? 1 : inMiddle(abbr, F, floor), was = figureLight[abbr] || 0;
+      var light = figureLight[abbr] = was + Math.max(-step, Math.min(step, goal - was));
+      if (artOn && light) drawArt(abbr, .38 * night * light * light * (3 - 2 * light));
+      ctx.strokeStyle = 'rgba(160,190,240,' + (abbr === chosenFigure ? .7 : .32 + .1 * light) * night + ')';
       ctx.lineWidth = 1;
       ctx.beginPath();
       CAT.figures[abbr].forEach(function (ln) {
@@ -397,8 +378,9 @@
   function nameConstellation(F, a) {
     ctx.save();
     ctx.textAlign = 'center'; ctx.font = FONT_CON;
-    CAT.allCons.forEach(function (c) {
-      var light = figureLight[c.abbr], p = light && dot(c.v, F.U) > .05 && project(c.v);
+    // The ones with drawings are named first. The small, faint ones are named only there.
+    CAT.allCons.slice().sort(function (a, b) { return (figureLight[b.abbr] || 0) - (figureLight[a.abbr] || 0) || a.rank - b.rank; }).forEach(function (c) {
+      var light = figureLight[c.abbr] || 0, p = (light || c.rank <= 2) && dot(c.v, F.U) > .05 && project(c.v);
       if (!p || !onScreen(p)) return;
       var w = ctx.measureText(c.name).width, x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, p[0]));
       // Beside the usual place when a star's name is already there
@@ -406,7 +388,7 @@
         return y > 80 && y < H - 40 && claim(x - w / 2 - 3, y - 13, w + 6, 18);
       });
       if (y === undefined) return;
-      ctx.fillStyle = 'rgba(190,208,244,' + .8 * light * a + ')';
+      ctx.fillStyle = 'rgba(190,208,244,' + ((c.rank <= 2 ? .5 : 0) + (c.rank <= 2 ? .28 : .65) * light) * a + ')';
       ctx.fillText(c.name, x, y);
     });
     ctx.restore();
@@ -762,7 +744,7 @@
         ctx.fillStyle = 'rgba(200,208,240,' + (0.0065 * m.l * night * (1 + 1.6 * band)) + ')';
         ctx.beginPath(); ctx.arc(mp[0], mp[1], mwr * (0.8 + 0.1 * m.l), 0, 6.2832); ctx.fill();
       }
-      drawConstellation(F, night, gy);
+      drawConstellations(F, night, gy);
     }
 
     // Stars
@@ -903,10 +885,11 @@
   var solarGuide = document.querySelector('.solar-guide');
   var solarSummary = solarGuide && solarGuide.querySelector('.solar-description');
   var tracks = [
-    { id: 'today', colour: '#ffe1a1', line: 'dashed', dash: [7, 6] },
-    { id: 'summer', colour: '#ff8a33', line: 'solid', dash: [] },
-    { id: 'winter', colour: '#83e2ff', line: 'solid', dash: [] }
+    { id: 'today', colour: '#ffe1a1' },
+    { id: 'summer', colour: '#ff8a33' },
+    { id: 'winter', colour: '#83e2ff' }
   ];
+  var followed = tracks[0];                      // the path the Sun is on today
   var pinned = null, preview = null, focused = null, keepTip = false;
   var revealStart = null;
   var pathKey = '', hoverPoint = null, pinPoint = null, tipLayout = null;
@@ -940,7 +923,6 @@
     tracks.forEach(function (track) {
       var button = track.button = solarGuide.querySelector('[data-track="' + track.id + '"]');
       button.style.setProperty('--track', track.colour);
-      button.style.setProperty('--line', track.line);
       button.addEventListener('pointerenter', function (e) {
         if (e.pointerType === 'mouse') previewPath(track);
       });
@@ -1003,6 +985,7 @@
       if (focused === tracks[0]) focused = null;
     }
     tracks[0].button.hidden = !!merged;
+    followed = tracks[merged];
     pathKey = '';
     var sunNow = altOf(eph.sun, F);
     var noonNow = 90 - Math.abs(ll.lat - dec);
@@ -1055,7 +1038,6 @@
       var arc = track.arc = new Path2D(), started = false;
       var lastX;
       track.points = [];
-      track.hours = [];
       if (track.button.hidden) return;
       var declination = i === 0 ? liveDec : track.dec;
       var limit = dayArc(Math.asin(F.U[2]) * R2D, declination);
@@ -1072,11 +1054,6 @@
         else arc.moveTo(p[0], p[1]);
         lastX = p[0]; started = true;
       }
-      // One tick for every hour before and after solar noon
-      for (var hour = -Math.floor(limit / 15); hour * 15 <= limit; hour++) {
-        var tick = hour * 15 <= limit * (2 * progress - 1) && project(vec(meridian + -hour * 15, declination));
-        if (tick && onScreen(tick)) track.hours.push(tick);
-      }
     });
   }
   function drawSunPath(F) {
@@ -1087,9 +1064,9 @@
     ctx.lineCap = 'round';
     function stroke(track) {
       var lit = active === track;
-      ctx.setLineDash(track.dash);
       ctx.lineWidth = lit ? 3.5 : 2;
-      ctx.globalAlpha = lit ? 1 : active ? .16 : .95;
+      // The path the Sun is on today is solid. The others are at half strength until chosen.
+      ctx.globalAlpha = lit || track === followed ? 1 : .5;
       ctx.strokeStyle = 'rgba(16, 36, 75, .58)';
       ctx.lineWidth += 2;
       ctx.stroke(track.arc);
@@ -1103,8 +1080,6 @@
         ctx.stroke(track.arc);
       }
       ctx.stroke(track.arc);
-      ctx.fillStyle = track.colour;
-      track.hours.forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], lit ? 4 : 3, 0, 6.2832); ctx.fill(); });
     }
     // Paint the active curve last so its glow stays clear.
     for (var i = tracks.length - 1; i >= 0; i--) if (tracks[i] !== active) stroke(tracks[i]);
@@ -1317,7 +1292,7 @@
     if (layer.at !== at) { layer.at = at; layer.style.cssText = at; }
     if (!words) {
       words = [];
-      skySurface.querySelectorAll('h1,.hero-lead,.hero-sub,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
+      skySurface.querySelectorAll('h1,.hero-roles li,.hero-cta a,.hero-links a').forEach(function (el) {
         var range = document.createRange(); range.selectNodeContents(el);
         Array.prototype.forEach.call(range.getClientRects(), function (r) { if (r.width) words.push([r.left - c.left - 6, r.top - c.top - 1, r.width + 12, r.height + 2]); });
       });
@@ -1886,7 +1861,7 @@
   }
   function showCard(hit) {
     if (!card) return;
-    chosenFigure = hit.con || constellationOf(hit.v); lookedAt = -1e9;
+    chosenFigure = hit.con || constellationOf(hit.v);
     var info = hit.info();
     card.querySelector('.sky-card-title').textContent = info.title;
     card.querySelector('.sky-card-kind').textContent = info.kind || '';
@@ -2350,7 +2325,7 @@
   // Split at a paragraph boundary, never through a line or a tap target.
   function reserveCampSpace() {
     var inner=hero.querySelector('.hero-inner');
-    var parts=Array.from(inner.querySelectorAll('h1,.hero-lead,.hero-sub,.hero-roles,.hero-cta,.hero-links'));
+    var parts=Array.from(inner.querySelectorAll('h1,.hero-roles,.hero-cta,.hero-links'));
     var floor=groundLevel(), scale=campScale();
     var top=floor-78*scale, bottom=floor+46*scale;
     var root=hero.getBoundingClientRect().top;
