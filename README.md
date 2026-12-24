@@ -68,13 +68,17 @@ and zooming in near the horizon keeps the camp in view. The season is an estimat
 longitude (`climate()`): it sets the grass, snow, leaves, kinds of tree, clothing, and whether there is a parasol or a fire.
 It is a smooth average for land near sea level, not a weather report. To preview another date, change the device's clock.
 Shadows run away from the Sun as drawn and are as long as the object's height divided by the tangent of the Sun's altitude.
-The dog in `landscape.js` lives in `playDog`: a small set of modes (sit, lie, sniff, fetch, be patted) that he moves between on his own.
-Hovering or tapping him sends him into a happy routine; he has no lines.
+The dog in `landscape.js` lives in `playDog`. At night he sleeps on his mat by the tent. By day he works through `ROUTINE`: fetch, with
+the ball thrown one way by her and the other way by him, being petted, catching treats, sniffing about and resting.
+Hovering or tapping him, day or night, sends him into a happy routine; he has no lines.
 
-`campfire.js` holds what the two people say when they are hovered or tapped: more than 150 lines each. A line about the sky has a condition,
-so it is shown only when it is true of the sky on screen. To add one, append `[condition, text]` to a group. In `talk`, a line is
-`[null, text, answer]`, and the other person gives the answer.
-`reactions` holds what they say when the visitor switches day and night, keeps switching, or moves to another latitude.
+`campfire.js` holds what the two people say to each other: about 270 short conversations, most of them about the sky and physics.
+Hovering, tapping or focusing one of them starts a conversation, which then plays by itself, one line at a time. A tap skips to the next line,
+and Escape stops it. An entry is `[who starts, condition, line, line, ...]`, and the two take turns. A condition keeps a line about the sky
+for when it is true of the sky on screen. A line may end in marks: `*` makes the other one laugh, `^` makes both look up, and `>` makes the
+speaker point at the star, planet or constellation named by `sees('...')` (those names are listed in `LANDMARKS` in `sky.js`).
+`reactions` holds what they say when the visitor switches day and night, keeps switching, or moves to another latitude, and at a real
+sunrise or sunset.
 The view stays still until a visitor presses "Explore the sky"; then they can drag to look around and click
 objects to identify them. They can also choose to see the sky above their own location. The location never leaves their browser.
 Every object's info card links to its Wikipedia article (stars, planets, the Sun and Moon, galaxies,
