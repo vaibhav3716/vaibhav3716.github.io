@@ -575,6 +575,7 @@
   var psHot = [], psPtr = null;
   var PS_CELL = 80;          // spatial grid cell, px
   var PS_REACH = 130;        // how far from the pointer a star starts to glow, px
+  var PS_GLOW = 0.7;         // strength of the glow round the pointer: faint, so it never competes with the text
   var PS_EASE = 90;          // ms to light up or go dark: just enough to avoid popping, too short to leave a trail
   function drawPageStars() {
     if (!pageStars || !pageStars.getContext) return;
@@ -693,8 +694,8 @@
     for (var h = 0; h < psHot.length; h++) {
       var st = psHot[h], e = st.heat;
       if (e < 0.01) continue;
-      glow(c, st, st.r * (3 + 9 * e) + 2, 0.55 * e);
-      c.fillStyle = 'rgba(255,255,255,' + Math.min(1, 0.35 + 0.65 * e) + ')';
+      glow(c, st, st.r * (3 + 9 * e) + 2, PS_GLOW * 0.55 * e);
+      c.fillStyle = 'rgba(255,255,255,' + PS_GLOW * Math.min(1, 0.35 + 0.65 * e) + ')';
       c.beginPath(); c.arc(st.x, st.y, st.r * (1 + 0.8 * e), 0, 6.2832); c.fill();
     }
     c.globalCompositeOperation = 'source-over';
