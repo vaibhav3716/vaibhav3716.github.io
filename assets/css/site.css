@@ -406,14 +406,7 @@ sub { line-height: 0; }
 .hero-inner { position: relative; }
 .hero-text { max-width: 36rem; }
 .hero h1 { font-size: var(--step-4); font-weight: 500; letter-spacing: -.025em; line-height: 1; margin-bottom: 1.25rem; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
-.hero-roles { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: .55rem; color: var(--night-ink-2); font-size: .96rem; max-width: 60ch; }
-.hero-roles li { display: grid; grid-template-columns: 12px 1fr; gap: .75rem; align-items: baseline; }
-.hero-roles .dot { justify-self: center; }
-.hero-roles strong { color: var(--night-ink); font-weight: 500; }
-.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(-1px); }
-.dot-wd { background: var(--night-wd); width: 7px; height: 7px; }
-.dot-ms { background: var(--night-ms); width: 11px; height: 11px; }
-.dot-plain { background: var(--night-ink-2); width: 5px; height: 5px; }
+.hero-line { max-width: 60ch; margin-bottom: 2rem; color: var(--night-ink); }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; }
 .hero-links { list-style: none; display: flex; gap: .25rem; padding: 0; margin: 0 0 0 -10px; }
 .hero-links a { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--night-ink); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .55)); }
@@ -547,6 +540,19 @@ sub { line-height: 0; }
 .about-jump .icon { width: .95em; height: .95em; transition: translate .2s; }
 .about-jump a:hover .icon { translate: 3px 0; }
 @media (prefers-reduced-motion: reduce) { .about-jump a, .about-jump .icon { transition: none; } }
+/* Positions and degree under the About text: three across with a line between, or a short list on phones */
+.about-roles { grid-column: 1 / -1; display: grid; list-style: none; margin: .5rem 0 0; padding: 0; }
+.about-roles li { padding-block: .8rem; border-top: 1px solid var(--rule); }
+.about-roles :is(strong, span) { display: block; text-wrap: balance; }
+.about-roles strong { color: var(--ink); font-weight: 500; }
+.about-roles span { color: var(--ink-2); font-size: .92em; }
+@media (min-width: 720px) {
+  .about-roles { grid-template-columns: 1.3fr 1fr 1fr; }
+  .about-roles li { padding: .2rem clamp(.6rem, 1.5vw, 2rem); border-top: 0; text-align: center; }
+  .about-roles li + li { border-inline-start: 1px solid var(--ink-2); }
+}
+@media (min-width: 720px) and (max-width: 1099px) { .about-roles { font-size: .84em; } }
+
 /* Research interests */
 .interests h3 { margin-bottom: .75rem; }
 .interest-list {
