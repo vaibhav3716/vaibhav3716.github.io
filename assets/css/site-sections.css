@@ -104,6 +104,7 @@
   background: radial-gradient(ellipse 76% 68% at 50% 44%, rgba(10, 15, 30, .6), transparent 100%),
     linear-gradient(0deg, rgba(7, 11, 23, .91), transparent 40%);
 }
+.sky-marks { position: absolute; z-index: -1; max-width: none; pointer-events: none; }
 .landing-page .hero.exploring .hero-text { transform: translateY(-12px); }
 .landing-page .sky-bar {
   position: relative;

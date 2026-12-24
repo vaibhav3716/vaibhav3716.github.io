@@ -492,17 +492,28 @@
     var about = entry[1] && entry[1].about;
     return typeof about === 'function' ? about(state) : about || '';
   }
+  // What a line mentions lights up in the sky. Most things are called by their own name in LANDMARKS in sky.js; these are not.
+  var ALSO = { 'Sun': /\bSun(?!-)\b|only one star out/, 'Moon': /\bMoon\b/, 'Polaris': /Polaris|Pole Star/, 'Sirius': /Sirius|Dog Star/, 'Little Dog': /Little Dog/,
+    'Pleiades': /Pleiades|Seven Sisters/, 'Large Magellanic Cloud': /Magellanic/, 'Small Magellanic Cloud': /Magellanic/, 'Crab Nebula': /Crab/,
+    'Milky Way': /Milky Way|inside the galaxy/, 'Galactic centre': /middle of the galaxy/ };
+  var NAMED = ['Procyon', 'Algol', 'Betelgeuse', 'Orion', 'Andromeda', 'Vega', 'Antares', 'Aldebaran', 'Capella', 'Canopus', 'Southern Cross', 'Alpha Centauri',
+    'Omega Centauri', 'Arcturus', 'Regulus', 'Spica', 'Libra', 'Fomalhaut', 'Boötes', 'Cassiopeia', 'Hydra', 'Perseus', 'Sagittarius', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+  function mentions(text) {
+    return NAMED.filter(function (name) { return text.indexOf(name) >= 0; })
+      .concat(Object.keys(ALSO).filter(function (name) { return ALSO[name].test(text); }));
+  }
   // An entry as it will be spoken under this sky
   function script(entry, state) {
     return { about: topic(entry, state), turns: entry.slice(2).map(function (line, i) {
       var text = typeof line === 'function' ? line(state) : line, marks = /[ *^>]*$/.exec(text)[0];
-      return { who: i % 2 ? entry[0] === 'him' ? 'her' : 'him' : entry[0], text: text.slice(0, text.length - marks.length),
+      text = text.slice(0, text.length - marks.length);
+      return { who: i % 2 ? entry[0] === 'him' ? 'her' : 'him' : entry[0], text: text, names: mentions(text),
         laugh: marks.indexOf('*') >= 0, look: marks.indexOf('^') >= 0, point: marks.indexOf('>') >= 0 };
     }) };
   }
   var heard = [], last = null, count = 0;
   // Something that fits this sky and has not been heard yet, preferably one that `best` likes. After all of them, they start again.
-  function pick(list, state, best) {
+  function pick(list, state, best, always) {
     var fits = list.filter(function (entry) { return !entry[1] || entry[1](state); });
     var fresh = fits.filter(function (entry) { return heard.indexOf(entry) < 0; });
     if (!fresh.length) {
@@ -510,7 +521,7 @@
       fresh = fits.length > 1 ? fits.filter(function (entry) { return entry !== last; }) : fits;
     }
     var liked = fresh.filter(best);
-    if (liked.length && Math.random() < .8) fresh = liked;
+    if (liked.length && (always || Math.random() < .8)) fresh = liked;
     last = fresh[Math.floor(Math.random() * fresh.length)] || null;
     if (last) heard.push(last);
     return last;
@@ -523,7 +534,7 @@
     var entry = pick(talks[group].filter(begins), state, group === 'sky' ? function (entry) {
       var about = topic(entry, state);
       return about && state.inView(about);              // about something the visitor can see right now
-    } : function (entry) { return entry[1]; });
+    } : function (entry) { return entry[1]; }, group === 'sky');
     var talk = script(entry || pick(talks.physics.filter(begins), state, Boolean), state);
     talk.hello = group === 'hello';
     return talk;
