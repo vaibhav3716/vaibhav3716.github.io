@@ -78,7 +78,7 @@
   var navToggle = document.querySelector('.nav-toggle');
   var navLinks = document.getElementById('nav-links');
   var compactNav = window.matchMedia('(max-width: 1319.98px)');
-  var menuScrollY = null, openBar = null, settleBar = null;
+  var menuScrollY = null, settleBar = null;
   function setMenu(open) {
     if (open && menuScrollY === null) {
       menuScrollY = window.scrollY;
@@ -102,12 +102,7 @@
   if (navToggle && navLinks) {
     setMenu(false);
     compactNav.addEventListener('change', closeMenu);
-    navToggle.addEventListener('click', function (e) {
-      if (compactNav.matches) { setMenu(!navLinks.classList.contains('open')); return; }
-      // On wide screens the button only shows once the bar has broken up. It puts the bar back together.
-      if (openBar) openBar();
-      if (!e.detail) navLinks.querySelector('a').focus({ preventScroll: true });
-    });
+    navToggle.addEventListener('click', function () { setMenu(!navLinks.classList.contains('open')); });
     navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
     function closeOutside(e) {
       if (!navLinks.classList.contains('open') || navToggle.closest('nav').contains(e.target)) return;
@@ -122,8 +117,8 @@
   }
 
   /* ---------------------------------------------------------------
-     The bar breaks into drops
-     Scrolling down draws the glass bar back round the name. The theme
+     The bar breaks into drops, on phones and tablets only. On a
+     computer it stays whole. Scrolling down draws the glass bar back round the name. The theme
      button and the menu button stay where they are as two drops, joined
      to the bar by a neck that thins until it snaps. The bar comes back
      at the top of the page, or when the menu button is pressed.
@@ -139,7 +134,8 @@
     bar.insertBefore(glass, bar.firstChild);
     var sheet = glass.querySelector('b'), pieces = glass.querySelectorAll('i');
     var DROP = 23, PILL = 24;        // radius of a drop and half the height of the name's pill, px
-    var p = 0, speed = 0, target = 0, raf = 0, last = 0, held = null, size = null;
+    var p = 0, speed = 0, target = 0, raf = 0, last = 0, size = null;
+    var breaks = window.matchMedia('(max-width: 819.98px), (pointer: coarse) and (max-width: 1319.98px)');
 
     function measure() {
       function middle(el) { return el.offsetLeft + el.offsetWidth / 2 + 1; }
@@ -170,7 +166,6 @@
       var cy = size.h / 2, a = size.drops[0], b = size.drops[1];
       var half = cy + (PILL - cy) * Math.min(1, p), right = size.w + (size.name - size.w) * p;
       var end = right - half, near = right > a + DROP ? b : a;
-      bar.style.setProperty('--rim', Math.max(0, Math.min(1, (p - .86) / .12)));
       bar.style.setProperty('--there', Math.max(0, 1 - 2.6 * p));
       sheet.style.clipPath = sheet.style.webkitClipPath = 'path("' + pill(right, half, cy) + drop(a, cy) + drop(b, cy) +
         neck(end, half, near, DROP, cy, 1 - Math.max(0, near - DROP - right) / size.snap) +
@@ -194,26 +189,23 @@
       if (to === target && !atOnce) return;
       target = to;
       if (!raf && to) measure();
-      navLinks.inert = compactNav.matches ? !navLinks.classList.contains('open') : !!to;
       if (atOnce || reduceMotion.matches || document.hidden) { cancelAnimationFrame(raf); rest(); return; }
       bar.classList.add('split'); bar.classList.remove('apart');
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
     }
-    // Together at the top, in the sky explorer, with the menu open, and just after the button was pressed
+    // Whole at the top, in the sky explorer and with the menu open
     function settle(atOnce) {
       var y = window.scrollY, exploring = root.classList.contains('sky-mode');
-      if (y <= 4 || (held !== null && Math.abs(y - held) > 48)) held = null;
-      if (exploring) go(0, target === 1);
-      else if (menuScrollY !== null || held !== null || y <= 4) go(0);
+      if (exploring || !breaks.matches) go(0, target === 1);
+      else if (menuScrollY !== null || y <= 4) go(0);
       else if (target || y > 48) go(1, atOnce === true);
     }
     settleBar = function () { settle(); };
-    openBar = function () { held = window.scrollY; settle(); };
     window.addEventListener('scroll', settleBar, { passive: true });
     new MutationObserver(settleBar).observe(root, { attributes: true, attributeFilter: ['class'] });
     function remeasure() { if (target && !raf) { measure(); shape(); } }
     window.addEventListener('resize', remeasure);
-    compactNav.addEventListener('change', function () { go(target, true); remeasure(); });
+    breaks.addEventListener('change', function () { settle(true); remeasure(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
     settle(true);
   })();
