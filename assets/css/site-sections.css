@@ -747,7 +747,7 @@
   width: 1rem;
   margin-right: .32rem;
   vertical-align: middle;
-  border-top: 3px var(--line) var(--track);
+  border-top: 3px solid var(--track);
 }
 .solar-tracks button:is(.lit, :focus-visible) { color: var(--track); }
 .solar-tracks button.lit::before { box-shadow: 0 0 8px var(--track); }
