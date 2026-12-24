@@ -278,6 +278,7 @@ sub { line-height: 0; }
 
 @media (min-width: 1320px) {
   .nav-links { display: flex; }
+  .nav-toggle { display: none; }
 }
 /* Phones and tablets: the same comfortable side margin on every page */
 @media (max-width: 1319.98px) { :root { --gutter: clamp(18px, 2.6vw, 34px); } }
@@ -385,7 +386,7 @@ sub { line-height: 0; }
   }
 }
 
-/* The bar as drops: the name in one, the theme and menu buttons in two more (site.js draws the glass) */
+/* Phones and tablets: the bar as drops, the name in one, the theme and menu buttons in two more (site.js draws the glass) */
 .nav-glass { position: absolute; inset: -1px; z-index: -1; pointer-events: none; display: none; --edge: color-mix(in srgb, var(--ink) 20%, transparent); }
 /* While it moves, one sheet cut to shape. The shadow follows the whole outline, necks included. */
 .nav-glass > span, .nav-glass b { position: absolute; inset: 0; }
@@ -409,12 +410,6 @@ sub { line-height: 0; }
 .nav.split :is(.brand, .nav-toggle, .theme-toggle, .nav-links.open) { pointer-events: auto; }
 .nav.split .btn-small { opacity: var(--there); transition: none; }
 .nav.apart .btn-small { visibility: hidden; }
-@media (min-width: 1320px) {
-  .nav-toggle { display: inline-grid; visibility: hidden; position: absolute; top: calc(50% - 22px); right: calc(.5rem + var(--nav-btn) + .5rem); }
-  .nav.split .nav-links { opacity: var(--there); }
-  .nav.apart .nav-links { visibility: hidden; }
-  .nav.split .nav-toggle { visibility: visible; opacity: var(--rim, 0); }
-}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .nav-glass :is(b, i) { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .nav-glass { --edge: var(--ink-2); }
