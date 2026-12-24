@@ -2135,6 +2135,7 @@
     stopStick();
     drag = null;
     coast = null;
+    openControls(false);
     if (travelling()) { view = tween.v1; endTween(); }
     if (on) previousScroll = window.scrollY;
     exploring = on;
@@ -2166,7 +2167,6 @@
       exploreBtn.querySelector('span').textContent = on ? 'Done exploring' : 'Explore the sky';
     }
     if (!on) {
-      openLatitude(false);
       setZoom(0);
       selectPath(null);
       hideCard();
@@ -2177,7 +2177,7 @@
   document.addEventListener('keydown', function (e) {
     if (exploring && e.key === 'Escape' && !e.defaultPrevented && !highlight()) {
       setExploring(false);
-      exploreBtn.focus({preventScroll:true});
+      (oneMenu.matches ? menuBtn : exploreBtn).focus({preventScroll:true});
     }
   });
 
@@ -2298,7 +2298,6 @@
 
   var slider=document.getElementById('latitude');
   var latLabel=document.getElementById('latitude-value');
-  var latToggle=document.getElementById('latitude-toggle');
   function latitudeText(lat) {
     return lat===0?'Equator':Math.abs(lat).toFixed(1).replace(/\.0$/,'')+'° '+(lat>0?'N':'S');
   }
@@ -2307,16 +2306,40 @@
     slider.value=-lat;
     slider.setAttribute('aria-valuetext',latitudeText(lat));
     latLabel.textContent=latitudeText(lat);
-    latToggle.querySelector('span').textContent=latitudeText(lat);
-    latToggle.setAttribute('aria-label','Change latitude, now '+latitudeText(lat));
   }
-  // On phones and upright tablets the slider waits behind a small button.
-  function openLatitude(on) {
-    latToggle.setAttribute('aria-expanded',String(on));
-    latToggle.parentNode.classList.toggle('open',on);
-    resize();
+  // On phones and tablets every control but the joystick waits in one panel, opened by one button.
+  // The latitude slider moves into it there, and back to the top of the sky on a desktop.
+  var menuBtn = document.getElementById('sky-menu'), menuPanel = document.getElementById('sky-panel');
+  var oneMenu = window.matchMedia('(max-width: 819.98px), (orientation: portrait) and (max-width: 1319.98px), (max-height: 500px), (pointer: coarse) and (max-width: 1399.98px)');
+  function openControls(on) {
+    if (on) {
+      var b = menuBtn.getBoundingClientRect(), h = hero.getBoundingClientRect();
+      menuPanel.classList.toggle('below', b.top - h.top < h.height / 2);
+    }
+    menuPanel.classList.toggle('open', on);
+    menuBtn.setAttribute('aria-expanded', String(on));
   }
-  latToggle.addEventListener('click',function(){ openLatitude(latToggle.getAttribute('aria-expanded')!=='true'); });
+  function seatControls() {
+    openControls(false);
+    var latitudePanel = hero.querySelector('.latitude-panel');
+    if (oneMenu.matches) menuPanel.appendChild(latitudePanel);
+    else hero.insertBefore(latitudePanel, hero.querySelector('.hero-scrim'));
+  }
+  seatControls();
+  oneMenu.addEventListener('change', seatControls);
+  menuBtn.addEventListener('click', function () { openControls(!menuPanel.classList.contains('open')); });
+  document.addEventListener('pointerdown', function (e) {
+    if (menuPanel.classList.contains('open') && !e.target.closest('.sky-actions, .sky-stick')) openControls(false);
+  });
+  document.addEventListener('focusin', function (e) {
+    if (menuPanel.classList.contains('open') && !e.target.closest('.sky-actions, .sky-stick')) openControls(false);
+  });
+  // Escape closes the panel first, and only then the explorer
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !menuPanel.classList.contains('open')) return;
+    e.preventDefault(); e.stopPropagation();
+    openControls(false); menuBtn.focus({ preventScroll: true });
+  }, true);
   function restoreLatitude() { latitude = spokenLatitude = null; syncLatitude(); }
   slider.addEventListener('input', function () {
     if (travelling()) { view = tween.v1; endTween(); }
