@@ -1,41 +1,41 @@
 {
-  "updated": "2026-12-24T07:47:12Z",
-  "newest": "2612.39760",
+  "updated": "2026-12-25T07:58:22Z",
+  "newest": "2612.41431",
   "plain": false,
   "summarised_by": null,
   "papers": [
     {
-      "id": "2612.39760",
-      "headline": "JWST weak-lensing analysis pipeline (JEWELS) and its application to seven galaxy clusters imaged for the PEARLS and UNCOVER surveys",
-      "summary": "JWST provides unprecedented weak lensing (WL) capability for studying galaxy clusters.",
-      "topic": "Cosmology",
-      "title": "JWST weak-lensing analysis pipeline (JEWELS) and its application to seven galaxy clusters imaged for the PEARLS and UNCOVER surveys",
-      "authors": "M. Golubchik et al.",
-      "category": "astro-ph.CO",
-      "published": "2026-12-23",
-      "url": "https://arxiv.org/abs/2612.39760"
-    },
-    {
-      "id": "2612.39735",
-      "headline": "Hadronic cosmic-ray interactions in molecular clouds: gamma-ray, neutrino, and secondary particle fluxes from a full six-species nuclear composition",
-      "summary": "We present a Geant4 Monte Carlo simulation of cosmic-ray (CR) hadronic interactions in a spherical molecular cloud (∼5400 M☉, 13 concentric shells, r⁻¹.2 density profile) using six primary species (p, He, C, O, Si, Fe) drawn from GalProp-HelMod local…",
+      "id": "2612.41431",
+      "headline": "Discovery of Possibly Resonant Quasi Periodic Oscillations Using the XMM-Newton Observatory Data of Dwarf Nova Z Cha in Quiescence",
+      "summary": "I present a study of broadband noise and quasi-periodic oscillations (QPOs) in the quiescent dwarf nova, Z Cha using the XMM-Newton Observatory in the 0.3-10.0 keV range.",
       "topic": "Black holes",
-      "title": "Hadronic cosmic-ray interactions in molecular clouds: gamma-ray, neutrino, and secondary particle fluxes from a full six-species nuclear composition",
-      "authors": "L. A. S. Pereira, L. Torres",
+      "title": "Discovery of Possibly Resonant Quasi Periodic Oscillations Using the XMM-Newton Observatory Data of Dwarf Nova Z Cha in Quiescence",
+      "authors": "Ş. Balman",
       "category": "astro-ph.HE",
-      "published": "2026-12-23",
-      "url": "https://arxiv.org/abs/2612.39735"
+      "published": "2026-12-24",
+      "url": "https://arxiv.org/abs/2612.41431"
     },
     {
-      "id": "2612.39716",
-      "headline": "Sita: an unmixed, very metal-poor polar stream crossing the solar neighbourhood",
-      "summary": "Gaia DR4 more than doubles the number of halo stars near the Sun (within 3 kpc) with full phase-space coordinates, opening the local halo to a search for structures too sparse to detect in earlier releases.",
+      "id": "2612.41350",
+      "headline": "A bound tertiary to a dormant black hole. Relative astrometry from epoch images of Gaia BH42",
+      "summary": "Gaia astrometry has revealed dormant black holes in binaries with a luminous star. A distant tertiary can constrain the mass loss and natal kick associated with black-hole formation.",
+      "topic": "Stars",
+      "title": "A bound tertiary to a dormant black hole. Relative astrometry from epoch images of Gaia BH42",
+      "authors": "S. Shahaf et al.",
+      "category": "astro-ph.SR",
+      "published": "2026-12-24",
+      "url": "https://arxiv.org/abs/2612.41350"
+    },
+    {
+      "id": "2612.41341",
+      "headline": "Spatial Resolution and Beam Dilution Effects on the Hi Linewidth-Size Relation",
+      "summary": "The neutral hydrogen (H I) 21-cm line is a powerful tracer of the physical properties of the neutral interstellar medium (ISM) in both the Milky Way and external galaxies.",
       "topic": "Galaxies",
-      "title": "Sita: an unmixed, very metal-poor polar stream crossing the solar neighbourhood",
-      "authors": "A. Shankar et al.",
+      "title": "Spatial Resolution and Beam Dilution Effects on the Hi Linewidth-Size Relation",
+      "authors": "A. Koley",
       "category": "astro-ph.GA",
-      "published": "2026-12-23",
-      "url": "https://arxiv.org/abs/2612.39716"
+      "published": "2026-12-24",
+      "url": "https://arxiv.org/abs/2612.41341"
     }
   ]
 }
